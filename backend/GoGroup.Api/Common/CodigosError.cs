@@ -1,0 +1,33 @@
+namespace GoGroup.Api.Common;
+
+/// <summary>Códigos de error que recibe la app en error.code (catálogo único para no repetir cadenas).</summary>
+public static class CodigosError
+{
+    // Generales
+    public const string Validacion = "VALIDACION";
+    public const string NoAutenticado = "NO_AUTENTICADO";
+    public const string SinPermiso = "SIN_PERMISO";
+    public const string ErrorInterno = "ERROR_INTERNO";
+
+    // Autenticación y usuarios
+    public const string CorreoDuplicado = "CORREO_DUPLICADO";
+    public const string PasswordDebil = "PASSWORD_DEBIL";
+    public const string CredencialesInvalidas = "CREDENCIALES_INVALIDAS";
+    public const string CuentaDesactivada = "CUENTA_DESACTIVADA";
+    public const string GoogleTokenInvalido = "GOOGLE_TOKEN_INVALIDO";
+    public const string GoogleNoConfigurado = "GOOGLE_NO_CONFIGURADO";
+    public const string UsuarioNoEncontrado = "USUARIO_NO_ENCONTRADO";
+    public const string AvatarInvalido = "AVATAR_INVALIDO";
+
+    // Viajes
+    public const string ViajeNoEncontrado = "VIAJE_NO_ENCONTRADO";
+    public const string FechasInvalidas = "FECHAS_INVALIDAS";
+    public const string PresupuestoInvalido = "PRESUPUESTO_INVALIDO";
+    public const string NoEsMiembro = "NO_ES_MIEMBRO";
+    public const string SoloOrganizador = "SOLO_ORGANIZADOR";
+    public const string CodigoInvalido = "CODIGO_INVALIDO";
+    public const string ViajeLleno = "VIAJE_LLENO";
+    public const string YaEsMiembro = "YA_ES_MIEMBRO";
+    public const string MiembroNoEncontrado = "MIEMBRO_NO_ENCONTRADO";
+    public const string OrganizadorNoPuedeSalir = "ORGANIZADOR_NO_PUEDE_SALIR";
+}
