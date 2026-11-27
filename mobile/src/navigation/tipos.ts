@@ -1,0 +1,48 @@
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+/** Pantallas dentro de un viaje (TripStack). En las siguientes semanas: Itinerario, Gastos, Balance… */
+export type TripStackParamList = {
+  DetalleViaje: { id: number };
+};
+
+/** Pestañas principales (MainTabs). */
+export type MainTabsParamList = {
+  Inicio: undefined;
+  Explorar: undefined;
+  Perfil: undefined;
+};
+
+/** Pila raíz: el grupo de autenticación o el de la app, según exista sesión. */
+export type RootStackParamList = {
+  // AuthStack
+  Splash: undefined;
+  Login: undefined;
+  Registro: undefined;
+  // App
+  Main: NavigatorScreenParams<MainTabsParamList>;
+  Viaje: NavigatorScreenParams<TripStackParamList>;
+  FormularioViaje: { id?: number } | undefined;
+  Unirse: undefined;
+};
+
+export type PantallaRaiz<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;
+
+export type PantallaTab<T extends keyof MainTabsParamList> = CompositeScreenProps<
+  BottomTabScreenProps<MainTabsParamList, T>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+export type PantallaViaje<T extends keyof TripStackParamList> = CompositeScreenProps<
+  NativeStackScreenProps<TripStackParamList, T>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace ReactNavigation {
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    interface RootParamList extends RootStackParamList {}
+  }
+}
