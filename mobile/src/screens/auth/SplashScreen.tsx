@@ -1,18 +1,18 @@
-import { MotiView } from 'moti';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { Fondo, Planeta, Texto } from '../../components/ui';
 import { useAppStore } from '../../store/appStore';
 import { useAuthStore } from '../../store/authStore';
-import { transicion } from '../../theme';
+import { Logo } from './Logo';
 
 const DURACION_MINIMA = 1800;
 
 /**
- * Splash animada: el planeta empieza a girar y el logo aparece con escala + desvanecimiento.
- * Cuando pasan 1.8 s y ya se leyó la sesión guardada, se marca la Splash como terminada
- * y RootNavigator hace la transición (fade) hacia Login o hacia Inicio.
+ * Splash: la Tierra aparece y empieza a girar con el avión en órbita; el logo entra con un
+ * desvanecimiento y un desplazamiento corto. Cuando pasan 1.8 s y ya se leyó la sesión guardada,
+ * se marca la Splash como terminada y RootNavigator hace la transición hacia Login o hacia Inicio.
  */
 export function SplashScreen() {
   const estado = useAuthStore((s) => s.estado);
@@ -31,29 +31,15 @@ export function SplashScreen() {
   return (
     <Fondo bordes={['top', 'bottom']}>
       <View className="flex-1 items-center justify-center">
-        <MotiView
-          from={{ opacity: 0, scale: 0.4 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={transicion({ type: 'spring', damping: 14, stiffness: 140 })}
-        >
-          <Planeta tamano={200} />
-        </MotiView>
-
-        <MotiView
-          from={{ opacity: 0, scale: 0.7, translateY: 16 }}
-          animate={{ opacity: 1, scale: 1, translateY: 0 }}
-          transition={transicion({ type: 'spring', damping: 16, stiffness: 200, delay: 250 })}
-          className="mt-10 items-center"
-        >
-          <Texto peso="extrabold" className="text-5xl tracking-tight">
-            GO<Texto peso="extrabold" className="text-5xl text-orange-400">-</Texto>GROUP
+        <Animated.View entering={FadeIn.duration(400)}>
+          <Planeta tamano={190} />
+        </Animated.View>
+        <Animated.View entering={FadeInDown.duration(400).delay(200)} className="mt-8 items-center">
+          <Logo grande />
+          <Texto variante="secundario" className="mt-2 text-center">
+            Viajen juntos. Las cuentas claras.
           </Texto>
-          <MotiView from={{ opacity: 0 }} animate={{ opacity: 1 }} transition={transicion({ type: 'timing', duration: 400, delay: 650 })}>
-            <Texto peso="medium" className="mt-2 text-center text-sm text-white/60">
-              Viajen juntos. Las cuentas claras.
-            </Texto>
-          </MotiView>
-        </MotiView>
+        </Animated.View>
       </View>
     </Fondo>
   );

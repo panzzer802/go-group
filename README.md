@@ -9,7 +9,7 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 | Carpeta | Contenido |
 |---|---|
 | `backend/` | API REST en ASP.NET Core (.NET 10), 3 capas, EF Core + SQL Server, pruebas xUnit |
-| `mobile/` | App en React Native con Expo (SDK 58) + TypeScript, NativeWind, Reanimated y Moti |
+| `mobile/` | App en React Native con Expo (SDK 58) + TypeScript, NativeWind, Reanimated y lucide (íconos) |
 | `docs/` | Documentación por semana, prototipos, colección de Postman |
 
 ---
@@ -81,7 +81,7 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 26 pruebas unitarias (xUnit + EF Core InMemory)
+dotnet test                                   # 28 pruebas unitarias (xUnit + EF Core InMemory)
 ```
 
 Con la API encendida:
@@ -169,3 +169,15 @@ Los commits usan el formato convencional en español: `feat(mobile): …`, `fix(
 - `docs/semana2/RESUMEN_SEMANA2.md`: qué se hizo en la semana 2 y cómo funciona, más evidencias y control de cambios.
 - `docs/prototipos/GoGroupInicio.jsx`: prototipo web de la pantalla de Inicio (guía visual).
 - `docs/postman/`: colección con el flujo completo.
+
+---
+
+## 6. Créditos y licencias de recursos
+
+- **Textura de la Tierra** (`mobile/assets/planeta/tierra.webp`): mapa equirectangular *"Whole world – land and oceans"*,
+  NASA Earth Observatory / NASA Goddard Space Flight Center. **Dominio público** (obra del gobierno de EE. UU.).
+  Se obtuvo de [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans.jpg)
+  y se redujo a 1024 × 512 en WebP (58 KB). Imágenes de la NASA: <https://visibleearth.nasa.gov/>.
+- **Íconos:** [Lucide](https://lucide.dev) (licencia ISC).
+- **Tipografía:** Plus Jakarta Sans (SIL Open Font License), vía `@expo-google-fonts/plus-jakarta-sans`.
+- **Avatares de animales:** ilustraciones SVG propias del proyecto (`mobile/src/components/ui/AvatarAnimal.tsx`).
