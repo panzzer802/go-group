@@ -1,6 +1,5 @@
 using GoGroup.Api.Data;
 using GoGroup.Api.Models.Entities;
-using GoGroup.Api.Models.Enums;
 using GoGroup.Api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +24,7 @@ public sealed class ViajeRepository(GoGroupDbContext db) : IViajeRepository
 
     public async Task<IReadOnlyList<ViajeConResumen>> ListarPorUsuarioAsync(int usuarioId, CancellationToken ct = default)
     {
-        // Una sola consulta: el viaje, cuántos miembros tiene, mi rol y lo aportado (confirmado) a la vaca.
+        // Una sola consulta: el viaje, cuántos miembros tiene, mi rol y cuántos ya aportaron a la vaca.
         var filas = await db.MiembrosViaje
             .Where(m => m.UsuarioId == usuarioId)
             .OrderBy(m => m.Viaje.FechaInicio)
@@ -34,20 +33,16 @@ public sealed class ViajeRepository(GoGroupDbContext db) : IViajeRepository
                 m.Viaje,
                 Total = m.Viaje.Miembros.Count,
                 m.RolEnViaje,
-                Aportado = m.Viaje.Aportaciones
-                    .Where(a => a.Estado == EstadoAportacion.Confirmada)
-                    .Sum(a => (decimal?)a.Monto) ?? 0m,
+                Aportaron = m.Viaje.Miembros.Count(x => x.Confirmado),
             })
             .AsNoTracking()
             .ToListAsync(ct);
 
-        return filas.Select(f => new ViajeConResumen(f.Viaje, f.Total, f.RolEnViaje, f.Aportado)).ToList();
+        return filas.Select(f => new ViajeConResumen(f.Viaje, f.Total, f.RolEnViaje, f.Aportaron)).ToList();
     }
 
-    public async Task<decimal> SumarAportacionesConfirmadasAsync(int viajeId, CancellationToken ct = default) =>
-        await db.Aportaciones
-            .Where(a => a.ViajeId == viajeId && a.Estado == EstadoAportacion.Confirmada)
-            .SumAsync(a => (decimal?)a.Monto, ct) ?? 0m;
+    public Task<int> ContarAportaronAsync(int viajeId, CancellationToken ct = default) =>
+        db.MiembrosViaje.CountAsync(m => m.ViajeId == viajeId && m.Confirmado, ct);
 
     public async Task AgregarAsync(Viaje viaje, CancellationToken ct = default)
     {

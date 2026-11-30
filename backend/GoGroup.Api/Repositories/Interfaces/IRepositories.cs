@@ -16,7 +16,7 @@ public interface IUsuarioRepository
 }
 
 /// <summary>Proyección para "Mis viajes": el viaje con datos calculados en la BD.</summary>
-public sealed record ViajeConResumen(Viaje Viaje, int TotalMiembros, RolEnViaje MiRol, decimal AportadoConfirmado);
+public sealed record ViajeConResumen(Viaje Viaje, int TotalMiembros, RolEnViaje MiRol, int Aportaron);
 
 public interface IViajeRepository
 {
@@ -26,7 +26,8 @@ public interface IViajeRepository
     Task<Viaje?> ObtenerPorCodigoAsync(string codigo, CancellationToken ct = default);
     Task<bool> ExisteCodigoAsync(string codigo, CancellationToken ct = default);
     Task<IReadOnlyList<ViajeConResumen>> ListarPorUsuarioAsync(int usuarioId, CancellationToken ct = default);
-    Task<decimal> SumarAportacionesConfirmadasAsync(int viajeId, CancellationToken ct = default);
+    /// <summary>Integrantes del viaje con su aportación a la vaca confirmada (Confirmado = 1).</summary>
+    Task<int> ContarAportaronAsync(int viajeId, CancellationToken ct = default);
     /// <summary>Inserta el viaje junto con sus miembros (una sola transacción de SaveChanges).</summary>
     Task AgregarAsync(Viaje viaje, CancellationToken ct = default);
     /// <summary>Elimina el viaje; la BD borra en cascada todo lo que depende de él.</summary>

@@ -672,7 +672,10 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test(\"success = true\", () => pm.expect(r.success).to.be.true);",
-                  ""
+                  "const g = r.data.find(v => v.tipo === \"Grupal\");",
+                  "const i = r.data.find(v => v.tipo === \"Individual\");",
+                  "pm.test(\"vaca del grupal = 0 de 1\", () => pm.expect(g.vaca).to.eql({ aportaron: 0, total: 1 }));",
+                  "pm.test(\"individual sin vaca\", () => pm.expect(i.vaca).to.be.null);"
                 ]
               }
             }
@@ -720,7 +723,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test(\"success = true\", () => pm.expect(r.success).to.be.true);",
-                  ""
+                  "pm.test(\"vaca.total = integrantes\", () => pm.expect(r.data.vaca.total).to.eql(r.data.totalMiembros));"
                 ]
               }
             }
@@ -750,7 +753,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Mazatlán con la banda 🌊\",\n  \"destino\": \"Mazatlán, Sinaloa\",\n  \"fechaInicio\": \"2026-12-12\",\n  \"fechaFin\": \"2026-12-15\",\n  \"presupuestoPorPersona\": 4000\n}",
+              "raw": "{\n  \"nombre\": \"Mazatlán con toda la banda\",\n  \"destino\": \"Mazatlán, Sinaloa\",\n  \"fechaInicio\": \"2026-12-12\",\n  \"fechaFin\": \"2026-12-15\",\n  \"presupuestoPorPersona\": 4000\n}",
               "options": {
                 "raw": {
                   "language": "json"

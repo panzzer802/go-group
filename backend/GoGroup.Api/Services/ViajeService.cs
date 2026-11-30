@@ -24,15 +24,14 @@ public sealed class ViajeService(
     public async Task<IReadOnlyList<ViajeResumenResponse>> ListarMisViajesAsync(int usuarioId, CancellationToken ct = default)
     {
         var lista = await viajes.ListarPorUsuarioAsync(usuarioId, ct);
-        return lista.Select(r => r.Viaje.AResumen(r.TotalMiembros, r.MiRol, r.AportadoConfirmado)).ToList();
+        return lista.Select(r => r.Viaje.AResumen(r.TotalMiembros, r.MiRol, r.Aportaron)).ToList();
     }
 
     public async Task<ViajeDetalleResponse> ObtenerAsync(int viajeId, int usuarioId, CancellationToken ct = default)
     {
         var viaje = await viajes.ObtenerConMiembrosAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
         var miMembresia = viaje.Miembros.FirstOrDefault(m => m.UsuarioId == usuarioId) ?? throw NoEsMiembro();
-        var aportado = await viajes.SumarAportacionesConfirmadasAsync(viajeId, ct);
-        return viaje.ADetalle(miMembresia.RolEnViaje, aportado);
+        return viaje.ADetalle(miMembresia.RolEnViaje);
     }
 
     public async Task<ViajeDetalleResponse> CrearAsync(int usuarioId, CrearViajeRequest req, CancellationToken ct = default)
@@ -109,7 +108,7 @@ public sealed class ViajeService(
             _ => viaje.AResumen(
                 await miembros.ContarAsync(viaje.Id, ct),
                 RolEnViaje.Participante,
-                await viajes.SumarAportacionesConfirmadasAsync(viaje.Id, ct)),
+                await viajes.ContarAportaronAsync(viaje.Id, ct)),
         };
     }
 

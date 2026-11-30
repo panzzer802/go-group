@@ -84,6 +84,9 @@ espera 403 "${R%%$'\t'*}" "${R#*$'\t'}" NO_ES_MIEMBRO
 paso "5. Unirse con el código"
 R=$(peticion POST /viajes/unirse "$TOKEN_P" "{\"codigo\":\"$CODIGO\"}")
 espera 200 "${R%%$'\t'*}" "${R#*$'\t'}"
+VACA=$(echo "${R#*$'\t'}" | json "['data']['vaca']")
+if [[ "$VACA" == "{'aportaron': 0, 'total': 2}" ]]; then printf "  \033[32m✔ vaca = 0 de 2 ya aportaron\033[0m\n"
+else printf "  \033[31m✘ vaca inesperada: %s\033[0m\n" "$VACA"; FALLAS=$((FALLAS+1)); fi
 
 paso "5b. Unirse otra vez (409 YA_ES_MIEMBRO)"
 R=$(peticion POST /viajes/unirse "$TOKEN_P" "{\"codigo\":\"$CODIGO\"}")

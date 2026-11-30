@@ -1,6 +1,7 @@
 using GoGroup.Api.Common;
 using GoGroup.Api.Common.Exceptions;
 using GoGroup.Api.DTOs.Requests;
+using GoGroup.Api.DTOs.Responses;
 using GoGroup.Api.Models.Enums;
 using GoGroup.Api.Services;
 using GoGroup.Tests.Utilidades;
@@ -69,7 +70,7 @@ public class ViajeServiceTests
 
         Assert.Null(viaje.CodigoInvitacion);
         Assert.Single(viaje.Miembros);
-        Assert.Null(viaje.AvanceVaca);
+        Assert.Null(viaje.Vaca);
     }
 
     [Fact]
@@ -226,5 +227,47 @@ public class ViajeServiceTests
 
         var restantes = await servicio.ListarMiembrosAsync(viaje.Id, org.Id);
         Assert.Equal(org.Id, Assert.Single(restantes).UsuarioId);
+    }
+
+    [Fact]
+    public async Task Vaca_SinPresupuesto_CuentaIntegrantesQueYaAportaron()
+    {
+        await using var db = Fabrica.CrearDb();
+        var servicio = Fabrica.CrearViajeService(db);
+        var org = await Fabrica.CrearUsuarioAsync(db, "Jose");
+        var viaje = await servicio.CrearAsync(org.Id, Grupal(presupuesto: null));
+        var amigos = new List<int>();
+        for (var i = 0; i < 5; i++)
+        {
+            var u = await Fabrica.CrearUsuarioAsync(db, $"Amigo{i}");
+            await servicio.UnirseAsync(u.Id, viaje.CodigoInvitacion!);
+            amigos.Add(u.Id);
+        }
+        // Confirman su aportación el organizador y 3 amigos: 4 de 6.
+        foreach (var m in db.MiembrosViaje.Where(m => m.ViajeId == viaje.Id && (m.UsuarioId == org.Id || amigos.Take(3).Contains(m.UsuarioId))))
+            m.Confirmado = true;
+        await db.SaveChangesAsync();
+
+        var detalle = await servicio.ObtenerAsync(viaje.Id, org.Id);
+        var resumen = Assert.Single(await servicio.ListarMisViajesAsync(org.Id));
+
+        Assert.Null(detalle.PresupuestoPorPersona);
+        Assert.Equal(new VacaResponse(4, 6), detalle.Vaca);
+        Assert.Equal(new VacaResponse(4, 6), resumen.Vaca);
+    }
+
+    [Fact]
+    public async Task Vaca_RecienCreado_NadieHaAportado()
+    {
+        await using var db = Fabrica.CrearDb();
+        var servicio = Fabrica.CrearViajeService(db);
+        var org = await Fabrica.CrearUsuarioAsync(db, "Jose");
+        var amigo = await Fabrica.CrearUsuarioAsync(db, "Jesus");
+        var viaje = await servicio.CrearAsync(org.Id, Grupal());
+
+        var resumen = await servicio.UnirseAsync(amigo.Id, viaje.CodigoInvitacion!);
+
+        Assert.Equal(new VacaResponse(0, 1), viaje.Vaca);
+        Assert.Equal(new VacaResponse(0, 2), resumen.Vaca);
     }
 }

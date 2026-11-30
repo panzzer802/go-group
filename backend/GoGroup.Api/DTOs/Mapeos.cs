@@ -13,25 +13,26 @@ public static class Mapeos
     public static MiembroResponse ARespuesta(this MiembroViaje m) =>
         new(m.UsuarioId, m.Usuario.Nombre, m.Usuario.AvatarAnimal, m.Usuario.FotoUrl, m.RolEnViaje, m.FechaUnion);
 
-    public static ViajeResumenResponse AResumen(this Viaje v, int totalMiembros, RolEnViaje miRol, decimal aportado) =>
+    public static ViajeResumenResponse AResumen(this Viaje v, int totalMiembros, RolEnViaje miRol, int aportaron) =>
         new(v.Id, v.Nombre, v.Destino, v.Tipo, v.FechaInicio, v.FechaFin, v.PresupuestoPorPersona, v.CodigoInvitacion,
-            totalMiembros, miRol, CalcularAvanceVaca(v, totalMiembros, aportado));
+            totalMiembros, miRol, CalcularVaca(v, totalMiembros, aportaron));
 
-    public static ViajeDetalleResponse ADetalle(this Viaje v, RolEnViaje miRol, decimal aportado)
+    /// <summary>Requiere el viaje con sus Miembros (y el Usuario de cada uno) ya cargados.</summary>
+    public static ViajeDetalleResponse ADetalle(this Viaje v, RolEnViaje miRol)
     {
         var miembros = v.Miembros.OrderBy(m => m.FechaUnion).Select(m => m.ARespuesta()).ToList();
+        var aportaron = v.Miembros.Count(m => m.Confirmado);
         return new(v.Id, v.Nombre, v.Destino, v.Tipo, v.FechaInicio, v.FechaFin, v.PresupuestoPorPersona, v.CodigoInvitacion,
-            miembros.Count, miRol, CalcularAvanceVaca(v, miembros.Count, aportado), v.CreadoPorId, v.FechaCreacion, miembros);
+            miembros.Count, miRol, CalcularVaca(v, miembros.Count, aportaron), v.CreadoPorId, v.FechaCreacion, miembros);
     }
 
     /// <summary>
-    /// Avance de la vaca = aportaciones confirmadas / (presupuesto por persona × integrantes), de 0 a 1.
-    /// Solo aplica a viajes grupales con presupuesto.
+    /// Progreso de la vaca = integrantes que ya aportaron (MiembrosViaje.Confirmado = 1) de un total de integrantes.
+    /// No depende del presupuesto; solo existe en viajes grupales.
     /// </summary>
-    public static decimal? CalcularAvanceVaca(Viaje v, int totalMiembros, decimal aportado)
+    public static VacaResponse? CalcularVaca(Viaje v, int totalMiembros, int aportaron)
     {
-        if (v.Tipo != TipoViaje.Grupal || v.PresupuestoPorPersona is not > 0 || totalMiembros == 0) return null;
-        var meta = v.PresupuestoPorPersona.Value * totalMiembros;
-        return Math.Round(Math.Min(1m, aportado / meta), 2);
+        if (v.Tipo != TipoViaje.Grupal || totalMiembros <= 0) return null;
+        return new VacaResponse(Math.Clamp(aportaron, 0, totalMiembros), totalMiembros);
     }
 }
