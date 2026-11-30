@@ -243,53 +243,66 @@ public async Task AgregarAsync(Viaje viaje, CancellationToken ct = default)
 `useSharedValue` es un valor que vive en ese hilo; `useAnimatedStyle` lo convierte en estilo 60 veces
 por segundo **sin** pasar por React. Por eso nunca animamos con `setState`.
 
-### 4.1 El planeta (`components/ui/Planeta.tsx`)
+### 4.1 El planeta (`components/ui/Planeta.tsx` y `components/ui/planeta/`)
 
-> Versión después de los ajustes (ver §11). La primera versión usaba continentes dibujados en SVG y un avión emoji.
+> Tercera versión. La primera usaba continentes en SVG; la segunda, un mapa que se desplazaba dentro de
+> un círculo (en algunos celulares solo cubría la mitad y el avión desaparecía). Ahora se dibuja con
+> **@shopify/react-native-skia** y se puede **girar con el dedo**.
 
-**Capas, de atrás hacia adelante:**
+**Archivos:**
 
-1. **Halo de atmósfera:** un `RadialGradient` azul muy tenue, estático.
-2. **Mitad trasera de la órbita** (línea punteada tenue) y la **copia trasera del avión**.
-3. **Esfera:** un `View` circular con `overflow: 'hidden'`. Adentro, **dos copias seguidas** del mapa
-   equirectangular de la Tierra (NASA, 1024 × 512 en WebP, 58 KB). Cada copia mide `2 × diámetro`
-   (360° de longitud) y la esfera muestra la mitad (180°). Al mover el mapa en `translateX` de `-2d` a `0`
-   en bucle, parece que la Tierra gira de oeste a este; la segunda copia tapa el "salto" del bucle.
-4. **Sombreado estático** encima del mapa: lado de noche con terminador suave, oscurecimiento del borde,
-   brillo especular y un borde azul de atmósfera. Como no se mueve, Android lo guarda como textura
-   (`renderToHardwareTextureAndroid`) y no lo vuelve a dibujar.
-5. **Mitad delantera de la órbita** y la **copia delantera del avión**.
+| Archivo | Qué hace |
+|---|---|
+| `Planeta.tsx` | Carga Skia de forma protegida (`try { require(...) }` + límite de error). Si Skia o el shader fallan, muestra `PlanetaRespaldo` y la app no truena |
+| `planeta/PlanetaSkia.tsx` | Canvas, reloj, avión, órbita y gesto de arrastre |
+| `planeta/sombreador.ts` | Shader SkSL de la esfera |
+| `planeta/PlanetaRespaldo.tsx` | Círculo con degradado estático, del mismo tamaño |
+| `planeta/medidas.ts` | Medidas compartidas (sin saltos de layout entre versiones) |
 
-**Un solo reloj para todo** (en lugar de tres bucles `withRepeat`):
+**Capas del Canvas, de atrás hacia adelante:** mitad trasera de la órbita → avión cuando va por detrás →
+círculo oscuro de carga (se desvanece) → esfera con el shader y su halo → mitad delantera de la órbita →
+avión cuando va por delante. Como la esfera se dibuja después del avión trasero, lo tapa sola.
 
-```tsx
-const tiempo = useSharedValue(INICIO * GIRO);
-const reloj = useFrameCallback((cuadro) => {
-  'worklet';
-  if (fueraDeVista?.value) return;                        // el planeta salió de la pantalla
-  tiempo.value = (tiempo.value + cuadro.timeSincePreviousFrame) % GIRO;
-}, false);
-useEffect(() => { reloj.setActive(activo && !reducir); }, [activo, reducir]); // foco y "Reducir movimiento"
-```
+**El shader, por píxel:** píxel → punto del disco `q` → altura `z = √(1 − x² − y²)` (proyección
+ortográfica) → se deshace la inclinación → latitud `asin(y)` y longitud `atan(x, z) + lon` → se lee la
+textura de la NASA → luz de día/noche con terminador suave (`smoothstep`), brillo en el océano,
+oscurecimiento del borde y atmósfera. La textura usa **TileMode.Repeat** en horizontal (sin costura en el
+meridiano 180°) y **Clamp** en vertical; en los polos se evita `atan(0, 0)` y se mezcla con el color
+promedio de la fila polar.
 
-**El avión en la elipse** (todo en el hilo de UI):
+**Girar con el dedo** (`usePanGesture`, Gesture Handler v3):
 
 ```tsx
-const th = ((tiempo.value % ORBITA) / ORBITA) * 2 * Math.PI;
-const x0 = rx * Math.cos(th), y0 = ry * Math.sin(th);      // punto de la elipse
-// …se gira la elipse -12° (INCLINACION) y se suma el centro
-angulo = Math.atan2(ry * Math.cos(th), -rx * Math.sin(th)) + INCLINACION; // tangente = derivada
-profundidad = Math.sin(th);                                 // > 0: mitad de abajo = más cerca de quien mira
+const arrastre = usePanGesture({
+  activeOffsetX: [-10, 10], // se activa tras 10 px en horizontal…
+  failOffsetY: [-10, 10],   // …pero si antes hubo 10 px en vertical, falla y gana el scroll
+  onUpdate: (e) => {
+    'worklet';
+    giroDedo.value = inicioDedo.value - e.translationX / radio;             // 1 radio = 1 radián
+    latitud.value = clamp(inicioLat.value + e.translationY / radio, ±30°);
+  },
+  onDeactivate: (e) => {
+    'worklet';
+    giroDedo.value = withDecay({ velocity: -e.velocityX / radio }, regresarAlGiroAutomatico);
+  },
+});
 ```
 
-- **Rotación según la tangente:** la derivada de `(rx·cosθ, ry·sinθ)` es `(-rx·sinθ, ry·cosθ)`; su ángulo
-  (`atan2`) es hacia donde apunta la nariz. Por eso el avión SVG se dibujó apuntando a la derecha (0°).
-- **Efecto 3D sin `zIndex`:** hay **dos copias** del avión, una debajo de la esfera y otra encima.
-  Según `profundidad` se cruzan en opacidad: por delante se ve la de arriba (escala 1.1); por detrás, la de
-  abajo (escala 0.78 y 50 % de opacidad), y la esfera la tapa. Animar `zIndex` no es confiable en Android.
+- El giro automático (`giroAuto`) y el del dedo (`giroDedo`) son valores **separados** que se suman en el
+  shader: así la inercia de `withDecay` y el reloj no se pelean por el mismo valor.
+- Al empezar el arrastre: vibración ligera y la lista de Inicio pone `scrollEnabled={false}` (en iOS el
+  scroll nativo reconocería el movimiento vertical a la vez). Solo cambia al empezar y al terminar.
+- Al terminar la inercia, el giro automático vuelve poco a poco (`factorAuto` de 0 a 1) y la inclinación
+  regresa a 12°.
 
-**Pausas:** Inicio calcula en un worklet si el scroll ya pasó el planeta (`fueraDeVista`) y le pasa
-`activo={useIsFocused()}`. Si cambias de pestaña o abres un viaje, el reloj se apaga.
+**Un solo reloj** (`useFrameCallback`) en el hilo de UI mueve el giro automático y el avión; Skia lee los
+valores compartidos directamente (sin `setState` por cuadro). Se apaga sin foco (`useIsFocused`), cuando
+el planeta sale de la vista (`fueraDeVista`) o con **Reducir movimiento**; en ese caso tampoco hay inercia,
+pero se puede girar con el dedo.
+
+**El avión** (ícono `plane` de lucide dibujado como `Path` de Skia) sigue la elipse inclinada −12°, gira
+según la tangente `atan2(ry·cosθ, −rx·sinθ)` (+45° porque el ícono apunta arriba a la derecha) y cambia
+de capa en los extremos de la elipse, que quedan fuera del disco: el cambio no se nota.
 
 ### 4.2 La hoja inferior arrastrable (`components/ui/HojaInferior.tsx`)
 
@@ -687,6 +700,8 @@ Problemas que se reportaron al probar la app en un Android de gama media y cómo
 | 24 | 2.4 Respuestas | `avanceVaca` se reemplaza por **`vaca: { aportaron, total }`** (anula la fórmula de la fila 17). `aportaron` = integrantes con `MiembrosViaje.Confirmado = 1`; solo en viajes grupales | La vaca se entiende mejor como "4 de 6 ya aportaron" y debe funcionar aunque el viaje no tenga presupuesto |
 | 25 | 2.2 Pantallas | Sin pull-to-refresh personalizado ni celebración con confeti; refresco con `RefreshControl` nativo | Rendimiento y estilo minimalista |
 | 26 | Recursos | Textura de la Tierra de la NASA (dominio público) en `mobile/assets/planeta/` | Planeta realista; créditos en el README |
+| 27 | 2.2 Librerías | Se agrega **@shopify/react-native-skia** 2.14 | El planeta se dibuja con un shader que proyecta la textura sobre una esfera real (antes la textura solo cubría la mitad en algunos celulares y el avión desaparecía). Si Skia no carga, se usa un respaldo estático |
+| 28 | 2.2 Pantallas | **Inicio: girar el mundo con el dedo** (horizontal = longitud, vertical = inclinación ±30°), con inercia, háptica y regreso al giro automático. Detalle en §4.1 | Interacción pedida por el equipo; no interfiere con el scroll vertical |
 
 ---
 
