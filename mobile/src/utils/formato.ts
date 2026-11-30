@@ -38,17 +38,9 @@ export function pesos(monto: number | null | undefined): string {
   return moneda.format(monto);
 }
 
-const EMOJIS_DESTINO: [RegExp, string][] = [
-  [/playa|mazatl|canc|vallarta|tulum|huatulco|los cabos|acapulco|holbox|bacalar|puerto/i, '🏖️'],
-  [/barranca|sierra|monta|nevado|bosque|chiapas|cañ[oó]n/i, '🏔️'],
-  [/cdmx|ciudad de m|guanajuato|quer[eé]taro|puebla|oaxaca|morelia|zacatecas|m[eé]rida/i, '🏛️'],
-  [/pueblo|tequila|san miguel|taxco|real de catorce/i, '🌵'],
-];
-
-/** Emoji decorativo según el destino (solo visual). */
-export function emojiDestino(destino: string): string {
-  for (const [regex, emoji] of EMOJIS_DESTINO) if (regex.test(destino)) return emoji;
-  return '🧳';
+/** Progreso de la vaca como texto: "4 de 6 ya aportaron". */
+export function textoVaca(aportaron: number, total: number): string {
+  return `${aportaron} de ${total} ya aportaron`;
 }
 
 export function iniciales(nombre: string): string {

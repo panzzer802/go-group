@@ -1,47 +1,38 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
+import { Compass, House, User, type LucideIcon } from './iconos';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { haptica } from '../../hooks/haptica';
-import { resortes } from '../../theme';
+import { colores, resortes, TRAZO_ICONO } from '../../theme';
 import { Texto } from './Texto';
 
-type NombreIcono = 'Inicio' | 'Explorar' | 'Perfil';
+const ICONOS: Record<string, LucideIcon> = { Inicio: House, Explorar: Compass, Perfil: User };
 
-function Icono({ nombre, activo }: { nombre: string; activo: boolean }) {
-  const color = activo ? '#ffffff' : 'rgba(255,255,255,0.5)';
-  const props = { stroke: color, strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
-      {(nombre as NombreIcono) === 'Inicio' && (
-        <Path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" {...props} />
-      )}
-      {(nombre as NombreIcono) === 'Explorar' && (
-        <>
-          <Circle cx={12} cy={12} r={9} {...props} />
-          <Path d="m15.5 8.5-2 5-5 2 2-5z" {...props} />
-        </>
-      )}
-      {(nombre as NombreIcono) === 'Perfil' && (
-        <>
-          <Circle cx={12} cy={8} r={4} {...props} />
-          <Path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" {...props} />
-        </>
-      )}
-    </Svg>
-  );
+/** Se oculta mientras el teclado está abierto (si no, en Android sube y tapa los formularios). */
+function useTecladoVisible() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', () => setVisible(true));
+    const b = Keyboard.addListener('keyboardDidHide', () => setVisible(false));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
+  return visible;
 }
 
 /**
- * Barra de pestañas inferior personalizada (reemplaza la de React Navigation):
- * fondo con blur y un indicador tipo píldora que se desliza con withSpring hasta la pestaña activa.
+ * Barra de pestañas inferior personalizada: fondo sólido con borde fino (sin blur, que en
+ * Android se recalculaba en cada cuadro del scroll) y una línea de acento que se desliza
+ * con withSpring hasta la pestaña activa.
  */
 export function TabBarAnimada({ state, descriptors, navigation }: BottomTabBarProps) {
   const { bottom } = useSafeAreaInsets();
+  const teclado = useTecladoVisible();
   const [ancho, setAncho] = useState(0);
   const anchoTab = state.routes.length ? ancho / state.routes.length : 0;
   const x = useSharedValue(0);
@@ -52,21 +43,16 @@ export function TabBarAnimada({ state, descriptors, navigation }: BottomTabBarPr
 
   const estiloIndicador = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
+  if (teclado) return null;
+
   return (
-    <View style={[styles.barra, { paddingBottom: Math.max(bottom, 10) }]}>
-      <BlurView
-        intensity={40}
-        tint="dark"
-        experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(2,6,23,0.72)' }]} />
-      <View className="flex-row px-4 pt-2" onLayout={(e) => setAncho(e.nativeEvent.layout.width - 32)}>
+    <View style={[styles.barra, { paddingBottom: Math.max(bottom, 8) }]}>
+      <View className="flex-row" onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
         {anchoTab > 0 && (
           <Animated.View
             pointerEvents="none"
             style={[
-              { position: 'absolute', left: 16 + anchoTab * 0.15, top: 8, bottom: 0, width: anchoTab * 0.7, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.10)' },
+              { position: 'absolute', top: 0, left: anchoTab * 0.3, width: anchoTab * 0.4, height: 2, borderRadius: 1, backgroundColor: colores.acento },
               estiloIndicador,
             ]}
           />
@@ -75,6 +61,8 @@ export function TabBarAnimada({ state, descriptors, navigation }: BottomTabBarPr
           const activa = state.index === i;
           const { options } = descriptors[ruta.key];
           const etiqueta = (options.title ?? ruta.name) as string;
+          const Icono = ICONOS[ruta.name] ?? House;
+          const color = activa ? colores.texto : colores.texto3;
           return (
             <Pressable
               key={ruta.key}
@@ -88,10 +76,10 @@ export function TabBarAnimada({ state, descriptors, navigation }: BottomTabBarPr
                   navigation.navigate(ruta.name, ruta.params);
                 }
               }}
-              className="flex-1 items-center gap-0.5 py-1.5"
+              className="flex-1 items-center gap-1 pb-1 pt-2.5"
             >
-              <Icono nombre={ruta.name} activo={activa} />
-              <Texto peso={activa ? 'semibold' : 'regular'} className={`text-[11px] ${activa ? 'text-white' : 'text-white/50'}`}>
+              <Icono size={22} color={color} strokeWidth={TRAZO_ICONO} />
+              <Texto variante="etiqueta" style={{ color, textTransform: 'none', letterSpacing: 0, fontSize: 11 }}>
                 {etiqueta}
               </Texto>
             </Pressable>
@@ -108,8 +96,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    backgroundColor: colores.superficie,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.12)',
-    overflow: 'hidden',
+    borderTopColor: colores.borde,
   },
 });
