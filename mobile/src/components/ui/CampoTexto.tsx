@@ -1,8 +1,9 @@
-import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Eye, EyeOff, type LucideIcon } from './iconos';
+import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { colores, familias } from '../../theme';
+import { colores, familias, MAX_ESCALA_LETRA, TRAZO_ICONO } from '../../theme';
 import { Texto } from './Texto';
 import { useTemblor } from './useTemblor';
 
@@ -11,14 +12,14 @@ export interface CampoTextoProps extends TextInputProps {
   error?: string;
   /** Cambia este número (p. ej. submitCount) para volver a hacer temblar el campo con error. */
   sacudir?: number;
-  icono?: ReactNode;
+  icono?: LucideIcon;
   /** Muestra el botón para ver u ocultar la contraseña. */
   esPassword?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-/** Campo de texto de vidrio con etiqueta, mensaje de error y temblor cuando hay error. */
-export function CampoTexto({ etiqueta, error, sacudir = 0, icono, esPassword, ref, onFocus, onBlur, ...props }: CampoTextoProps) {
+/** Campo de texto con etiqueta, borde fino (acento al enfocar, peligro con error) y temblor al fallar. */
+export function CampoTexto({ etiqueta, error, sacudir = 0, icono: Icono, esPassword, ref, onFocus, onBlur, ...props }: CampoTextoProps) {
   const [enfocado, setEnfocado] = useState(false);
   const [oculto, setOculto] = useState(true);
   const { temblar, estiloTemblor } = useTemblor();
@@ -29,21 +30,22 @@ export function CampoTexto({ etiqueta, error, sacudir = 0, icono, esPassword, re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sacudir]);
 
-  const borde = error ? 'border-rose-400' : enfocado ? 'border-indigo-400' : 'border-white/15';
+  const borde = error ? 'border-peligro' : enfocado ? 'border-acento' : 'border-borde';
+  const colorIcono = enfocado ? colores.texto : colores.texto3;
 
   return (
-    <View className="gap-1.5">
-      <Texto peso="semibold" className="ml-1 text-xs uppercase tracking-wider text-white/60">
-        {etiqueta}
-      </Texto>
+    <View className="gap-2">
+      <Texto variante="etiqueta">{etiqueta}</Texto>
       <Animated.View style={estiloTemblor}>
-        <View className={`h-14 flex-row items-center rounded-2xl border-2 bg-white/10 px-4 ${borde}`}>
-          {icono ? <View className="mr-3">{icono}</View> : null}
+        <View className={`h-12 flex-row items-center gap-3 rounded-xl border bg-superficie px-3.5 ${borde}`}>
+          {Icono ? <Icono size={18} color={colorIcono} strokeWidth={TRAZO_ICONO} /> : null}
           <TextInput
             ref={ref}
-            placeholderTextColor={colores.texto.tenue}
-            selectionColor={colores.acento.naranja}
+            placeholderTextColor={colores.texto3}
+            selectionColor={colores.acento}
+            cursorColor={colores.acento}
             secureTextEntry={esPassword && oculto}
+            maxFontSizeMultiplier={MAX_ESCALA_LETRA}
             onFocus={(e) => {
               setEnfocado(true);
               onFocus?.(e);
@@ -52,7 +54,7 @@ export function CampoTexto({ etiqueta, error, sacudir = 0, icono, esPassword, re
               setEnfocado(false);
               onBlur?.(e);
             }}
-            style={{ flex: 1, color: '#fff', fontFamily: familias.medium, fontSize: 16, height: '100%' }}
+            style={{ flex: 1, color: colores.texto, fontFamily: familias.regular, fontSize: 15, height: '100%', paddingVertical: 0 }}
             accessibilityLabel={etiqueta}
             {...props}
           />
@@ -63,14 +65,18 @@ export function CampoTexto({ etiqueta, error, sacudir = 0, icono, esPassword, re
               accessibilityRole="button"
               accessibilityLabel={oculto ? 'Mostrar contraseña' : 'Ocultar contraseña'}
             >
-              <Texto className="text-lg">{oculto ? '👁️' : '🙈'}</Texto>
+              {oculto ? (
+                <Eye size={18} color={colores.texto2} strokeWidth={TRAZO_ICONO} />
+              ) : (
+                <EyeOff size={18} color={colores.texto2} strokeWidth={TRAZO_ICONO} />
+              )}
             </Pressable>
           ) : null}
         </View>
       </Animated.View>
       {error ? (
-        <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)}>
-          <Texto peso="medium" className="ml-1 text-xs text-rose-300">
+        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
+          <Texto variante="secundario" className="text-peligro">
             {error}
           </Texto>
         </Animated.View>

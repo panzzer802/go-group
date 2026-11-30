@@ -1,14 +1,21 @@
 import paleta from './paleta';
 
-/** Colores para lo que no acepta className (degradados, SVG, estilos animados). */
-export const colores = paleta;
+/**
+ * Colores para lo que no acepta className (íconos de lucide, SVG, estilos animados).
+ * Mismos tokens semánticos que las clases de Tailwind (bg-fondo, text-texto-2…).
+ */
+export const colores = {
+  fondo: paleta.fondo,
+  superficie: paleta.superficie,
+  borde: paleta.borde,
+  texto: paleta.texto.DEFAULT,
+  texto2: paleta.texto[2],
+  texto3: paleta.texto[3],
+  acento: paleta.acento,
+  sobreAcento: paleta['sobre-acento'],
+  peligro: paleta.peligro,
+  exito: paleta.exito,
+} as const;
 
-/** Degradados reutilizables (expo-linear-gradient). */
-export const degradados = {
-  fondo: [paleta.fondo.arriba, paleta.fondo.medio, paleta.fondo.abajo] as const,
-  accionPrincipal: [paleta.acento.naranja, paleta.acento.rosa] as const,
-  accionSecundaria: [paleta.acento.indigo, paleta.acento.indigoFuerte] as const,
-  planeta: [paleta.acento.cielo, paleta.acento.azul, paleta.acento.indigoProfundo] as const,
-  vaca: [paleta.acento.ambar, paleta.acento.naranja] as const,
-  brillo: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0)'] as const,
-};
+/** Grosor de trazo de todos los íconos de línea (lucide). */
+export const TRAZO_ICONO = 1.75;

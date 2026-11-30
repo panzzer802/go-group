@@ -32,7 +32,7 @@ export default function App() {
   if (!fuentesListas && !errorFuentes) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colores.fondo.abajo }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colores.fondo }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="light" />

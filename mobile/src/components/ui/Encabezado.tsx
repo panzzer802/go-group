@@ -1,37 +1,32 @@
+import { ArrowLeft, X } from './iconos';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Presionable } from './Presionable';
+import { colores, TRAZO_ICONO } from '../../theme';
+import { BotonIcono } from './BotonIcono';
 import { Texto } from './Texto';
 
 interface Props {
   titulo: string;
   onAtras?: () => void;
-  /** Ícono del botón izquierdo: ← para pilas, ✕ para modales. */
-  iconoAtras?: '←' | '✕';
+  /** 'atras' (flecha) para pilas; 'cerrar' (X) para modales. */
+  tipoAtras?: 'atras' | 'cerrar';
   derecha?: ReactNode;
 }
 
 /** Encabezado simple para pantallas de formulario (las pilas usan headerShown: false). */
-export function Encabezado({ titulo, onAtras, iconoAtras = '←', derecha }: Props) {
+export function Encabezado({ titulo, onAtras, tipoAtras = 'atras', derecha }: Props) {
+  const Icono = tipoAtras === 'cerrar' ? X : ArrowLeft;
   return (
-    <View className="h-14 flex-row items-center px-4">
+    <View className="h-14 flex-row items-center px-3">
       <View className="w-11">
         {onAtras ? (
-          <Presionable
-            onPress={onAtras}
-            accessibilityRole="button"
-            accessibilityLabel={iconoAtras === '✕' ? 'Cerrar' : 'Regresar'}
-            hitSlop={8}
-            className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
-          >
-            <Texto peso="bold" className="text-lg">
-              {iconoAtras}
-            </Texto>
-          </Presionable>
+          <BotonIcono onPress={onAtras} etiqueta={tipoAtras === 'cerrar' ? 'Cerrar' : 'Regresar'}>
+            <Icono size={22} color={colores.texto} strokeWidth={TRAZO_ICONO} />
+          </BotonIcono>
         ) : null}
       </View>
-      <Texto peso="bold" className="flex-1 text-center text-base" numberOfLines={1}>
+      <Texto variante="subtitulo" peso="semibold" className="flex-1 text-center" numberOfLines={1}>
         {titulo}
       </Texto>
       <View className="w-11 items-end">{derecha}</View>
