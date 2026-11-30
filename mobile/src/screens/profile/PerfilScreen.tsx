@@ -1,30 +1,37 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { Check, LogOut, User } from '../../components/ui/iconos';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Fondo, Presionable, Texto } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
 import { useActualizarPerfil } from '../../hooks/useAuth';
 import { perfilSchema, type PerfilForm } from '../../schemas/authSchemas';
 import { useAuthStore } from '../../store/authStore';
-import { AVATARES, CLAVES_AVATAR, entradaCascada, resortes, type ClaveAvatar } from '../../theme';
+import { AVATARES, CLAVES_AVATAR, entrada, type ClaveAvatar } from '../../theme';
 
-/** Opción de avatar: el elegido crece con resorte y muestra su anillo. */
+/** Opción de avatar: el elegido se marca con un borde de acento (sin crecer, para no tocar a los vecinos). */
 function OpcionAvatar({ clave, elegido, onElegir }: { clave: ClaveAvatar; elegido: boolean; onElegir: () => void }) {
-  const escala = useSharedValue(elegido ? 1.12 : 1);
-  useEffect(() => {
-    escala.value = withSpring(elegido ? 1.12 : 1, resortes.presion);
-  }, [elegido, escala]);
-  const estilo = useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }));
-
   return (
-    <Presionable onPress={onElegir} accessibilityRole="radio" accessibilityState={{ selected: elegido }} accessibilityLabel={AVATARES[clave].nombre}>
-      <Animated.View style={[estilo, { opacity: elegido ? 1 : 0.6 }]}>
-        <Avatar animal={clave} tamano={52} anillo={elegido ? 3 : 0} />
-      </Animated.View>
+    <Presionable
+      onPress={onElegir}
+      escala={0.94}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: elegido }}
+      accessibilityLabel={AVATARES[clave].nombre}
+    >
+      <Avatar animal={clave} tamano={52} elegido={elegido} />
     </Presionable>
+  );
+}
+
+function Chip({ texto }: { texto: string }) {
+  return (
+    <View className="rounded-full border border-borde px-3 py-1">
+      <Texto variante="secundario">{texto}</Texto>
+    </View>
   );
 }
 
@@ -77,37 +84,27 @@ export function PerfilScreen() {
 
   return (
     <Fondo>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView contentContainerClassName="px-5 pb-32 pt-3" keyboardShouldPersistTaps="handled">
-          <Animated.View entering={entradaCascada(0)}>
-            <Texto peso="extrabold" className="text-3xl">
-              Mi perfil
-            </Texto>
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView contentContainerClassName="px-5 pb-32 pt-4" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Animated.View entering={entrada()}>
+            <Texto variante="display">Perfil</Texto>
           </Animated.View>
 
-          <Animated.View entering={entradaCascada(1)} className="mt-6 items-center">
-            <Avatar animal={animal} fotoUrl={usuario.fotoUrl} tamano={104} anillo={4} />
-            <Texto peso="bold" className="mt-3 text-xl">
+          <Animated.View entering={entrada(60)} className="mt-6 items-center">
+            <Avatar animal={animal} fotoUrl={usuario.fotoUrl} tamano={88} />
+            <Texto variante="titulo" className="mt-3 text-center">
               {usuario.nombre}
             </Texto>
-            <Texto className="text-sm text-white/60">{usuario.correo}</Texto>
-            <View className="mt-2 flex-row gap-2">
-              <View className="rounded-full bg-white/10 px-3 py-1">
-                <Texto className="text-xs text-white/70">{usuario.proveedorAuth === 'Google' ? '🔵 Cuenta de Google' : '✉️ Correo y contraseña'}</Texto>
-              </View>
-              {usuario.rol === 'Admin' ? (
-                <View className="rounded-full bg-amber-300/20 px-3 py-1">
-                  <Texto className="text-xs text-amber-200">🛡️ Administrador</Texto>
-                </View>
-              ) : null}
+            <Texto variante="secundario">{usuario.correo}</Texto>
+            <View className="mt-3 flex-row flex-wrap justify-center gap-2">
+              <Chip texto={usuario.proveedorAuth === 'Google' ? 'Cuenta de Google' : 'Correo y contraseña'} />
+              {usuario.rol === 'Admin' ? <Chip texto="Administrador" /> : null}
             </View>
           </Animated.View>
 
-          <Animated.View entering={entradaCascada(2)} className="mt-8 gap-3">
-            <Texto peso="semibold" className="ml-1 text-xs uppercase tracking-wider text-white/60">
-              Elige tu avatar
-            </Texto>
-            <View className="flex-row flex-wrap justify-between gap-y-4 rounded-3xl border border-white/10 bg-white/5 p-4">
+          <Animated.View entering={entrada(120)} className="mt-8 gap-3">
+            <Texto variante="etiqueta">Avatar</Texto>
+            <View className="flex-row flex-wrap gap-y-4 rounded-xl border border-borde bg-superficie py-4">
               {CLAVES_AVATAR.map((clave) => (
                 <View key={clave} style={{ width: '25%', alignItems: 'center' }}>
                   <OpcionAvatar
@@ -123,7 +120,7 @@ export function PerfilScreen() {
             </View>
           </Animated.View>
 
-          <Animated.View entering={entradaCascada(3)} className="mt-6 gap-4">
+          <View className="mt-6 gap-4">
             <Controller
               control={control}
               name="nombre"
@@ -136,21 +133,24 @@ export function PerfilScreen() {
                   error={errors.nombre?.message}
                   sacudir={submitCount}
                   maxLength={80}
-                  icono={<Texto>🙂</Texto>}
+                  icono={User}
                 />
               )}
             />
             <AvisoError mensaje={errorApi} />
             <BotonAnimado
-              titulo={guardado ? '¡Guardado! ✓' : 'Guardar cambios'}
+              titulo={guardado ? 'Guardado' : 'Guardar cambios'}
+              icono={guardado ? Check : undefined}
               onPress={guardar}
               cargando={actualizar.isPending}
               deshabilitado={!hayCambios && !guardado}
             />
-            <BotonAnimado titulo="Cerrar sesión" variante="peligro" onPress={confirmarCerrarSesion} />
-          </Animated.View>
+            <BotonAnimado titulo="Cerrar sesión" icono={LogOut} variante="peligro" onPress={confirmarCerrarSesion} />
+          </View>
 
-          <Texto className="mt-8 text-center text-xs text-white/30">GO-GROUP v1.0.0 · Semana 2</Texto>
+          <Texto variante="secundario" className="mt-8 text-center text-texto-3">
+            GO-GROUP v1.0.0 · Semana 2
+          </Texto>
         </ScrollView>
       </KeyboardAvoidingView>
     </Fondo>

@@ -1,0 +1,38 @@
+/**
+ * Íconos de línea (lucide-react-native) que usa la app.
+ * Se importa cada ícono desde su propio archivo: si se importara desde 'lucide-react-native',
+ * Metro incluiría los ~1,600 íconos en el bundle (no elimina el código que no se usa).
+ * Para usar un ícono nuevo, agrégalo aquí.
+ */
+export type { LucideIcon } from 'lucide-react-native';
+
+export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
+export { default as CalendarDays } from 'lucide-react-native/icons/calendar-days';
+export { default as Check } from 'lucide-react-native/icons/check';
+export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
+export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
+export { default as Clock } from 'lucide-react-native/icons/clock';
+export { default as Compass } from 'lucide-react-native/icons/compass';
+export { default as EllipsisVertical } from 'lucide-react-native/icons/ellipsis-vertical';
+export { default as Eye } from 'lucide-react-native/icons/eye';
+export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
+export { default as House } from 'lucide-react-native/icons/house';
+export { default as KeyRound } from 'lucide-react-native/icons/key-round';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
+export { default as Luggage } from 'lucide-react-native/icons/luggage';
+export { default as Mail } from 'lucide-react-native/icons/mail';
+export { default as Map } from 'lucide-react-native/icons/map';
+export { default as MapPin } from 'lucide-react-native/icons/map-pin';
+export { default as Pencil } from 'lucide-react-native/icons/pencil';
+export { default as Plus } from 'lucide-react-native/icons/plus';
+export { default as Receipt } from 'lucide-react-native/icons/receipt';
+export { default as Share2 } from 'lucide-react-native/icons/share-2';
+export { default as Trash2 } from 'lucide-react-native/icons/trash-2';
+export { default as User } from 'lucide-react-native/icons/user';
+export { default as UserMinus } from 'lucide-react-native/icons/user-minus';
+export { default as Users } from 'lucide-react-native/icons/users';
+export { default as Vote } from 'lucide-react-native/icons/vote';
+export { default as Wallet } from 'lucide-react-native/icons/wallet';
+export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
+export { default as X } from 'lucide-react-native/icons/x';
