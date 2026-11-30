@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import {
   Canvas,
   Circle,
@@ -16,12 +17,19 @@ import {
   vec,
 } from '@shopify/react-native-skia';
 import {
+  cancelAnimation,
+  Easing,
   useDerivedValue,
   useFrameCallback,
   useReducedMotion,
   useSharedValue,
+  withDecay,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { haptica } from '../../../hooks/haptica';
 
 import { colores } from '../../../theme';
 import { PlanetaRespaldo } from './PlanetaRespaldo';
@@ -45,6 +53,11 @@ const VEL_AVION = DOS_PI / 10000;
 const LON_INICIAL = -95 * GRAD;
 /** Inclinación de reposo (se ve un poco más el hemisferio norte). */
 const LAT_BASE = 12 * GRAD;
+/** Límite de la inclinación con el dedo (±30°) para que el mundo no se voltee. */
+const LAT_MAX = 30 * GRAD;
+/** Pausa y duración del regreso al giro automático después de soltar. */
+const ESPERA_REGRESO = 500;
+const DURACION_REGRESO = 1500;
 /** Inclinación de la órbita del avión (negativo = sube hacia la derecha). */
 const INCLINACION_ORBITA = -12 * GRAD;
 /** El avión empieza por delante del planeta (sin θ > 0). */
@@ -72,7 +85,7 @@ const AVION = Skia.Path.MakeFromSVGString(
  * Skia lee directamente (uniforms y transformaciones): no hay setState por cuadro. El reloj se
  * detiene sin foco, fuera de la vista o con "Reducir movimiento".
  */
-export const PlanetaSkia = memo(function PlanetaSkia({ tamano = 176, conAvion = true, activo = true, fueraDeVista }: PropsPlaneta) {
+export const PlanetaSkia = memo(function PlanetaSkia({ tamano = 176, conAvion = true, activo = true, fueraDeVista, onArrastre }: PropsPlaneta) {
   const reducir = useReducedMotion();
   const m = medidasPlaneta(tamano);
   const { ancho, alto, cx, cy, radio, rx, ry, tamAvion } = m;
@@ -89,12 +102,18 @@ export const PlanetaSkia = memo(function PlanetaSkia({ tamano = 176, conAvion = 
   const giroAuto = useSharedValue(0);
   const latitud = useSharedValue(LAT_BASE);
   const orbita = useSharedValue(AVION_INICIAL);
+  /** Giro que aporta el dedo (arrastre + inercia). Va aparte de giroAuto para que no se peleen. */
+  const giroDedo = useSharedValue(0);
+  /** 0 = giro automático detenido (mientras se arrastra), 1 = velocidad normal. */
+  const factorAuto = useSharedValue(1);
+  const inicioDedo = useSharedValue(0);
+  const inicioLat = useSharedValue(LAT_BASE);
 
   const reloj = useFrameCallback((cuadro) => {
     'worklet';
     if (fueraDeVista?.value) return;
     const dt = Math.min(cuadro.timeSincePreviousFrame ?? 16, 64); // evita saltos al volver de una pausa
-    giroAuto.value = (giroAuto.value - dt * VEL_GIRO) % DOS_PI; // hacia el este: la longitud del centro baja
+    giroAuto.value = (giroAuto.value - dt * VEL_GIRO * factorAuto.value) % DOS_PI; // hacia el este: la longitud del centro baja
     orbita.value = (orbita.value + dt * VEL_AVION) % DOS_PI;
   }, false);
 
@@ -102,12 +121,70 @@ export const PlanetaSkia = memo(function PlanetaSkia({ tamano = 176, conAvion = 
     reloj.setActive(activo && !reducir);
   }, [activo, reducir, reloj]);
 
+  /**
+   * Girar el mundo con el dedo.
+   * - activeOffsetX: el gesto se ACTIVA solo después de 10 px en horizontal.
+   * - failOffsetY: si antes el dedo recorre 10 px en vertical, el gesto FALLA y gana el scroll.
+   * Una vez activo, también se usa el movimiento vertical para inclinar (latitud).
+   * Mover el dedo 1 radio de la esfera equivale a girar 1 radián (la superficie "sigue" al dedo).
+   */
+  const avisar = (arrastrando: boolean) => {
+    if (arrastrando) haptica.ligera();
+    onArrastre?.(arrastrando);
+  };
+  const arrastre = usePanGesture({
+    activeOffsetX: [-10, 10],
+    failOffsetY: [-10, 10],
+    onActivate: () => {
+      'worklet';
+      cancelAnimation(giroDedo);
+      cancelAnimation(latitud);
+      cancelAnimation(factorAuto);
+      giroDedo.value = giroDedo.value % DOS_PI; // mismo ángulo, número pequeño
+      inicioDedo.value = giroDedo.value;
+      inicioLat.value = latitud.value;
+      factorAuto.value = withTiming(0, { duration: 150 });
+      scheduleOnRN(avisar, true);
+    },
+    onUpdate: (e) => {
+      'worklet';
+      // Arrastrar a la derecha mueve la superficie a la derecha: la longitud del centro baja.
+      giroDedo.value = inicioDedo.value - e.translationX / radio;
+      // Arrastrar hacia abajo acerca el polo norte a quien mira.
+      latitud.value = Math.min(Math.max(inicioLat.value + e.translationY / radio, -LAT_MAX), LAT_MAX);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const regresar = () => {
+        'worklet';
+        factorAuto.value = withDelay(ESPERA_REGRESO, withTiming(1, { duration: DURACION_REGRESO }));
+        latitud.value = withDelay(
+          ESPERA_REGRESO,
+          withTiming(LAT_BASE, { duration: DURACION_REGRESO, easing: Easing.inOut(Easing.quad) }),
+        );
+      };
+      if (reducir) {
+        // Sin inercia ni regreso animado: el mundo se queda donde lo dejó el dedo.
+        return;
+      }
+      latitud.value = withDecay({ velocity: e.velocityY / radio, clamp: [-LAT_MAX, LAT_MAX] });
+      giroDedo.value = withDecay({ velocity: -e.velocityX / radio }, (terminada) => {
+        'worklet';
+        if (terminada) regresar(); // si un nuevo arrastre la interrumpe, no regresa
+      });
+    },
+    onFinalize: () => {
+      'worklet';
+      scheduleOnRN(avisar, false);
+    },
+  });
+
   const uniforms = useDerivedValue(() => ({
     centro: vec(cx, cy),
     radio,
     halo: m.halo / radio,
     tamTex: vec(textura?.width() ?? 1024, textura?.height() ?? 512),
-    lon: LON_INICIAL + giroAuto.value,
+    lon: LON_INICIAL + giroAuto.value + giroDedo.value,
     lat: latitud.value,
     sol: SOL,
     aparicion: aparicion.value,
@@ -162,47 +239,53 @@ export const PlanetaSkia = memo(function PlanetaSkia({ tamano = 176, conAvion = 
   if (!EFECTO || errorTextura) return <PlanetaRespaldo tamano={tamano} />;
 
   return (
-    <View style={{ width: ancho, height: alto }}>
-      <Canvas style={{ width: ancho, height: alto }}>
-        {conAvion && (
-          <>
-            <Group transform={giroOrbita} origin={origen}>
-              <Path path={orbitas.atras} color={colores.texto} opacity={0.12} style="stroke" strokeWidth={1}>
-                <DashPathEffect intervals={[3, 5]} />
-              </Path>
-            </Group>
-            {dibujarAvion(opacidadAtras)}
-          </>
-        )}
+    <GestureDetector gesture={arrastre}>
+      <View
+        style={{ width: ancho, height: alto }}
+        accessibilityRole="image"
+        accessibilityLabel="La Tierra con un avión en órbita. Desliza horizontalmente para girarla."
+      >
+        <Canvas style={{ width: ancho, height: alto }}>
+          {conAvion && (
+            <>
+              <Group transform={giroOrbita} origin={origen}>
+                <Path path={orbitas.atras} color={colores.texto} opacity={0.12} style="stroke" strokeWidth={1}>
+                  <DashPathEffect intervals={[3, 5]} />
+                </Path>
+              </Group>
+              {dibujarAvion(opacidadAtras)}
+            </>
+          )}
 
-        <Circle cx={cx} cy={cy} r={radio} color={COLOR_OCEANO_OSCURO} opacity={opacidadCarga} />
+          <Circle cx={cx} cy={cy} r={radio} color={COLOR_OCEANO_OSCURO} opacity={opacidadCarga} />
 
-        {textura && (
-          <Circle cx={cx} cy={cy} r={radio + m.halo}>
-            <Shader source={EFECTO} uniforms={uniforms}>
-              <ImageShader
-                image={textura}
-                tx="repeat"
-                ty="clamp"
-                fit="none"
-                rect={rect(0, 0, textura.width(), textura.height())}
-                sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.None }}
-              />
-            </Shader>
-          </Circle>
-        )}
+          {textura && (
+            <Circle cx={cx} cy={cy} r={radio + m.halo}>
+              <Shader source={EFECTO} uniforms={uniforms}>
+                <ImageShader
+                  image={textura}
+                  tx="repeat"
+                  ty="clamp"
+                  fit="none"
+                  rect={rect(0, 0, textura.width(), textura.height())}
+                  sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.None }}
+                />
+              </Shader>
+            </Circle>
+          )}
 
-        {conAvion && (
-          <>
-            <Group transform={giroOrbita} origin={origen}>
-              <Path path={orbitas.frente} color={colores.texto} opacity={0.22} style="stroke" strokeWidth={1}>
-                <DashPathEffect intervals={[3, 5]} />
-              </Path>
-            </Group>
-            {dibujarAvion(opacidadFrente)}
-          </>
-        )}
-      </Canvas>
-    </View>
+          {conAvion && (
+            <>
+              <Group transform={giroOrbita} origin={origen}>
+                <Path path={orbitas.frente} color={colores.texto} opacity={0.22} style="stroke" strokeWidth={1}>
+                  <DashPathEffect intervals={[3, 5]} />
+                </Path>
+              </Group>
+              {dibujarAvion(opacidadFrente)}
+            </>
+          )}
+        </Canvas>
+      </View>
+    </GestureDetector>
   );
 });

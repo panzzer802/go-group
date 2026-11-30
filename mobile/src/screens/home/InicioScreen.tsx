@@ -36,6 +36,9 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
   const viajes = useMisViajes();
   const enfocada = useIsFocused();
   const [refrescando, setRefrescando] = useState(false);
+  // Mientras se gira el planeta con el dedo, la lista no se desplaza (en iOS el scroll nativo
+  // reconocería el movimiento vertical a la vez). Solo cambia al empezar y al terminar el arrastre.
+  const [girandoPlaneta, setGirandoPlaneta] = useState(false);
   const primerNombre = usuario?.nombre.split(' ')[0] ?? 'viajero';
 
   // Visibilidad del planeta, calculada en el hilo de UI.
@@ -105,7 +108,7 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
           finPlaneta.value = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
         }}
       >
-        <Planeta tamano={176} activo={enfocada} fueraDeVista={fueraDeVista} />
+        <Planeta tamano={176} activo={enfocada} fueraDeVista={fueraDeVista} onArrastre={setGirandoPlaneta} />
       </View>
 
       <Animated.View entering={entrada(120)} className="gap-3">
@@ -147,6 +150,7 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
         ListEmptyComponent={vacio}
         onScroll={alDesplazar}
         scrollEventThrottle={16}
+        scrollEnabled={!girandoPlaneta}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
         initialNumToRender={6}
