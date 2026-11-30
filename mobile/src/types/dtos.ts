@@ -49,8 +49,13 @@ export interface ViajeResumen {
   codigoInvitacion: string | null;
   totalMiembros: number;
   miRol: RolEnViaje;
-  /** Avance de la vaca de 0 a 1 (null en viajes individuales o sin presupuesto). */
-  avanceVaca: number | null;
+  /** Progreso de la vaca: integrantes que ya aportaron de un total (null en viajes individuales). */
+  vaca: Vaca | null;
+}
+
+export interface Vaca {
+  aportaron: number;
+  total: number;
 }
 
 export interface Miembro {

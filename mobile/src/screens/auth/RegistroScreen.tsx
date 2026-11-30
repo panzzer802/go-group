@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Lock, Mail, User } from '../../components/ui/iconos';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AvisoError, BotonAnimado, CampoTexto, Encabezado, Fondo, Texto } from '../../components/ui';
@@ -9,7 +10,7 @@ import { haptica } from '../../hooks/haptica';
 import { useRegistro } from '../../hooks/useAuth';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { registroSchema, type RegistroForm } from '../../schemas/authSchemas';
-import { entradaCascada } from '../../theme';
+import { entrada } from '../../theme';
 
 export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
   const registro = useRegistro();
@@ -49,19 +50,17 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
   return (
     <Fondo bordes={['top', 'bottom']}>
       <Encabezado titulo="" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView contentContainerClassName="flex-grow px-6 pb-8" keyboardShouldPersistTaps="handled">
-          <Animated.View entering={entradaCascada(0)} className="mb-6">
-            <Texto peso="extrabold" className="text-3xl">
-              Crea tu cuenta ✈️
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView contentContainerClassName="flex-grow px-5 pb-8" keyboardShouldPersistTaps="handled">
+          <Animated.View entering={entrada()}>
+            <Texto variante="display">Crea tu cuenta</Texto>
+            <Texto variante="secundario" className="mb-8 mt-1">
+              Organiza tu próximo viaje con tu grupo en minutos.
             </Texto>
-            <Texto className="mt-1 text-sm text-white/60">Organiza tu próximo viaje con tu banda en minutos.</Texto>
-          </Animated.View>
 
-          <View className="gap-4">
-            <AvisoError mensaje={errorApi} sacudir={intentos} />
+            <View className="gap-4">
+              <AvisoError mensaje={errorApi} sacudir={intentos} />
 
-            <Animated.View entering={entradaCascada(1)}>
               <Controller
                 control={control}
                 name="nombre"
@@ -77,13 +76,11 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                     onBlur={field.onBlur}
                     error={errors.nombre?.message}
                     sacudir={submitCount}
-                    icono={<Texto>🙂</Texto>}
+                    icono={User}
                   />
                 )}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(2)}>
               <Controller
                 control={control}
                 name="correo"
@@ -102,13 +99,11 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                     onBlur={field.onBlur}
                     error={errors.correo?.message}
                     sacudir={submitCount}
-                    icono={<Texto>✉️</Texto>}
+                    icono={Mail}
                   />
                 )}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(3)}>
               <Controller
                 control={control}
                 name="password"
@@ -126,13 +121,11 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                     onBlur={field.onBlur}
                     error={errors.password?.message}
                     sacudir={submitCount}
-                    icono={<Texto>🔒</Texto>}
+                    icono={Lock}
                   />
                 )}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(4)}>
               <Controller
                 control={control}
                 name="confirmar"
@@ -149,25 +142,23 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                     onBlur={field.onBlur}
                     error={errors.confirmar?.message}
                     sacudir={submitCount}
-                    icono={<Texto>✅</Texto>}
+                    icono={Lock}
                   />
                 )}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(5)} className="mt-2">
-              <BotonAnimado titulo="Crear cuenta" onPress={enviar} cargando={registro.isPending} />
-            </Animated.View>
+              <BotonAnimado titulo="Crear cuenta" onPress={enviar} cargando={registro.isPending} className="mt-2" />
 
-            <Animated.View entering={entradaCascada(6)} className="mt-2 flex-row justify-center">
-              <Texto className="text-sm text-white/60">¿Ya tienes cuenta? </Texto>
-              <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityRole="link">
-                <Texto peso="bold" className="text-sm text-orange-300">
-                  Inicia sesión
-                </Texto>
-              </Pressable>
-            </Animated.View>
-          </View>
+              <View className="mt-2 flex-row justify-center">
+                <Texto variante="secundario">¿Ya tienes cuenta? </Texto>
+                <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityRole="link">
+                  <Texto variante="secundario" peso="semibold" className="text-acento">
+                    Inicia sesión
+                  </Texto>
+                </Pressable>
+              </View>
+            </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Fondo>

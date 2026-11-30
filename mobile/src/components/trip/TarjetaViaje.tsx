@@ -1,72 +1,66 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming, Easing } from 'react-native-reanimated';
+import { ChevronRight, User, Users } from '../ui/iconos';
+import { memo } from 'react';
+import { View } from 'react-native';
 
-import { degradados } from '../../theme';
-import type { ViajeResumen } from '../../types/dtos';
-import { emojiDestino, rangoFechas } from '../../utils/formato';
-import { TarjetaAnimada } from '../ui/TarjetaAnimada';
+import { colores, TRAZO_ICONO } from '../../theme';
+import type { Vaca, ViajeResumen } from '../../types/dtos';
+import { rangoFechas, textoVaca } from '../../utils/formato';
+import { Presionable } from '../ui/Presionable';
 import { Texto } from '../ui/Texto';
 
-/** Barra de progreso de la vaca: se llena animada (width 0 → avance) al aparecer. */
-function BarraVaca({ avance, retraso }: { avance: number; retraso: number }) {
-  const progreso = useSharedValue(0);
-
-  useEffect(() => {
-    progreso.value = withDelay(retraso, withTiming(Math.min(Math.max(avance, 0), 1), { duration: 700, easing: Easing.out(Easing.cubic) }));
-  }, [avance, retraso, progreso]);
-
-  const estilo = useAnimatedStyle(() => ({ width: `${progreso.value * 100}%` }));
-
+/** Progreso de la vaca: texto "4 de 6 ya aportaron" y una barra fina estática (no anima el layout). */
+export function ProgresoVaca({ vaca }: { vaca: Vaca }) {
+  const fraccion = vaca.total > 0 ? Math.min(vaca.aportaron / vaca.total, 1) : 0;
+  const texto = textoVaca(vaca.aportaron, vaca.total);
   return (
-    <View className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15" accessibilityLabel={`Vaca al ${Math.round(avance * 100)} %`}>
-      <Animated.View style={[{ height: '100%', borderRadius: 999, overflow: 'hidden' }, estilo]}>
-        <LinearGradient colors={degradados.vaca} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-      </Animated.View>
+    <View className="gap-1.5" accessible accessibilityLabel={`Vaca: ${texto}`}>
+      <Texto variante="secundario">{texto}</Texto>
+      <View className="h-1 overflow-hidden rounded-full bg-borde">
+        <View className="h-full rounded-full bg-acento" style={{ width: `${fraccion * 100}%` }} />
+      </View>
     </View>
   );
 }
 
 interface Props {
   viaje: ViajeResumen;
-  indice: number;
-  onPress: () => void;
+  /** Recibe el id para que la pantalla pueda pasar una sola función estable (useCallback). */
+  onAbrir: (id: number) => void;
 }
 
-/** Tarjeta de "Mis viajes" (mismo diseño que el prototipo). */
-export function TarjetaViaje({ viaje, indice, onPress }: Props) {
+/**
+ * Tarjeta de "Mis viajes". Está memorizada (memo): si la lista se vuelve a renderizar,
+ * solo se redibujan las tarjetas cuyos datos cambiaron.
+ */
+export const TarjetaViaje = memo(function TarjetaViaje({ viaje, onAbrir }: Props) {
+  const grupal = viaje.tipo === 'Grupal';
+  const Icono = grupal ? Users : User;
   const personas = viaje.totalMiembros;
-  const retrasoBase = 150;
+  const organizador = grupal && viaje.miRol === 'Organizador';
 
   return (
-    <TarjetaAnimada
-      indice={indice}
-      retrasoBase={retrasoBase}
-      onPress={onPress}
+    <Presionable
+      onPress={() => onAbrir(viaje.id)}
+      accessibilityRole="button"
       accessibilityLabel={`Viaje ${viaje.nombre} a ${viaje.destino}`}
-      className="flex-row items-center gap-3"
+      className="gap-3 rounded-xl border border-borde bg-superficie p-4"
     >
-      <View className="h-12 w-12 items-center justify-center rounded-xl bg-white/15">
-        <Texto style={{ fontSize: 24, lineHeight: 30 }}>{emojiDestino(viaje.destino)}</Texto>
-      </View>
-      <View className="min-w-0 flex-1">
-        <Texto peso="semibold" className="text-base" numberOfLines={1}>
-          {viaje.nombre}
-        </Texto>
-        <Texto className="text-xs text-white/60" numberOfLines={1}>
-          {rangoFechas(viaje.fechaInicio, viaje.fechaFin)} · {personas} {personas === 1 ? 'persona' : 'personas'} · {viaje.tipo}
-        </Texto>
-        {viaje.avanceVaca !== null ? <BarraVaca avance={viaje.avanceVaca} retraso={retrasoBase + indice * 120 + 350} /> : null}
-      </View>
-      {viaje.miRol === 'Organizador' && viaje.tipo === 'Grupal' ? (
-        <View className="rounded-full bg-amber-300/20 px-2 py-0.5">
-          <Texto peso="semibold" className="text-[10px] text-amber-200">
-            ORG
+      <View className="flex-row items-center gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-[10px] border border-borde">
+          <Icono size={20} color={colores.texto2} strokeWidth={TRAZO_ICONO} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <Texto variante="subtitulo" numberOfLines={1}>
+            {viaje.nombre}
+          </Texto>
+          <Texto variante="secundario" numberOfLines={1}>
+            {rangoFechas(viaje.fechaInicio, viaje.fechaFin)} · {grupal ? `${personas} ${personas === 1 ? 'persona' : 'personas'}` : 'Individual'}
+            {organizador ? ' · Organizas' : ''}
           </Texto>
         </View>
-      ) : null}
-      <Texto className="text-xl text-white/40">›</Texto>
-    </TarjetaAnimada>
+        <ChevronRight size={20} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
+      </View>
+      {viaje.vaca ? <ProgresoVaca vaca={viaje.vaca} /> : null}
+    </Presionable>
   );
-}
+});

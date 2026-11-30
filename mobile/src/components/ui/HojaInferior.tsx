@@ -1,5 +1,5 @@
 import { useCallback, useEffect, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -17,35 +17,41 @@ import { resortes } from '../../theme';
 interface Props {
   /** Se llama DESPUÉS de la animación de salida (p. ej. navigation.goBack). */
   onCerrada: () => void;
+  /** Se llama cuando la hoja terminó de subir (p. ej. para enfocar un campo y abrir el teclado). */
+  onAbierta?: () => void;
   /** Contenido; si es función, recibe `cerrar` para cerrar la hoja con animación. */
   children: ReactNode | ((cerrar: () => void) => ReactNode);
-  /** Hoja blanca (como el prototipo) o de vidrio oscuro. */
-  variante?: 'clara' | 'oscura';
 }
 
-/** Distancia (pt) o velocidad (pt/s) a partir de la cual soltar la hoja la cierra. */
+/** Distancia (dp) o velocidad (dp/s) a partir de la cual soltar la hoja la cierra. */
 const UMBRAL_DISTANCIA = 120;
 const UMBRAL_VELOCIDAD = 900;
 
 /**
  * Hoja inferior reutilizable:
- * - Sube con resorte al montarse (translateY: alto de pantalla → 0).
+ * - Sube con resorte al montarse (translateY: alto de pantalla → 0) y avisa con onAbierta al terminar.
+ *   Así el teclado se abre DESPUÉS de la animación, no a la mitad (antes la hoja daba un salto).
  * - Se arrastra hacia abajo con usePanGesture (Gesture Handler v3); hacia arriba ofrece resistencia.
- * - Al soltar: si pasó el umbral, se va hacia abajo y avisa con onCerrada; si no, regresa con resorte.
- * - El fondo oscuro se desvanece según la posición de la hoja (interpolate).
+ * - Al soltar: si pasó el umbral, se va hacia abajo y avisa con onCerrada; si no, regresa.
+ * - KeyboardAvoidingView con "padding" en ambas plataformas (Android usa edge-to-edge y la
+ *   ventana ya no se encoge sola con el teclado).
  * Se usa dentro de una pantalla con presentation: 'transparentModal'.
  */
-export function HojaInferior({ onCerrada, children, variante = 'clara' }: Props) {
+export function HojaInferior({ onCerrada, onAbierta, children }: Props) {
   const { height: alto } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const y = useSharedValue(alto);
 
   useEffect(() => {
-    y.value = withSpring(0, resortes.hoja);
-  }, [y]);
+    y.value = withSpring(0, resortes.hoja, (terminada) => {
+      if (terminada && onAbierta) scheduleOnRN(onAbierta);
+    });
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const cerrar = useCallback(() => {
-    y.value = withTiming(alto, { duration: 250 }, (terminada) => {
+    y.value = withTiming(alto, { duration: 220 }, (terminada) => {
       if (terminada) scheduleOnRN(onCerrada);
     });
   }, [y, alto, onCerrada]);
@@ -63,13 +69,12 @@ export function HojaInferior({ onCerrada, children, variante = 'clara' }: Props)
     activeOffsetY: [-8, 8],
     onUpdate: (e) => {
       'worklet';
-      // Hacia abajo sigue al dedo; hacia arriba solo se mueve un 15 % (resistencia).
       y.value = e.translationY > 0 ? e.translationY : e.translationY * 0.15;
     },
     onDeactivate: (e) => {
       'worklet';
       if (e.translationY > UMBRAL_DISTANCIA || e.velocityY > UMBRAL_VELOCIDAD) {
-        y.value = withTiming(alto, { duration: 220 }, (terminada) => {
+        y.value = withTiming(alto, { duration: 200 }, (terminada) => {
           if (terminada) scheduleOnRN(onCerrada);
         });
       } else {
@@ -83,21 +88,19 @@ export function HojaInferior({ onCerrada, children, variante = 'clara' }: Props)
     opacity: interpolate(y.value, [0, alto * 0.6], [1, 0], Extrapolation.CLAMP),
   }));
 
-  const clara = variante === 'clara';
-
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }, estiloFondo]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }, estiloFondo]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={cerrar} accessibilityLabel="Cerrar" />
       </Animated.View>
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.contenedor} pointerEvents="box-none">
+      <KeyboardAvoidingView behavior="padding" style={styles.contenedor} pointerEvents="box-none">
         <GestureDetector gesture={arrastre}>
           <Animated.View
-            style={[estiloHoja, { paddingBottom: Math.max(bottom, 16) + 16 }]}
-            className={`rounded-t-4xl px-6 pt-3 ${clara ? 'bg-white' : 'border-t border-white/15 bg-fondo-arriba'}`}
+            style={[estiloHoja, { paddingBottom: Math.max(bottom, 16) + 8 }]}
+            className="rounded-t-2xl border-t border-borde bg-superficie px-5 pt-3"
           >
-            <View className={`mx-auto mb-5 h-1.5 w-12 rounded-full ${clara ? 'bg-slate-300' : 'bg-white/30'}`} />
+            <View className="mx-auto mb-5 h-1 w-10 rounded-full bg-borde" />
             {typeof children === 'function' ? children(cerrar) : children}
           </Animated.View>
         </GestureDetector>

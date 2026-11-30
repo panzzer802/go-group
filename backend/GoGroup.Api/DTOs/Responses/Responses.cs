@@ -32,8 +32,11 @@ public sealed record ViajeResumenResponse(
     string? CodigoInvitacion,
     int TotalMiembros,
     RolEnViaje MiRol,
-    // Avance de la vaca de 0 a 1 (null en viajes individuales o sin presupuesto).
-    decimal? AvanceVaca);
+    // Progreso de la vaca: cuántos integrantes ya aportaron (null en viajes individuales).
+    VacaResponse? Vaca);
+
+/// <summary>Progreso de la vaca: integrantes con su aportación confirmada (MiembrosViaje.Confirmado = 1) de un total.</summary>
+public sealed record VacaResponse(int Aportaron, int Total);
 
 public sealed record ViajeDetalleResponse(
     int Id,
@@ -46,7 +49,7 @@ public sealed record ViajeDetalleResponse(
     string? CodigoInvitacion,
     int TotalMiembros,
     RolEnViaje MiRol,
-    decimal? AvanceVaca,
+    VacaResponse? Vaca,
     int CreadoPorId,
     DateTime FechaCreacion,
     IReadOnlyList<MiembroResponse> Miembros);

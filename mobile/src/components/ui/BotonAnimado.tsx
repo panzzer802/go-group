@@ -1,14 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import type { LucideIcon } from './iconos';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { ActivityIndicator, View } from 'react-native';
 
-import { degradados } from '../../theme';
+import { colores, TRAZO_ICONO } from '../../theme';
 import { Presionable } from './Presionable';
-import { PuntosCarga } from './PuntosCarga';
 import { Texto } from './Texto';
 
-type Variante = 'principal' | 'secundario' | 'vidrio' | 'claro' | 'peligro';
+type Variante = 'principal' | 'secundario' | 'fantasma' | 'peligro';
 
 interface Props {
   titulo: string;
@@ -16,23 +14,26 @@ interface Props {
   variante?: Variante;
   cargando?: boolean;
   deshabilitado?: boolean;
-  icono?: ReactNode;
+  /** Ícono de lucide (se pinta del color del texto). */
+  icono?: LucideIcon;
+  /** Elemento propio en lugar del ícono (p. ej. el logo de Google). */
+  adorno?: ReactNode;
   className?: string;
-  /** Alto compacto para botones de encabezado. */
+  /** Alto compacto (40 dp) para acciones dentro de tarjetas. */
   compacto?: boolean;
 }
 
-const ESTILO: Record<Variante, { caja: string; texto: string; puntos: string }> = {
-  principal: { caja: 'shadow-lg shadow-rose-500/40', texto: 'text-white', puntos: '#fff' },
-  secundario: { caja: 'shadow-lg shadow-indigo-500/30', texto: 'text-white', puntos: '#fff' },
-  vidrio: { caja: 'bg-white/10 border border-white/25', texto: 'text-white', puntos: '#fff' },
-  claro: { caja: 'bg-white', texto: 'text-slate-800', puntos: '#1e293b' },
-  peligro: { caja: 'bg-rose-500/15 border border-rose-400/40', texto: 'text-rose-300', puntos: '#fda4af' },
+const ESTILO: Record<Variante, { caja: string; color: string }> = {
+  // Único botón con color: la acción principal de cada pantalla.
+  principal: { caja: 'bg-acento', color: colores.sobreAcento },
+  secundario: { caja: 'border border-borde', color: colores.texto },
+  fantasma: { caja: '', color: colores.acento },
+  peligro: { caja: 'border border-peligro/40', color: colores.peligro },
 };
 
 /**
- * Botón principal de la app: escala con resorte + háptico al presionar,
- * degradado naranja → rosa en la acción principal e indicador de carga animado.
+ * Botón de la app: sólido de acento (principal), con borde fino (secundario),
+ * solo texto (fantasma) o de peligro. 48 dp de alto, esquinas de 10 dp.
  */
 export function BotonAnimado({
   titulo,
@@ -40,13 +41,13 @@ export function BotonAnimado({
   variante = 'principal',
   cargando = false,
   deshabilitado = false,
-  icono,
+  icono: Icono,
+  adorno,
   className = '',
   compacto = false,
 }: Props) {
   const estilo = ESTILO[variante];
   const inactivo = deshabilitado || cargando;
-  const conDegradado = variante === 'principal' || variante === 'secundario';
 
   return (
     <Presionable
@@ -56,25 +57,16 @@ export function BotonAnimado({
       accessibilityRole="button"
       accessibilityLabel={titulo}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
-      className={`overflow-hidden rounded-2xl ${estilo.caja} ${deshabilitado ? 'opacity-40' : ''} ${className}`}
+      className={`rounded-[10px] ${estilo.caja} ${deshabilitado ? 'opacity-40' : ''} ${className}`}
     >
-      {conDegradado && (
-        <LinearGradient
-          colors={variante === 'principal' ? degradados.accionPrincipal : degradados.accionSecundaria}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-      <View className={`flex-row items-center justify-center gap-2 px-4 ${compacto ? 'h-10' : 'h-14'}`}>
+      <View className={`flex-row items-center justify-center gap-2 px-4 ${compacto ? 'h-10' : 'h-12'}`}>
         {cargando ? (
-          <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)}>
-            <PuntosCarga color={estilo.puntos} />
-          </Animated.View>
+          <ActivityIndicator size="small" color={estilo.color} />
         ) : (
           <>
-            {icono}
-            <Texto peso="bold" className={`text-base ${estilo.texto}`} numberOfLines={1}>
+            {adorno}
+            {Icono ? <Icono size={18} color={estilo.color} strokeWidth={TRAZO_ICONO} /> : null}
+            <Texto variante="cuerpo" peso="semibold" style={{ color: estilo.color }} numberOfLines={1}>
               {titulo}
             </Texto>
           </>

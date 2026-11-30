@@ -17,7 +17,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const tema: Theme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colores.fondo.abajo, card: colores.fondo.arriba, primary: colores.acento.naranja },
+  colors: { ...DarkTheme.colors, background: colores.fondo, card: colores.superficie, border: colores.borde, primary: colores.acento, text: colores.texto },
 };
 
 /**
@@ -35,7 +35,7 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer theme={tema}>
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo.abajo } }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
         {!autenticado ? (
           <Stack.Group screenOptions={{ animation: 'fade' }}>
             {!splashTerminada && <Stack.Screen name="Splash" component={SplashScreen} />}

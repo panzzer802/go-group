@@ -32,17 +32,17 @@
   - Solo el organizador edita, elimina y quita integrantes.
   - El organizador no puede salirse.
 - Swagger con el botón **Authorize**, CORS solo en desarrollo y secretos en *user-secrets*.
-- **26 pruebas unitarias** (xUnit + EF Core InMemory), todas en verde.
-- Colección de Postman (41 peticiones, 84 aserciones; pasa completa con Newman) y un script de verificación con curl (23 verificaciones; pasa completo).
+- **28 pruebas unitarias** (xUnit + EF Core InMemory), todas en verde (26 iniciales + 2 de la vaca agregadas en los ajustes).
+- Colección de Postman (41 peticiones, 87 aserciones; pasa completa con Newman) y un script de verificación con curl (24 verificaciones; pasa completo).
 
 ### App móvil (Expo SDK 58 · React Native 0.88 · TypeScript)
 
 - Estructura de la sección 2.2: `navigation/`, `screens/`, `components/`, `services/`, `hooks/`, `store/`, `schemas/`, `theme/`, `types/`.
-- NativeWind (Tailwind), Reanimated 4, Moti, Gesture Handler 3, SVG, degradados, blur y hápticos configurados.
+- NativeWind (Tailwind), Reanimated 4, Gesture Handler 3, SVG, íconos de línea (lucide) y hápticos. Estilo **minimalista oscuro** con un solo color de acento (ver §11).
 - Navegación: `AuthStack` (Splash, Login, Registro) → `MainTabs` (Inicio, Explorar, Perfil) → `TripStack` (Detalle). El flujo se decide con la sesión.
 - Sesión con Zustand y `expo-secure-store`. Axios agrega el JWT en un interceptor y cierra la sesión ante un 401.
 - Pantallas: Splash, Login, Registro, Inicio, Unirme con código, Crear/editar viaje, Detalle del viaje, Perfil y Explorar (placeholder).
-- 20 componentes reutilizables en `components/ui/`: `Planeta`, `HojaInferior`, `TabBarAnimada`, `PestanasAnimadas`, `Skeleton`, `CampoTexto` con temblor, `BotonAnimado`, `TarjetaAnimada`, `ScrollConRefresco`, `Celebracion`, etc.
+- Componentes reutilizables en `components/ui/`: `Planeta` (Tierra con textura real y avión en órbita), `HojaInferior`, `TabBarAnimada`, `PestanasAnimadas`, `Skeleton`, `CampoTexto` con temblor, `BotonAnimado`, `BotonIcono`, `Avatar` (12 animales en SVG), `EstadoVacio`, etc.
 - Verificación: `npx tsc --noEmit` sin errores, `npx expo-doctor` 20/20, `npx expo export --platform android` compila el bundle y `npx expo start` arranca.
 
 ---
@@ -105,7 +105,8 @@ Las **interfaces** (`IViajeService`, `IViajeRepository`…) más la **inyección
 probar un Service con un repositorio distinto: así funcionan las pruebas con la BD en memoria.
 
 **¿Por qué `theme/` en la app?** Todos los colores, resortes y duraciones viven en un solo lugar
-(`theme/paleta.js` alimenta también a `tailwind.config.js`). Si mañana cambian el naranja, se cambia una línea.
+(`theme/paleta.js` alimenta también a `tailwind.config.js`). Los colores tienen nombres **semánticos** (`fondo`, `superficie`,
+`texto-2`, `acento`…): si mañana cambia el acento, se cambia una línea, y el tema claro se podrá agregar sin tocar las pantallas.
 
 ---
 
@@ -242,30 +243,66 @@ public async Task AgregarAsync(Viaje viaje, CancellationToken ct = default)
 `useSharedValue` es un valor que vive en ese hilo; `useAnimatedStyle` lo convierte en estilo 60 veces
 por segundo **sin** pasar por React. Por eso nunca animamos con `setState`.
 
-### 4.1 El planeta (`components/ui/Planeta.tsx`)
+### 4.1 El planeta (`components/ui/Planeta.tsx` y `components/ui/planeta/`)
 
-Tiene cuatro capas y tres valores animados en bucle:
+> Tercera versión. La primera usaba continentes en SVG; la segunda, un mapa que se desplazaba dentro de
+> un círculo (en algunos celulares solo cubría la mitad y el avión desaparecía). Ahora se dibuja con
+> **@shopify/react-native-skia** y se puede **girar con el dedo**.
+
+**Archivos:**
+
+| Archivo | Qué hace |
+|---|---|
+| `Planeta.tsx` | Carga Skia de forma protegida (`try { require(...) }` + límite de error). Si Skia o el shader fallan, muestra `PlanetaRespaldo` y la app no truena |
+| `planeta/PlanetaSkia.tsx` | Canvas, reloj, avión, órbita y gesto de arrastre |
+| `planeta/sombreador.ts` | Shader SkSL de la esfera |
+| `planeta/PlanetaRespaldo.tsx` | Círculo con degradado estático, del mismo tamaño |
+| `planeta/medidas.ts` | Medidas compartidas (sin saltos de layout entre versiones) |
+
+**Capas del Canvas, de atrás hacia adelante:** mitad trasera de la órbita → avión cuando va por detrás →
+círculo oscuro de carga (se desvanece) → esfera con el shader y su halo → mitad delantera de la órbita →
+avión cuando va por delante. Como la esfera se dibuja después del avión trasero, lo tapa sola.
+
+**El shader, por píxel:** píxel → punto del disco `q` → altura `z = √(1 − x² − y²)` (proyección
+ortográfica) → se deshace la inclinación → latitud `asin(y)` y longitud `atan(x, z) + lon` → se lee la
+textura de la NASA → luz de día/noche con terminador suave (`smoothstep`), brillo en el océano,
+oscurecimiento del borde y atmósfera. La textura usa **TileMode.Repeat** en horizontal (sin costura en el
+meridiano 180°) y **Clamp** en vertical; en los polos se evita `atan(0, 0)` y se mezcla con el color
+promedio de la fila polar.
+
+**Girar con el dedo** (`usePanGesture`, Gesture Handler v3):
 
 ```tsx
-desplazamiento.value = withRepeat(withTiming(1, curvas.lineal(16000)), -1, false); // continentes
-halo.value          = withRepeat(withTiming(1, curvas.respirar(2000)), -1, true);  // respiración (ida y vuelta)
-orbita.value        = withRepeat(withTiming(360, curvas.lineal(7000)), -1, false); // avión
+const arrastre = usePanGesture({
+  activeOffsetX: [-10, 10], // se activa tras 10 px en horizontal…
+  failOffsetY: [-10, 10],   // …pero si antes hubo 10 px en vertical, falla y gana el scroll
+  onUpdate: (e) => {
+    'worklet';
+    giroDedo.value = inicioDedo.value - e.translationX / radio;             // 1 radio = 1 radián
+    latitud.value = clamp(inicioLat.value + e.translationY / radio, ±30°);
+  },
+  onDeactivate: (e) => {
+    'worklet';
+    giroDedo.value = withDecay({ velocity: -e.velocityX / radio }, regresarAlGiroAutomatico);
+  },
+});
 ```
 
-1. **Halo:** un `RadialGradient` de SVG (el equivalente del `blur-2xl` del prototipo) cuyo `scale` y `opacity` dependen de `halo`.
-2. **Esfera:** un `View` circular con `overflow: 'hidden'` y un `LinearGradient` de cielo → azul → índigo.
-3. **Continentes:** **dos copias** del SVG, una junto a la otra, dentro de la esfera. Se mueven de `0` a
-   `-diámetro` en `translateX`. Cuando la primera copia sale por la izquierda, la segunda ocupa exactamente
-   su lugar y el bucle reinicia sin que se note: parece que el planeta gira.
-   ```tsx
-   const estiloContinentes = useAnimatedStyle(() => ({
-     transform: [{ translateX: -desplazamiento.value * diametro }],
-   }));
-   ```
-4. **Sombra interna y brillo:** otro gradiente radial (transparente al centro y negro al 50 % en el borde)
-   da volumen. El avión ✈️ está en la parte superior de un `View` del tamaño de la órbita que gira de 0 a 360°.
+- El giro automático (`giroAuto`) y el del dedo (`giroDedo`) son valores **separados** que se suman en el
+  shader: así la inercia de `withDecay` y el reloj no se pelean por el mismo valor.
+- Al empezar el arrastre: vibración ligera y la lista de Inicio pone `scrollEnabled={false}` (en iOS el
+  scroll nativo reconocería el movimiento vertical a la vez). Solo cambia al empezar y al terminar.
+- Al terminar la inercia, el giro automático vuelve poco a poco (`factorAuto` de 0 a 1) y la inclinación
+  regresa a 12°.
 
-Con **"Reducir movimiento"** activado en el sistema (`useReducedMotion()`), los bucles no se inician.
+**Un solo reloj** (`useFrameCallback`) en el hilo de UI mueve el giro automático y el avión; Skia lee los
+valores compartidos directamente (sin `setState` por cuadro). Se apaga sin foco (`useIsFocused`), cuando
+el planeta sale de la vista (`fueraDeVista`) o con **Reducir movimiento**; en ese caso tampoco hay inercia,
+pero se puede girar con el dedo.
+
+**El avión** (ícono `plane` de lucide dibujado como `Path` de Skia) sigue la elipse inclinada −12°, gira
+según la tangente `atan2(ry·cosθ, −rx·sinθ)` (+45° porque el ícono apunta arriba a la derecha) y cambia
+de capa en los extremos de la elipse, que quedan fuera del disco: el cambio no se nota.
 
 ### 4.2 La hoja inferior arrastrable (`components/ui/HojaInferior.tsx`)
 
@@ -273,7 +310,9 @@ Un solo valor, `y`, controla todo: la posición de la hoja y la opacidad del fon
 
 ```tsx
 const y = useSharedValue(alto);                      // empieza fuera de la pantalla
-useEffect(() => { y.value = withSpring(0, resortes.hoja); }, []);   // sube con resorte
+useEffect(() => {
+  y.value = withSpring(0, resortes.hoja, (fin) => { if (fin && onAbierta) scheduleOnRN(onAbierta); });
+}, []);                                              // sube con resorte y avisa al terminar
 
 const arrastre = usePanGesture({                      // Gesture Handler v3
   activeOffsetY: [-8, 8],
@@ -300,6 +339,8 @@ const estiloFondo = useAnimatedStyle(() => ({
 - `scheduleOnRN` (de `react-native-worklets`) es el puente del hilo de UI al hilo de JavaScript para
   llamar a `navigation.goBack()` **cuando termina** la animación.
 - La pantalla `Unirse` es una ruta con `presentation: 'transparentModal'`, así la hoja cubre también la tab bar.
+- `onAbierta` enfoca el campo del código **cuando la hoja terminó de subir**: antes el teclado se abría a la
+  mitad de la animación y la hoja daba un salto.
 
 ### 4.3 El indicador de pestañas (`TabBarAnimada.tsx` y `PestanasAnimadas.tsx`)
 
@@ -313,39 +354,41 @@ useEffect(() => { x.value = withSpring(state.index * anchoTab, resortes.indicado
 const estiloIndicador = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 ```
 
-Cada vez que cambia la pestaña activa, la píldora se desliza con un resorte (`damping 30`, `stiffness 400`)
+Cada vez que cambia la pestaña activa, el indicador (una línea de acento en la tab bar) se desliza con un resorte (`damping 30`, `stiffness 400`)
 hasta `índice × ancho`. La misma idea se usa en el selector Individual/Grupal y en las pestañas del Detalle.
 
 ### 4.4 Cómo crear una animación nueva con los componentes reutilizables
 
 | Quiero… | Uso |
 |---|---|
-| Un botón que se encoja y vibre | `<BotonAnimado titulo="Guardar" onPress={…} />` o `<Presionable>` para cualquier contenido |
-| Una lista que entre en cascada | `<TarjetaAnimada indice={i}>` o `entering={entradaCascada(i)}` en un `Animated.View` |
+| Un botón que se encoja y vibre al confirmarse | `<BotonAnimado titulo="Guardar" icono={Check} onPress={…} />` o `<Presionable>` para cualquier contenido |
+| Que un bloque aparezca al montar la pantalla | `entering={entrada(retraso)}` en un `Animated.View` (desvanecimiento de 300 ms) |
 | Un campo que tiemble con error | `<CampoTexto error={…} sacudir={submitCount} />` o el hook `useTemblor()` |
-| Una hoja inferior | Ruta `transparentModal` + `<HojaInferior onCerrada={navigation.goBack}>` |
+| Una hoja inferior | Ruta `transparentModal` + `<HojaInferior onCerrada={navigation.goBack} onAbierta={enfocar}>` |
 | Un estado de carga | `<Skeleton alto={16} />` o `<SkeletonTarjetaViaje />` |
-| Un estado vacío | `<EstadoVacio emoji="💸" titulo="…" descripcion="…" />` |
+| Un estado vacío | `<EstadoVacio icono={Receipt} titulo="…" descripcion="…" />` |
+| Un ícono | Agrégalo a `components/ui/iconos.ts` e impórtalo de ahí (no de `lucide-react-native`) |
 
-Ejemplo: una tarjeta de gasto (semana 4) que entra en cascada, se presiona y tiembla si falla algo:
+Ejemplo: una tarjeta de gasto (semana 4) en una `FlatList`, memorizada, que se presiona y tiembla si falla algo:
 
 ```tsx
-function TarjetaGasto({ gasto, indice, error }) {
+const TarjetaGasto = memo(function TarjetaGasto({ gasto, error, onAbrir }) {
   const { temblar, estiloTemblor } = useTemblor();
   useEffect(() => { if (error) temblar(); }, [error]);
   return (
     <Animated.View style={estiloTemblor}>
-      <TarjetaAnimada indice={indice} onPress={() => abrir(gasto.id)}>
-        <Texto peso="bold">{gasto.concepto}</Texto>
-        <Texto className="text-white/60">{pesos(gasto.monto)}</Texto>
-      </TarjetaAnimada>
+      <Presionable onPress={() => onAbrir(gasto.id)} className="rounded-xl border border-borde bg-superficie p-4">
+        <Texto variante="subtitulo">{gasto.concepto}</Texto>
+        <Texto variante="secundario">{pesos(gasto.monto)}</Texto>
+      </Presionable>
     </Animated.View>
   );
-}
+});
 ```
 
-Recuerda: duraciones de 200 a 400 ms (`theme/movimiento.ts`), resortes de `resortes.*` y, si es decorativa
-y se repite en bucle, revisa `useReducedMotion()`.
+Reglas: duraciones de 200 a 400 ms (`theme/movimiento.ts`); animar solo `transform` y `opacity` (nunca
+`width`/`height`, que recalculan el layout); nada en bucle que no tenga propósito, y si algo se repite,
+debe pausarse cuando no se ve y respetar `useReducedMotion()`.
 
 ---
 
@@ -394,31 +437,31 @@ dotnet run --project GoGroup.Api --launch-profile lan      # deja esta terminal 
 | 3 | SSMS: árbol de la base `GoGroup` | Las 16 tablas + `__EFMigrationsHistory` |
 | 4 | SSMS: diseño de `Viajes` | `CodigoInvitacion char(6)`, `PresupuestoPorPersona decimal(10,2)` y los CHECK |
 | 5 | SSMS: `SELECT * FROM PlantillasCatalogo` | Las 3 plantillas semilla con sus costos estimados |
-| 6 | Terminal: `dotnet test` | "Correctas! … Superado: 26 … Total: 26" |
+| 6 | Terminal: `dotnet test` | "Correctas! … Superado: 28 … Total: 28" |
 | 7 | Terminal: `bash docs/semana2/verificar-flujo.sh` | Los ✔ en verde, el **403 SOLO_ORGANIZADOR**, el **409 VIAJE_LLENO** y "Flujo completo verificado" |
-| 8 | Postman: Runner | 41 peticiones con sus pruebas en verde |
+| 8 | Postman: Runner | 41 peticiones con sus 87 pruebas en verde |
 | 9 | App: Login con error | El aviso rojo "Correo o contraseña incorrectos." y los campos marcados |
 | 10 | App: Registro | Los 4 campos y el mensaje de contraseña débil |
-| 11 | App: Inicio con viajes | "¿A dónde vamos?", el planeta, los dos botones y "Mis viajes" con la barra de la vaca |
-| 12 | App: Inicio vacío y skeleton | El estado vacío 🧳 y los skeletons mientras carga (activa el modo avión unos segundos) |
-| 13 | App: hoja "Unirme con código" | La hoja blanca con el código y el error "Ese código no existe" |
-| 14 | App: celebración | 🎉 "¡Ya estás dentro!" con el confeti |
+| 11 | App: Inicio con viajes | "¿A dónde vamos?", la Tierra con el avión, los dos botones y "Mis viajes" con "4 de 6 ya aportaron" |
+| 12 | App: Inicio vacío y skeleton | El estado vacío (ícono de maleta) y los skeletons mientras carga (activa el modo avión unos segundos) |
+| 13 | App: hoja "Unirme con código" | La hoja con el código y el error "Ese código no existe" |
+| 14 | App: unión confirmada | El círculo con la palomita y "Ya estás dentro" |
 | 15 | App: Crear viaje, pasos 1 y 3 | El selector Individual/Grupal y el resumen final |
-| 16 | App: Detalle (organizador) | El encabezado con degradado, el código con "Compartir", los integrantes y los botones ✏️ 🗑️ |
+| 16 | App: Detalle (organizador) | La lista de datos, el código con "Compartir código" debajo, los integrantes y el menú de los tres puntos con Editar/Eliminar |
 | 17 | App: Detalle (participante) | Sin botones de editar ni eliminar; "Salir del viaje" en la pestaña Más |
 | 18 | App: hoja de Compartir de Android | El mensaje con el código |
 | 19 | App: Perfil | El avatar elegido, la cuadrícula de animales y "Cerrar sesión" |
 
 ### Videos cortos (5 a 15 s; grábalos con la grabadora de pantalla de Android)
 
-1. **Splash → Login:** el logo escala, el planeta gira y entra el Login en cascada.
+1. **Splash → Login:** la Tierra aparece girando con el avión en órbita, entra el logo y luego el Login con un desvanecimiento.
 2. **Error en Login:** envía el formulario vacío; los campos tiemblan y el celular vibra.
-3. **Inicio:** el título letra por letra, el planeta (continentes, halo y avión) y las tarjetas en cascada con la vaca llenándose.
-4. **Pull-to-refresh:** jala hacia abajo; aparece el 🌎 con el ✈️, dice "¡Despegando!" y recarga.
-5. **Hoja inferior:** ábrela, escribe un código inválido (tiembla), arrástrala hacia abajo para cerrarla y luego únete con uno válido (confeti).
+3. **Inicio:** la Tierra girando y el avión que pasa por delante y por detrás; haz scroll rápido para mostrar que va fluido.
+4. **Pull-to-refresh:** jala hacia abajo; aparece el indicador nativo de Android en el color de acento y recarga.
+5. **Hoja inferior:** ábrela (el teclado se abre al terminar de subir), escribe un código inválido (tiembla), arrástrala hacia abajo para cerrarla y luego únete con uno válido.
 6. **Crear viaje:** pasa entre los 3 pasos (deslizamiento) y cambia Individual/Grupal (indicador).
-7. **Detalle:** haz scroll; el encabezado se mueve en parallax y aparece la barra con el título. Cambia de pestaña.
-8. **Tab bar:** cambia entre Inicio, Explorar y Perfil; la píldora se desliza.
+7. **Detalle:** haz scroll; aparecen el título y la línea en la barra superior fija. Cambia de pestaña.
+8. **Tab bar:** cambia entre Inicio, Explorar y Perfil; la línea de acento se desliza.
 
 ---
 
@@ -539,6 +582,22 @@ ce9fc06 chore: inicializar repositorio con documentación de la semana 1 y .giti
 
 (Más el commit que agrega este resumen.) Ramas: `main`, `develop`, `feature/semana2-backend` y `feature/semana2-mobile`.
 
+**Ajustes después de probar en el celular** (rama `feature/semana2-ajustes-ui`, sale de `develop`):
+
+```
+4b6085f chore(mobile): quitar moti, expo-blur y expo-linear-gradient; agregar lucide-react-native
+4773f4a fix(mobile): teclado, insets y elementos encimados en pantallas pequeñas
+b57905a feat(mobile): planeta con textura de la NASA y avión en órbita elíptica
+b583701 perf(mobile): FlatList, refresco nativo, sin blur y sin animaciones decorativas
+78326a5 feat(mobile): íconos de línea y avatares SVG; eliminar todos los emojis
+b84f527 refactor(mobile): paleta minimalista oscura con tokens semánticos y una sola tipografía
+40d3ef8 fix(backend): calcular la vaca por integrantes que ya aportaron
+```
+
+(Más el commit de documentación.) Los commits de la app están separados por tema y dependen unos de
+otros (por ejemplo, el botón del commit de la paleta usa los íconos del commit siguiente), así que la app
+compila y se verificó **al final de la rama**, no en cada commit intermedio.
+
 ---
 
 ## 9. Problemas encontrados y cómo se resolvieron
@@ -564,12 +623,43 @@ ce9fc06 chore: inicializar repositorio con documentación de la semana 1 y .giti
 | Medir el tiempo del login podía revelar qué correos existen | Si el correo no existe se verifica contra un hash de relleno (mismo tiempo de respuesta) |
 | Dos personas uniéndose a la vez podían rebasar el máximo de 8 | Transacción `SERIALIZABLE` con reintento si SQL Server elige un *deadlock victim* |
 
+### Ajustes después de probar en el celular (Samsung con Expo Go)
+
+Problemas que se reportaron al probar la app en un Android de gama media y cómo se resolvieron:
+
+| Problema | Causa | Solución |
+|---|---|---|
+| **El scroll de Inicio se trababa** | 1) El `BlurView` de la tab bar recalculaba el desenfoque en **cada cuadro** del scroll. 2) El planeta tenía 3 bucles infinitos que nunca se pausaban (ni fuera de la vista ni en otra pestaña). 3) `ScrollConRefresco` leía el scroll en el **hilo de JS** y competía con un gesto simultáneo. 4) Cada toque al empezar el scroll encogía la tarjeta y vibraba. 5) `.map()` sin virtualizar y tarjetas sin `memo`. 6) La barra de la vaca animaba `width` (layout) | Tab bar sólida; un solo reloj del planeta que se pausa sin foco y fuera de la vista; `FlatList` con `RefreshControl` nativo y `useAnimatedScrollHandler`; `Presionable` con 90 ms de retraso y vibración solo en `onPress`; `TarjetaViaje` con `memo` y `onAbrir` estable; barra de la vaca estática |
+| Animaciones con errores | Teclado abriéndose a la mitad de la subida de la hoja; avatar elegido que crecía y tocaba a los vecinos; resortes con rebote en los pasos del formulario; bucles decorativos sin propósito (emoji flotante, halo que respira, título letra por letra, confeti) | Foco al terminar la hoja (`onAbierta`); borde de acento en vez de escala; desvanecimiento de 250 ms; se quitaron las decorativas. Se conservan: escala al presionar, transiciones, hoja, temblor de error, indicador de pestañas y el planeta |
+| Botones encimados | Ver la tabla de abajo | Ver la tabla de abajo |
+| El planeta no se veía realista | Continentes dibujados a mano y un degradado plano | Textura real de la NASA desplazándose en un círculo recortado + sombreado estático (noche, terminador, brillo, atmósfera) |
+| El avión no giraba alrededor del mundo | Era un emoji ✈️ girando en un círculo, siempre encima del planeta y con un ángulo fijo de 45° | Avión SVG en una órbita **elíptica inclinada**, rotado según la tangente, con dos copias (detrás y delante) para el efecto 3D |
+| Estilo recargado y con emojis | Degradados, vidrio, manchas de luz, sombras de color, 5 pesos de letra y emojis en toda la app | Estilo minimalista oscuro (ver §11), íconos de línea de lucide y avatares SVG |
+| Bundle más grande tras agregar lucide (8.8 MB) | Metro no elimina el código que no se usa: importar desde `lucide-react-native` metía los ~1,600 íconos | `components/ui/iconos.ts` importa cada ícono desde su archivo → **6.3 MB** (antes de los ajustes era 6.7 MB) |
+| "Mazatlán con la banda ??" en la base de datos | **No era un error de guardado.** La columna es `nvarchar(80)` y los bytes guardados terminan en `3CD8 0ADF` = 🌊 en UTF-16, correcto. El "??" lo pone `sqlcmd` porque la consola de Windows no usa UTF-8. El nombre venía de la petición "Editar viaje" de la colección de Postman | Se quitó el emoji de los datos de ejemplo de Postman. Para ver bien los acentos y emojis: `sqlcmd -f 65001`, SSMS o Azure Data Studio |
+| La vaca dependía del presupuesto | La fórmula era aportado ÷ (presupuesto × integrantes) y daba `null` sin presupuesto | Nueva fórmula: integrantes con `Confirmado = 1` ÷ total; se muestra "4 de 6 ya aportaron" |
+| La NASA no respondía desde la red de desarrollo | `eoimages.gsfc.nasa.gov` rechazaba la conexión | Se usó la copia de dominio público en Wikimedia Commons (misma imagen de NASA Earth Observatory) |
+
+**Elementos encimados o cortados (revisados para 360, 411 y 480 dp, con el teclado abierto y con la letra del sistema al 130 %):**
+
+| Pantalla | Elemento | Qué pasaba | Corrección |
+|---|---|---|---|
+| Detalle | Código + botón "Compartir" | Fila `justify-between` de ~305 dp en un espacio de 286 dp (en 360 dp): el botón se salía o se encimaba | El botón va debajo del código, a lo ancho |
+| Detalle | Barra superior (←, editar, eliminar) | Botones `absolute` sin fondo: entre 100 y 140 px de scroll el contenido pasaba por debajo; además Editar/Eliminar estaban duplicados | Barra **fija** (ya no flota) con título y línea que aparecen al hacer scroll; menú de tres puntos con Editar/Eliminar (o Salir) |
+| Detalle | 3 datos en cajas | ~90 dp por caja: "POR PERSONA" se partía y el monto se cortaba con letra grande | Lista vertical etiqueta → valor |
+| Perfil | Tab bar con el teclado abierto | La tab bar (`absolute`) subía con el teclado y tapaba "Nombre visible" y "Guardar" | La tab bar se oculta mientras el teclado está abierto |
+| Crear/editar viaje | Paso 3 y botones | `KeyboardAvoidingView` sin `behavior` en Android; con *edge-to-edge* (SDK 58) el teclado tapaba el presupuesto y los botones | `behavior="padding"` en ambas plataformas |
+| Login y Registro | Contraseña y botón | Mismo caso que el anterior | `behavior="padding"` |
+| Hoja "Unirme" | Botón "Unirme" | `behavior="height"` sobre una vista `absoluteFill` + `autoFocus` durante la animación | `behavior="padding"` y foco al terminar de subir |
+| Inicio | 2 botones en una fila | 122 dp útiles por botón: "Unirme con código" se cortaba | Botón principal a lo ancho y el secundario debajo |
+| Todas | Texto con la letra del sistema grande (Samsung) | Alturas fijas y textos de 10–11 px se rompían | `maxFontSizeMultiplier={1.3}` en `Texto` y en los campos |
+
 ### Pendiente o por verificar
 
-- **Probar en el celular.** Desde aquí no se puede abrir Expo Go. Se verificó todo lo que se puede verificar
-  en la computadora: `tsc` sin errores, `expo-doctor` 20/20, bundle de Android compilado y `expo start`
-  arrancando. **Falta que corras la app en tu Android de gama media** y revises que las animaciones vayan
-  fluidas; avísame si alguna se traba.
+- **Volver a probar en el celular** después de los ajustes. Desde la computadora se verificó: `tsc` sin
+  errores, `expo-doctor` 20/20, bundle de Android compilado (6.3 MB), `expo start` arrancando y Metro
+  entregando el bundle de desarrollo a Android. Lo que solo se puede confirmar en el teléfono: la fluidez del
+  scroll, el planeta y los elementos encimados con tu tamaño de letra.
 - **Google en Expo Go:** necesita los client IDs y, en Android, un *development build* (ver README §3.4).
 - **Firewall de Windows:** tu red está como "Pública"; hay que crear la regla para los puertos 5080 y 8081 (README §3.2).
 - **GitHub:** no hay remoto configurado (ver la sección "Cómo subirlo a GitHub" en la respuesta final o en el README).
@@ -604,3 +694,70 @@ ce9fc06 chore: inicializar repositorio con documentación de la semana 1 y .giti
 | 18 | 2.6 Google | `Google:ClientId` acepta varios IDs separados por coma. Si el correo ya existe, se vincula la cuenta sin cambiar su `ProveedorAuth` | Android, iOS y web tienen client IDs distintos; una cuenta local puede entrar también con Google |
 | 19 | 2.7 Entornos | Perfil `lan` en `http://0.0.0.0:5080` además de `https://localhost:7001`; HTTPS forzado solo fuera de Development | Expo Go en el celular no confía en el certificado de desarrollo; en producción todo va por HTTPS |
 | 20 | 2.5 Datos | Administrador semilla `admin@gogroup.mx` con contraseña de desarrollo documentada | `HasData` requiere valores fijos; se debe cambiar antes de publicar |
+| 21 | Diseño visual | **El estilo pasa a minimalista oscuro** (reemplaza el estilo del prototipo con degradados): fondo sólido, un solo color de acento, bordes finos, sin emojis. Detalle en §11 | Pedido del equipo tras probar en el celular; además mejora el rendimiento |
+| 22 | 2.2 Librerías | Se **quitan Moti, expo-blur y expo-linear-gradient** (anula las filas 2, 5 y 6) | Ya no se usan; quitar Moti elimina también el React duplicado (fila 8). `react-dom` se conserva porque lo usa `@expo/cli` |
+| 23 | 2.2 Librerías | Se agrega **lucide-react-native** (íconos de línea) | Una sola librería de íconos; Feather (`@expo/vector-icons`) no tiene avión, maleta ni urna |
+| 24 | 2.4 Respuestas | `avanceVaca` se reemplaza por **`vaca: { aportaron, total }`** (anula la fórmula de la fila 17). `aportaron` = integrantes con `MiembrosViaje.Confirmado = 1`; solo en viajes grupales | La vaca se entiende mejor como "4 de 6 ya aportaron" y debe funcionar aunque el viaje no tenga presupuesto |
+| 25 | 2.2 Pantallas | Sin pull-to-refresh personalizado ni celebración con confeti; refresco con `RefreshControl` nativo | Rendimiento y estilo minimalista |
+| 26 | Recursos | Textura de la Tierra de la NASA (dominio público) en `mobile/assets/planeta/` | Planeta realista; créditos en el README |
+| 27 | 2.2 Librerías | Se agrega **@shopify/react-native-skia** 2.14 | El planeta se dibuja con un shader que proyecta la textura sobre una esfera real (antes la textura solo cubría la mitad en algunos celulares y el avión desaparecía). Si Skia no carga, se usa un respaldo estático |
+| 28 | 2.2 Pantallas | **Inicio: girar el mundo con el dedo** (horizontal = longitud, vertical = inclinación ±30°), con inercia, háptica y regreso al giro automático. Detalle en §4.1 | Interacción pedida por el equipo; no interfiere con el scroll vertical |
+
+---
+
+## 11. Estilo visual minimalista (ajustes de la semana 2)
+
+**Tema:** solo oscuro por ahora. Los colores tienen nombres semánticos para poder agregar el tema claro
+después sin rehacer las pantallas (ver *Trabajo futuro*).
+
+**Paleta** (`mobile/src/theme/paleta.js`):
+
+| Token | Color | Uso |
+|---|---|---|
+| `fondo` | `#0B0B0D` | Fondo sólido de toda la app |
+| `superficie` | `#141417` | Tarjetas, hoja inferior, barra de pestañas |
+| `borde` | `#26262B` | Bordes de 1 px y separadores |
+| `texto` | `#F4F4F5` | Texto principal |
+| `texto-2` | `#A1A1AA` | Texto secundario |
+| `texto-3` | `#71717A` | Placeholders y deshabilitado |
+| `acento` | `#3B82F6` | **Único** color de acción: botón principal, enlaces, indicador de pestaña, foco |
+| `sobre-acento` | `#FFFFFF` | Texto sobre el acento |
+| `peligro` | `#F87171` | Solo eliminar, salir y errores |
+| `exito` | `#4ADE80` | Solo confirmaciones |
+
+**Tipografía:** una sola familia, **Plus Jakarta Sans**, en 3 pesos (400 regular, 500 medium, 600 semibold).
+Escala en `theme/fuentes.ts`, usada con `<Texto variante="…">`:
+
+| Variante | Tamaño / interlínea | Peso | Uso |
+|---|---|---|---|
+| `display` | 28 / 34, tracking −0.5 | 600 | Título de pantalla ("¿A dónde vamos?") |
+| `titulo` | 20 / 26 | 600 | Nombre del viaje, encabezados |
+| `subtitulo` | 16 / 22 | 500 | Títulos de tarjeta |
+| `cuerpo` | 15 / 22 | 400 | Texto general |
+| `secundario` | 13 / 18 | 400 | Fechas, metadatos |
+| `etiqueta` | 12 / 16, mayúsculas, tracking +0.5 | 500 | Etiquetas de campos y secciones |
+
+**Forma y espaciado:** tarjetas y campos con esquinas de 12 dp, botones de 10 dp, avatares circulares;
+márgenes laterales de 20 dp, 24 a 32 dp entre secciones y botones de 48 dp de alto.
+
+**Íconos:** `lucide-react-native` (línea, trazo 1.75), importados uno por uno desde `components/ui/iconos.ts`.
+
+**Avatares:** 12 ilustraciones SVG propias (`components/ui/AvatarAnimal.tsx`), con la misma retícula de 48 × 48,
+ojos de punto y un color plano por animal, sobre un círculo neutro. Las claves (`panda`, `zorro`… `ajolote`)
+no cambiaron, así que el backend tampoco.
+
+**Animaciones que se quedaron (con propósito):** escala al presionar, transiciones de pantalla, hoja inferior,
+temblor de error, indicador de pestañas y el planeta.
+
+### Trabajo futuro
+
+- **Tema claro.** Definir `claro` en `paleta.js` con las mismas claves y pasar los colores de
+  `tailwind.config.js` a variables CSS de NativeWind (`rgb(var(--fondo))`) para cambiar según el sistema
+  (`userInterfaceStyle: "automatic"`). Las pantallas no cambian porque solo usan nombres semánticos.
+- **Planeta con Skia (mejora propuesta para la semana 5).** El mapa desplazado no curva los continentes en
+  los bordes como una esfera real; el sombreado lo disimula. Un *shader* con `@shopify/react-native-skia`
+  (incluido en Expo Go, no es un motor 3D) proyectaría la textura sobre una esfera de verdad, con luz.
+  Requiere agregar la librería y documentarla en el control de cambios.
+- **Contraste del botón principal.** El texto blanco sobre `#3B82F6` tiene un contraste de 3.7:1 (WCAG AA
+  pide 4.5:1 para texto normal). Si se quiere cumplir AA, basta cambiar el token `acento` a `#2563EB`
+  (5.2:1) en `paleta.js`.

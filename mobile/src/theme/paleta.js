@@ -1,38 +1,25 @@
 /**
- * Paleta de GO-GROUP (fuente única de colores).
- * La usan tailwind.config.js (clases de NativeWind) y src/theme/colores.ts
- * (degradados, SVG y estilos animados que no aceptan className).
+ * Paleta de GO-GROUP: fuente única de colores, con nombres SEMÁNTICOS (para qué sirve el color,
+ * no cómo se ve). La usan tailwind.config.js (clases bg-fondo, text-texto-2…) y src/theme/colores.ts
+ * (íconos, SVG y estilos animados que no aceptan className).
+ *
+ * Por ahora solo existe el tema oscuro. Para agregar el tema claro después basta con definir
+ * `claro` con las MISMAS claves y elegir el tema activo aquí; ninguna pantalla cambia, porque
+ * todas usan estos nombres y no colores directos (ver RESUMEN_SEMANA2, trabajo futuro).
  */
-module.exports = {
-  fondo: {
-    arriba: '#1e1b4b', // indigo-950
-    medio: '#312e81', // indigo-900
-    abajo: '#020617', // slate-950
-  },
-  acento: {
-    naranja: '#fb923c', // orange-400
-    rosa: '#f43f5e', // rose-500
-    indigo: '#6366f1', // indigo-500
-    indigoFuerte: '#4f46e5', // indigo-600
-    ambar: '#fcd34d', // amber-300
-    esmeralda: '#34d399', // emerald-400
-    cielo: '#38bdf8', // sky-400
-    azul: '#3b82f6', // blue-500
-    indigoProfundo: '#4338ca', // indigo-700
-  },
-  estado: {
-    error: '#fb7185', // rose-400
-    exito: '#34d399',
-    aviso: '#fbbf24',
-  },
-  vidrio: {
-    fondo: 'rgba(255,255,255,0.10)',
-    fondoFuerte: 'rgba(255,255,255,0.15)',
-    borde: 'rgba(255,255,255,0.15)',
-  },
+const oscuro = {
+  fondo: '#0B0B0D', // fondo sólido de toda la app
+  superficie: '#141417', // tarjetas, hoja inferior, barra de pestañas
+  borde: '#26262B', // bordes de 1 px y separadores
   texto: {
-    principal: '#ffffff',
-    secundario: 'rgba(255,255,255,0.6)',
-    tenue: 'rgba(255,255,255,0.4)',
+    DEFAULT: '#F4F4F5', // texto principal
+    2: '#A1A1AA', // texto secundario
+    3: '#71717A', // placeholders y deshabilitado
   },
+  acento: '#3B82F6', // ÚNICO color de acción
+  'sobre-acento': '#FFFFFF', // texto sobre el acento
+  peligro: '#F87171', // eliminar, salir y errores
+  exito: '#4ADE80', // confirmaciones
 };
+
+module.exports = oscuro;

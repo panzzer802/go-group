@@ -1,17 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Lock, Mail } from '../../components/ui/iconos';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { AvisoError, BotonAnimado, CampoTexto, Fondo, Planeta, Texto } from '../../components/ui';
+import { AvisoError, BotonAnimado, CampoTexto, Fondo, Texto } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
 import { useLogin } from '../../hooks/useAuth';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { loginSchema, type LoginForm } from '../../schemas/authSchemas';
-import { entradaCascada } from '../../theme';
+import { entrada } from '../../theme';
 import { BotonGoogle } from './BotonGoogle';
+import { Logo } from './Logo';
 
+/**
+ * Inicio de sesión. Todo entra con un solo desvanecimiento. KeyboardAvoidingView con "padding"
+ * en ambas plataformas para que el teclado no tape la contraseña ni el botón.
+ */
 export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   const login = useLogin();
   const [errorApi, setErrorApi] = useState<string | null>(null);
@@ -41,25 +47,20 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
 
   return (
     <Fondo bordes={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView contentContainerClassName="flex-grow justify-center px-6 py-8" keyboardShouldPersistTaps="handled">
-          <Animated.View entering={entradaCascada(0)} className="items-center">
-            <Planeta tamano={110} />
-          </Animated.View>
-
-          <Animated.View entering={entradaCascada(1)} className="mb-8 mt-6">
-            <Texto peso="extrabold" className="text-center text-3xl">
-              ¡Hola de nuevo!
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-8" keyboardShouldPersistTaps="handled">
+          <Animated.View entering={entrada()}>
+            <Logo />
+            <Texto variante="display" className="mt-10">
+              Inicia sesión
             </Texto>
-            <Texto className="mt-1 text-center text-sm text-white/60">Inicia sesión para ver tus viajes.</Texto>
-          </Animated.View>
+            <Texto variante="secundario" className="mb-8 mt-1">
+              Entra para ver y organizar tus viajes.
+            </Texto>
 
-          <View className="gap-4">
-            <Animated.View entering={entradaCascada(2)}>
+            <View className="gap-4">
               <AvisoError mensaje={errorApi} sacudir={intentos} />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(3)}>
               <Controller
                 control={control}
                 name="correo"
@@ -78,13 +79,11 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
                     onBlur={field.onBlur}
                     error={errors.correo?.message}
                     sacudir={submitCount}
-                    icono={<Texto>✉️</Texto>}
+                    icono={Mail}
                   />
                 )}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(4)}>
               <Controller
                 control={control}
                 name="password"
@@ -92,7 +91,7 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
                   <CampoTexto
                     ref={refPassword}
                     etiqueta="Contraseña"
-                    placeholder="••••••••"
+                    placeholder="Tu contraseña"
                     esPassword
                     autoComplete="current-password"
                     textContentType="password"
@@ -103,40 +102,36 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
                     onBlur={field.onBlur}
                     error={errors.password?.message}
                     sacudir={submitCount}
-                    icono={<Texto>🔒</Texto>}
+                    icono={Lock}
                   />
                 )}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(5)} className="mt-2">
-              <BotonAnimado titulo="Iniciar sesión" onPress={enviar} cargando={login.isPending} />
-            </Animated.View>
+              <BotonAnimado titulo="Iniciar sesión" onPress={enviar} cargando={login.isPending} className="mt-2" />
 
-            <Animated.View entering={entradaCascada(6)} className="flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-white/15" />
-              <Texto className="text-xs text-white/40">o</Texto>
-              <View className="h-px flex-1 bg-white/15" />
-            </Animated.View>
+              <View className="flex-row items-center gap-3">
+                <View className="h-px flex-1 bg-borde" />
+                <Texto variante="secundario">o</Texto>
+                <View className="h-px flex-1 bg-borde" />
+              </View>
 
-            <Animated.View entering={entradaCascada(7)}>
               <BotonGoogle
                 onError={(m) => {
                   setErrorApi(m);
                   setIntentos((n) => n + 1);
                 }}
               />
-            </Animated.View>
 
-            <Animated.View entering={entradaCascada(8)} className="mt-4 flex-row justify-center">
-              <Texto className="text-sm text-white/60">¿No tienes cuenta? </Texto>
-              <Pressable onPress={() => navigation.navigate('Registro')} hitSlop={10} accessibilityRole="link">
-                <Texto peso="bold" className="text-sm text-orange-300">
-                  Regístrate
-                </Texto>
-              </Pressable>
-            </Animated.View>
-          </View>
+              <View className="mt-4 flex-row justify-center">
+                <Texto variante="secundario">¿No tienes cuenta? </Texto>
+                <Pressable onPress={() => navigation.navigate('Registro')} hitSlop={10} accessibilityRole="link">
+                  <Texto variante="secundario" peso="semibold" className="text-acento">
+                    Regístrate
+                  </Texto>
+                </Pressable>
+              </View>
+            </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Fondo>

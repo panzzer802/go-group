@@ -1,8 +1,10 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { CalendarDays } from './iconos';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
+import { colores, TRAZO_ICONO } from '../../theme';
 import { fechaLarga } from '../../utils/formato';
 import { Presionable } from './Presionable';
 import { Texto } from './Texto';
@@ -43,20 +45,18 @@ export function CampoFecha({ etiqueta, valor, onCambiar, minimo, error, sacudir 
   };
 
   return (
-    <View className="gap-1.5">
-      <Texto peso="semibold" className="ml-1 text-xs uppercase tracking-wider text-white/60">
-        {etiqueta}
-      </Texto>
+    <View className="gap-2">
+      <Texto variante="etiqueta">{etiqueta}</Texto>
       <Animated.View style={estiloTemblor}>
         <Presionable
           onPress={abrir}
-          escala={0.98}
+          vibrar={false}
           accessibilityRole="button"
           accessibilityLabel={`${etiqueta}: ${valor ? fechaLarga(valor) : 'sin elegir'}`}
-          className={`h-14 flex-row items-center gap-3 rounded-2xl border-2 bg-white/10 px-4 ${error ? 'border-rose-400' : 'border-white/15'}`}
+          className={`h-12 flex-row items-center gap-3 rounded-xl border bg-superficie px-3.5 ${error ? 'border-peligro' : 'border-borde'}`}
         >
-          <Texto className="text-lg">📅</Texto>
-          <Texto peso="medium" className={`flex-1 text-base capitalize ${valor ? 'text-white' : 'text-white/40'}`}>
+          <CalendarDays size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
+          <Texto className={`flex-1 capitalize ${valor ? 'text-texto' : 'text-texto-3'}`} numberOfLines={1}>
             {valor ? fechaLarga(valor) : 'Elegir fecha'}
           </Texto>
         </Presionable>
@@ -68,13 +68,14 @@ export function CampoFecha({ etiqueta, valor, onCambiar, minimo, error, sacudir 
           mode="date"
           display="inline"
           themeVariant="dark"
+          accentColor={colores.acento}
           locale="es-MX"
           onChange={(_, fecha) => fecha && onCambiar(fecha)}
         />
       )}
       {error ? (
-        <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)}>
-          <Texto peso="medium" className="ml-1 text-xs text-rose-300">
+        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
+          <Texto variante="secundario" className="text-peligro">
             {error}
           </Texto>
         </Animated.View>

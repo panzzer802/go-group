@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { MapPin, Pencil, User, Users, Wallet } from '../../components/ui/iconos';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import Animated, {
-  SlideInLeft,
-  SlideInRight,
-  SlideOutLeft,
-  SlideOutRight,
+  FadeInLeft,
+  FadeInRight,
+  FadeOut,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,14 +23,15 @@ import {
   PestanasAnimadas,
   Skeleton,
   Texto,
+  type OpcionPestana,
 } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
 import { useCrearViaje, useEditarViaje, useViaje } from '../../hooks/useViajes';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { viajeSchema, type ViajeForm } from '../../schemas/viajeSchemas';
-import { resortes } from '../../theme';
+import { curvas } from '../../theme';
 import type { TipoViaje } from '../../types/dtos';
-import { duracionDias, emojiDestino, fechaDesdeApi, fechaLarga, fechaParaApi, pesos } from '../../utils/formato';
+import { duracionDias, fechaDesdeApi, fechaLarga, fechaParaApi, pesos } from '../../utils/formato';
 
 const PASOS: { titulo: string; subtitulo: string; campos: FieldPath<ViajeForm>[] }[] = [
   { titulo: 'Lo básico', subtitulo: '¿Cómo se llama y a dónde van?', campos: ['nombre', 'destino', 'tipo'] },
@@ -38,29 +39,45 @@ const PASOS: { titulo: string; subtitulo: string; campos: FieldPath<ViajeForm>[]
   { titulo: 'El presupuesto', subtitulo: 'Un objetivo por persona (opcional).', campos: ['presupuesto'] },
 ];
 
-const OPCIONES_TIPO = [
-  { valor: 'Individual' as TipoViaje, etiqueta: 'Individual', icono: '🧍' },
-  { valor: 'Grupal' as TipoViaje, etiqueta: 'Grupal', icono: '👥' },
+const OPCIONES_TIPO: OpcionPestana<TipoViaje>[] = [
+  { valor: 'Individual', etiqueta: 'Individual', icono: User },
+  { valor: 'Grupal', etiqueta: 'Grupal', icono: Users },
 ];
 
-/** Barra de progreso de los pasos: el ancho se anima con resorte. */
+/**
+ * Barra de progreso de los pasos. Anima scaleX (desde la izquierda) en lugar de width:
+ * así no se recalcula el layout en cada cuadro.
+ */
 function ProgresoPasos({ paso }: { paso: number }) {
-  const [ancho, setAncho] = useState(0);
-  const progreso = useSharedValue(0);
+  const progreso = useSharedValue((paso + 1) / PASOS.length);
   useEffect(() => {
-    progreso.value = withSpring((paso + 1) / PASOS.length, resortes.indicador);
+    progreso.value = withTiming((paso + 1) / PASOS.length, curvas.salida);
   }, [paso, progreso]);
-  const estilo = useAnimatedStyle(() => ({ width: progreso.value * ancho }));
+  const estilo = useAnimatedStyle(() => ({ transform: [{ scaleX: progreso.value }] }));
   return (
-    <View className="h-1.5 overflow-hidden rounded-full bg-white/10" onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
-      <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: '#fb923c' }, estilo]} />
+    <View className="h-1 overflow-hidden rounded-full bg-borde">
+      <Animated.View className="h-full w-full bg-acento" style={[{ transformOrigin: 'left' }, estilo]} />
+    </View>
+  );
+}
+
+/** Fila "etiqueta → valor" del resumen del último paso. */
+function FilaResumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <View className="flex-row justify-between gap-4 py-2">
+      <Texto variante="secundario">{etiqueta}</Texto>
+      <Texto className="flex-1 text-right capitalize" numberOfLines={2}>
+        {valor}
+      </Texto>
     </View>
   );
 }
 
 /**
- * Crear o editar un viaje en 3 pasos. Cada paso entra deslizándose desde la derecha
- * (o desde la izquierda al regresar) con animaciones de entrada/salida de Reanimated.
+ * Crear o editar un viaje en 3 pasos. Cada paso entra con un desvanecimiento y un pequeño
+ * desplazamiento lateral (hacia la izquierda al avanzar, hacia la derecha al regresar).
+ * KeyboardAvoidingView con "padding" en ambas plataformas: los botones quedan siempre
+ * arriba del teclado (Android usa edge-to-edge y la ventana ya no se encoge sola).
  */
 export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'FormularioViaje'>) {
   const idEditar = route.params?.id;
@@ -160,36 +177,36 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
     },
   );
 
-  const entrada = direccion === 1 ? SlideInRight : SlideInLeft;
-  const salida = direccion === 1 ? SlideOutLeft : SlideOutRight;
+  const entradaPaso = (direccion === 1 ? FadeInRight : FadeInLeft).duration(250);
   const ultimoPaso = paso === PASOS.length - 1;
+  const presupuestoValido = valores.presupuesto && !errors.presupuesto;
 
   return (
     <Fondo bordes={['top']}>
-      <Encabezado titulo={esEdicion ? 'Editar viaje' : 'Nuevo viaje'} iconoAtras="✕" onAtras={() => navigation.goBack()} />
+      <Encabezado titulo={esEdicion ? 'Editar viaje' : 'Nuevo viaje'} tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
 
-      <View className="gap-3 px-6 pb-2">
+      <View className="gap-2 px-5 pb-2">
         <ProgresoPasos paso={paso} />
-        <Texto className="text-xs text-white/50">
+        <Texto variante="secundario">
           Paso {paso + 1} de {PASOS.length}
         </Texto>
       </View>
 
       {esEdicion && existente.isPending ? (
-        <View className="gap-4 px-6 pt-4">
+        <View className="gap-4 px-5 pt-4">
           <Skeleton alto={28} ancho="60%" />
-          <Skeleton alto={56} />
-          <Skeleton alto={56} />
+          <Skeleton alto={48} />
+          <Skeleton alto={48} />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-          <ScrollView contentContainerClassName="px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" className="flex-1">
-            <Animated.View key={paso} entering={entrada.springify().damping(22).stiffness(220)} exiting={salida.duration(200)} className="gap-5">
+        <KeyboardAvoidingView behavior="padding" className="flex-1">
+          <ScrollView contentContainerClassName="px-5 pb-6 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
+            <Animated.View key={paso} entering={entradaPaso} exiting={FadeOut.duration(120)} className="gap-5">
               <View>
-                <Texto peso="extrabold" className="text-2xl">
-                  {PASOS[paso].titulo}
+                <Texto variante="titulo">{PASOS[paso].titulo}</Texto>
+                <Texto variante="secundario" className="mt-1">
+                  {PASOS[paso].subtitulo}
                 </Texto>
-                <Texto className="mt-1 text-sm text-white/60">{PASOS[paso].subtitulo}</Texto>
               </View>
 
               {paso === 0 && (
@@ -207,7 +224,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                         error={errors.nombre?.message}
                         sacudir={intentos}
                         maxLength={80}
-                        icono={<Texto>✏️</Texto>}
+                        icono={Pencil}
                       />
                     )}
                   />
@@ -224,14 +241,12 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                         error={errors.destino?.message}
                         sacudir={intentos}
                         maxLength={120}
-                        icono={<Texto>{field.value ? emojiDestino(field.value) : '📍'}</Texto>}
+                        icono={MapPin}
                       />
                     )}
                   />
                   <View className="gap-2">
-                    <Texto peso="semibold" className="ml-1 text-xs uppercase tracking-wider text-white/60">
-                      Tipo de viaje
-                    </Texto>
+                    <Texto variante="etiqueta">Tipo de viaje</Texto>
                     <Controller
                       control={control}
                       name="tipo"
@@ -239,7 +254,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                         <PestanasAnimadas opciones={OPCIONES_TIPO} valor={field.value} onCambiar={field.onChange} deshabilitado={esEdicion} />
                       )}
                     />
-                    <Texto className="ml-1 text-xs text-white/50">
+                    <Texto variante="secundario">
                       {esEdicion
                         ? 'El tipo de viaje no se puede cambiar después de crearlo.'
                         : valores.tipo === 'Grupal'
@@ -274,8 +289,8 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     )}
                   />
                   {valores.fechaInicio && valores.fechaFin && valores.fechaFin >= valores.fechaInicio ? (
-                    <Texto className="ml-1 text-sm text-amber-200">
-                      🗓️ {duracionDias(fechaParaApi(valores.fechaInicio), fechaParaApi(valores.fechaFin))} días de viaje
+                    <Texto variante="secundario">
+                      {duracionDias(fechaParaApi(valores.fechaInicio), fechaParaApi(valores.fechaFin))} días de viaje
                     </Texto>
                   ) : null}
                 </>
@@ -296,25 +311,23 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                         onBlur={field.onBlur}
                         error={errors.presupuesto?.message}
                         sacudir={intentos}
-                        icono={<Texto>💰</Texto>}
+                        icono={Wallet}
                       />
                     )}
                   />
-                  <View className="gap-2 rounded-3xl border border-white/15 bg-white/10 p-4">
-                    <Texto peso="semibold" className="text-xs uppercase tracking-wider text-white/50">
+                  <View className="rounded-xl border border-borde bg-superficie px-4 py-2">
+                    <Texto variante="etiqueta" className="pb-1 pt-2">
                       Resumen
                     </Texto>
-                    <Texto peso="bold" className="text-lg">
-                      {emojiDestino(valores.destino ?? '')} {valores.nombre || 'Sin nombre'}
-                    </Texto>
-                    <Texto className="text-sm text-white/70">📍 {valores.destino || '—'}</Texto>
-                    <Texto className="text-sm capitalize text-white/70">
-                      🗓️ {valores.fechaInicio ? fechaLarga(valores.fechaInicio) : '—'} → {valores.fechaFin ? fechaLarga(valores.fechaFin) : '—'}
-                    </Texto>
-                    <Texto className="text-sm text-white/70">
-                      {valores.tipo === 'Grupal' ? '👥 Grupal' : '🧍 Individual'} ·{' '}
-                      {valores.presupuesto && !errors.presupuesto ? `${pesos(Number(valores.presupuesto))} por persona` : 'Sin presupuesto'}
-                    </Texto>
+                    <FilaResumen etiqueta="Nombre" valor={valores.nombre || 'Sin nombre'} />
+                    <FilaResumen etiqueta="Destino" valor={valores.destino || '—'} />
+                    <FilaResumen etiqueta="Salida" valor={valores.fechaInicio ? fechaLarga(valores.fechaInicio) : '—'} />
+                    <FilaResumen etiqueta="Regreso" valor={valores.fechaFin ? fechaLarga(valores.fechaFin) : '—'} />
+                    <FilaResumen etiqueta="Tipo" valor={valores.tipo === 'Grupal' ? 'Grupal' : 'Individual'} />
+                    <FilaResumen
+                      etiqueta="Por persona"
+                      valor={presupuestoValido ? pesos(Number(valores.presupuesto)) : 'Sin presupuesto'}
+                    />
                   </View>
                   <AvisoError mensaje={errorApi} sacudir={intentos} />
                 </>
@@ -322,10 +335,10 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
             </Animated.View>
           </ScrollView>
 
-          <View className="flex-row gap-3 px-6 pt-3" style={{ paddingBottom: Math.max(bottom, 16) }}>
+          <View className="flex-row gap-3 border-t border-borde px-5 pt-3" style={{ paddingBottom: Math.max(bottom, 12) }}>
             {paso > 0 ? (
               <View className="flex-1">
-                <BotonAnimado titulo="Atrás" variante="vidrio" onPress={() => irA(paso - 1)} deshabilitado={guardando} />
+                <BotonAnimado titulo="Atrás" variante="secundario" onPress={() => irA(paso - 1)} deshabilitado={guardando} />
               </View>
             ) : null}
             <View className="flex-[2]">

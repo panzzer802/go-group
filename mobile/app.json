@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#1e1b4b",
+    "backgroundColor": "#0B0B0D",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.gogroup.app"
@@ -15,7 +15,7 @@
     "android": {
       "package": "com.gogroup.app",
       "adaptiveIcon": {
-        "backgroundColor": "#1e1b4b",
+        "backgroundColor": "#0B0B0D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -33,7 +33,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1e1b4b",
+          "backgroundColor": "#0B0B0D",
           "image": "./assets/splash-icon.png",
           "imageWidth": 120
         }

@@ -41,14 +41,16 @@ export function BotonGoogle({ onError }: { onError: (mensaje: string) => void })
     <View className="gap-1.5">
       <BotonAnimado
         titulo="Continuar con Google"
-        variante="claro"
-        icono={<LogoGoogle />}
+        variante="secundario"
+        adorno={<LogoGoogle />}
         deshabilitado={!google.disponible}
         cargando={login.isPending}
         onPress={() => google.iniciar()}
       />
       {!GOOGLE_CONFIGURADO ? (
-        <Texto className="text-center text-[11px] text-white/40">Google no está configurado (falta el client ID en .env).</Texto>
+        <Texto variante="secundario" className="text-center text-texto-3">
+          Google no está configurado (falta el client ID en .env).
+        </Texto>
       ) : null}
     </View>
   );

@@ -1,39 +1,40 @@
+import { memo } from 'react';
 import { Image, View } from 'react-native';
 
-import { obtenerAvatar } from '../../theme';
-import { Texto } from './Texto';
+import { AVATARES, claveAvatar, colores } from '../../theme';
+import { AvatarAnimal } from './AvatarAnimal';
 
 interface Props {
   animal?: string | null;
   fotoUrl?: string | null;
   tamano?: number;
-  /** Grosor del anillo de color. */
-  anillo?: number;
+  /** Marca el avatar como elegido (borde del color de acento). */
+  elegido?: boolean;
 }
 
-/** Avatar circular: foto propia o animal predeterminado, con anillo de color. */
-export function Avatar({ animal, fotoUrl, tamano = 40, anillo = 2 }: Props) {
-  const a = obtenerAvatar(animal);
+/** Avatar circular: foto propia o ilustración del animal sobre un círculo neutro con borde fino. */
+export const Avatar = memo(function Avatar({ animal, fotoUrl, tamano = 40, elegido = false }: Props) {
+  const clave = claveAvatar(animal);
   return (
     <View
       style={{
         width: tamano,
         height: tamano,
         borderRadius: tamano / 2,
-        borderWidth: anillo,
-        borderColor: a.anillo,
-        backgroundColor: a.fondo,
+        borderWidth: elegido ? 2 : 1,
+        borderColor: elegido ? colores.acento : colores.borde,
+        backgroundColor: '#1C1C20',
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
       }}
-      accessibilityLabel={`Avatar ${a.nombre}`}
+      accessibilityLabel={`Avatar ${AVATARES[clave].nombre}`}
     >
       {fotoUrl ? (
         <Image source={{ uri: fotoUrl }} style={{ width: '100%', height: '100%' }} />
       ) : (
-        <Texto style={{ fontSize: tamano * 0.52, lineHeight: tamano * 0.68 }}>{a.emoji}</Texto>
+        <AvatarAnimal animal={clave} tamano={tamano * 0.92} />
       )}
     </View>
   );
-}
+});
