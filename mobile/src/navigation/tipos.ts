@@ -1,3 +1,4 @@
+import type { RolEnViaje } from '../types/dtos';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -5,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 /** Pantallas dentro de un viaje (TripStack). En las siguientes semanas: Itinerario, Gastos, Balance… */
 export type TripStackParamList = {
   DetalleViaje: { id: number };
+  NotasActividad: { viajeId: number; actividadId: number; titulo: string; miRol: RolEnViaje };
 };
 
 /** Pestañas principales (MainTabs). */

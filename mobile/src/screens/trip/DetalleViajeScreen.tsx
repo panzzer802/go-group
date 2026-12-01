@@ -7,7 +7,6 @@ import {
   EllipsisVertical,
   Lock,
   LogOut,
-  Map as IconoMapa,
   MapPin,
   Pencil,
   Receipt,
@@ -29,6 +28,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
+import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
 import { ProgresoVaca } from '../../components/trip/TarjetaViaje';
 import {
   Avatar,
@@ -393,7 +393,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
 
         <Animated.View key={pestana} entering={FadeIn.duration(200)} className="mt-5">
           {pestana === 'itinerario' && (
-            <EstadoVacio icono={IconoMapa} titulo="Itinerario por día" descripcion="Aquí aparecerán las actividades de cada día. Llega en la semana 3." />
+            usuario ? <PestanaItinerario viaje={v} miId={usuario.id} /> : null
           )}
           {pestana === 'gastos' && (
             <EstadoVacio icono={Receipt} titulo="Gastos y balance" descripcion="Registra gastos y descubre quién le debe a quién. Llega en la semana 4." />

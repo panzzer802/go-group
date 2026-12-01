@@ -84,3 +84,47 @@ export interface ViajePeticion {
 
 /** Al editar no se cambia el tipo (un viaje grupal con integrantes no puede volverse individual). */
 export type EditarViajePeticion = Omit<ViajePeticion, 'tipo'>;
+
+// ---------- Itinerario y notas (semana 3: RF-07, RF-08) ----------
+
+export interface Actividad {
+  id: number;
+  viajeId: number;
+  titulo: string;
+  descripcion: string | null;
+  /** 'yyyy-MM-dd' */
+  fecha: string;
+  /** 'HH:mm:ss' o null */
+  horaInicio: string | null;
+  lugar: string | null;
+  costoEstimado: number | null;
+  creadoPorId: number;
+  creadoPorNombre: string;
+  totalNotas: number;
+}
+
+export interface ActividadPeticion {
+  titulo: string;
+  descripcion: string | null;
+  fecha: string;
+  horaInicio: string | null;
+  lugar: string | null;
+  costoEstimado: number | null;
+}
+
+export interface Nota {
+  id: number;
+  viajeId: number;
+  actividadId: number | null;
+  fecha: string | null;
+  usuarioId: number;
+  usuarioNombre: string;
+  contenido: string;
+  fechaCreacion: string;
+}
+
+export interface NotaPeticion {
+  contenido: string;
+  actividadId: number | null;
+  fecha: string | null;
+}

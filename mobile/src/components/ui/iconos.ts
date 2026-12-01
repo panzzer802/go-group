@@ -24,6 +24,7 @@ export { default as Luggage } from 'lucide-react-native/icons/luggage';
 export { default as Mail } from 'lucide-react-native/icons/mail';
 export { default as Map } from 'lucide-react-native/icons/map';
 export { default as MapPin } from 'lucide-react-native/icons/map-pin';
+export { default as MessageSquare } from 'lucide-react-native/icons/message-square';
 export { default as Pencil } from 'lucide-react-native/icons/pencil';
 export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as Receipt } from 'lucide-react-native/icons/receipt';
