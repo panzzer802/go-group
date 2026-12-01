@@ -30,4 +30,10 @@ public static class CodigosError
     public const string YaEsMiembro = "YA_ES_MIEMBRO";
     public const string MiembroNoEncontrado = "MIEMBRO_NO_ENCONTRADO";
     public const string OrganizadorNoPuedeSalir = "ORGANIZADOR_NO_PUEDE_SALIR";
+
+    // Itinerario y notas
+    public const string ActividadNoEncontrada = "ACTIVIDAD_NO_ENCONTRADA";
+    public const string NotaNoEncontrada = "NOTA_NO_ENCONTRADA";
+    public const string FechaFueraDelViaje = "FECHA_FUERA_DEL_VIAJE";
+    public const string SoloCreadorUOrganizador = "SOLO_CREADOR_U_ORGANIZADOR";
 }

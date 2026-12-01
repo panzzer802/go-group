@@ -47,11 +47,13 @@ builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IViajeRepository, ViajeRepository>();
 builder.Services.AddScoped<IMiembroViajeRepository, MiembroViajeRepository>();
+builder.Services.AddScoped<IItinerarioRepository, ItinerarioRepository>();
 // Services (reglas de negocio)
 builder.Services.AddSingleton<ICodigoInvitacionGenerador, CodigoInvitacionGenerador>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IViajeService, ViajeService>();
+builder.Services.AddScoped<IItinerarioService, ItinerarioService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)
@@ -125,7 +127,7 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "GO-GROUP API",
         Version = "v1",
-        Description = "API REST de GO-GROUP (semana 2): autenticación, perfil, viajes e integrantes.",
+        Description = "API REST de GO-GROUP (semana 3): autenticación, perfil, viajes, integrantes, itinerario y notas.",
     });
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
