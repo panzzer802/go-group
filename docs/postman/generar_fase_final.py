@@ -216,6 +216,66 @@ catalogo_votaciones = {
     ],
 }
 
+def formulario(nombre, ruta, token, campos, pruebas):
+    """Petición multipart/form-data. Cada campo: (clave, valor) de texto o (clave, None) para un archivo a elegir en Postman."""
+    p = peticion(nombre, "POST", ruta, token, None, pruebas)
+    p["request"]["header"] = []
+    p["request"]["body"] = {"mode": "formdata", "formdata": [
+        {"key": k, "type": "file", "src": []} if v is None else {"key": k, "value": v, "type": "text"} for k, v in campos]}
+    return p
+
+
+vaca_pase_admin = {
+    "name": "4. Vaca, pase de lista y administración (RF-11, RF-13, RF-15)",
+    "description": "La subida de una foto real y su confirmación se prueban con docs/fase-final/verificar-vaca-pase-admin.py: "
+                   "en Postman, abre 'Registrar aportación con foto' y elige una imagen JPG o PNG en el campo comprobante.",
+    "item": [
+        peticion("La vaca del viaje", "GET", "api/viajes/{{viajeId}}/aportaciones", "tokenParticipante",
+                 pruebas=[status(200), 'pm.test("Progreso de la vaca", () => pm.expect(pm.response.json().data.total).to.be.above(0));']),
+        formulario("Aportación sin comprobante (400)", "api/viajes/{{viajeId}}/aportaciones", "tokenParticipante", [("monto", "1500")],
+                   [status(400), codigo_error("COMPROBANTE_INVALIDO")]),
+        formulario("Registrar aportación con foto (elige la imagen)", "api/viajes/{{viajeId}}/aportaciones", "tokenParticipante",
+                   [("monto", "1500.50"), ("comprobante", None)],
+                   ['pm.test("201 con foto o 400 si no se eligió archivo", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));']),
+        peticion("Vaca en un viaje individual (400)", "GET", "api/viajes/{{viajeIndividualId}}/aportaciones", "tokenAna",
+                 pruebas=[status(400), codigo_error("SOLO_VIAJE_GRUPAL")]),
+        peticion("Participante lanza pase de lista (403)", "POST", "api/viajes/{{viajeId}}/pases-lista", "tokenParticipante", {"mensaje": None},
+                 [status(403), codigo_error("SOLO_ORGANIZADOR")]),
+        peticion("Organizador lanza pase de lista", "POST", "api/viajes/{{viajeId}}/pases-lista", "tokenOrganizador", {"mensaje": "¿Ya están en el lobby?"},
+                 [status(201), "const d = pm.response.json().data;", 'pm.collectionVariables.set("paseId", d.id);',
+                  'pm.test("El organizador ya está presente", () => pm.expect(d.yoConfirme).to.eql(true));']),
+        peticion("Pase activo (participante pendiente)", "GET", "api/viajes/{{viajeId}}/pases-lista/activo", "tokenParticipante",
+                 pruebas=[status(200), 'pm.test("Aún no confirma", () => pm.expect(pm.response.json().data.yoConfirme).to.eql(false));']),
+        peticion("Participante: Estoy aquí", "POST", "api/pases-lista/{{paseId}}/confirmar", "tokenParticipante",
+                 pruebas=[status(200), 'pm.test("Confirmado", () => pm.expect(pm.response.json().data.yoConfirme).to.eql(true));']),
+        peticion("Confirmar dos veces (409)", "POST", "api/pases-lista/{{paseId}}/confirmar", "tokenParticipante",
+                 pruebas=[status(409), codigo_error("YA_CONFIRMO")]),
+        peticion("Login del administrador semilla", "POST", "api/auth/login", None, {"correo": "admin@gogroup.mx", "password": "AdminGoGroup2026"},
+                 [status(200), 'pm.collectionVariables.set("tokenAdmin", pm.response.json().data.token);',
+                  'pm.collectionVariables.set("adminId", pm.response.json().data.usuario.id);']),
+        peticion("Usuario normal entra a /admin (403)", "GET", "api/admin/usuarios", "tokenOrganizador", pruebas=[status(403), codigo_error("SIN_PERMISO")]),
+        peticion("Admin busca a Ext", "GET", "api/admin/usuarios?buscar=ext.{{sufijo}}", "tokenAdmin",
+                 pruebas=[status(200), 'pm.test("Lo encuentra", () => pm.expect(pm.response.json().data).to.have.length(1));']),
+        peticion("Admin se desactiva a sí mismo (400)", "PATCH", "api/admin/usuarios/{{adminId}}/estado", "tokenAdmin", {"activo": False},
+                 [status(400), codigo_error("NO_PUEDE_DESACTIVARSE")]),
+        peticion("Admin desactiva a Ext", "PATCH", "api/admin/usuarios/{{extranoId}}/estado", "tokenAdmin", {"activo": False}, [status(200)]),
+        peticion("El token de Ext deja de servir (401)", "GET", "api/viajes", "tokenExtrano", pruebas=[status(401)]),
+        peticion("Admin reactiva a Ext", "PATCH", "api/admin/usuarios/{{extranoId}}/estado", "tokenAdmin", {"activo": True}, [status(200)]),
+        peticion("Admin crea una plantilla", "POST", "api/catalogo", "tokenAdmin",
+                 {"titulo": "Guadalajara y Tequila", "destino": "Guadalajara, Jalisco", "duracionDias": 2, "personasMin": 2, "personasMax": 6,
+                  "costoEstimadoPorPersona": 2800, "descripcion": "Plantilla de prueba", "imagenUrl": None, "activa": True,
+                  "actividades": [{"dia": 1, "hora": "10:00:00", "titulo": "Centro Histórico", "costoEstimado": 0},
+                                  {"dia": 2, "hora": None, "titulo": "Tren a Tequila", "costoEstimado": 900}]},
+                 [status(201), 'pm.collectionVariables.set("plantillaNuevaId", pm.response.json().data.id);']),
+        peticion("Usuario normal crea plantilla (403)", "POST", "api/catalogo", "tokenOrganizador",
+                 {"titulo": "No", "destino": "No", "duracionDias": 1, "personasMin": 1, "personasMax": 1, "costoEstimadoPorPersona": 0,
+                  "descripcion": None, "imagenUrl": None, "activa": True, "actividades": []}, [status(403)]),
+        peticion("Catálogo completo del admin", "GET", "api/admin/catalogo", "tokenAdmin",
+                 pruebas=[status(200), 'pm.test("Incluye la nueva", () => pm.expect(pm.response.json().data.some(p => p.id == pm.collectionVariables.get("plantillaNuevaId"))).to.eql(true));']),
+        peticion("Admin elimina la plantilla", "DELETE", "api/catalogo/{{plantillaNuevaId}}", "tokenAdmin", pruebas=[status(204)]),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
     "item": [
@@ -227,17 +287,17 @@ limpieza = {
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
              "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId",
-             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id"]
+             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 

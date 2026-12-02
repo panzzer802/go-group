@@ -47,3 +47,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Archivos subidos por los usuarios (comprobantes de la vaca)
+backend/GoGroup.Api/wwwroot/uploads/

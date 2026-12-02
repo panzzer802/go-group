@@ -8,7 +8,7 @@ Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendie
 | 1. Gastos y balance | RF-09, RF-10 (CU-02, CU-03, OE-4) | `feature/gastos` | Completo |
 | 2. Pendientes rápidos | Notas por día (RF-08), hora nativa (RF-07) y modo individual (RF-17) | `feature/pendientes-rapidos` | Completo |
 | 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | `feature/catalogo-votaciones-ruleta` | Completo |
-| 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | — | Pendiente |
+| 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | `feature/vaca-pase-lista-admin` | Completo |
 | 5. Pulido visual | Login con el planeta, accesorios del avatar | — | Pendiente |
 | 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | — | Pendiente |
 
@@ -546,3 +546,196 @@ giro.value = withTiming(destino, { duration: reducir ? 300 : 3600, easing: Easin
 | 7 | Nueva votación con varias opciones. |
 | 8 | Ruleta girando y ruleta con el resultado. |
 | 9 | Swagger con los grupos Catalogo y Votaciones; terminal con `dotnet test` en 63/63 y el script en 37/37. |
+
+---
+
+## Bloque 4 · Vaca, pase de lista y administración (RF-11, RF-13, RF-15)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 73/73 (10 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `npx expo export --platform android`: el bundle compila (7.1 MB).
+- `verificar-vaca-pase-admin.py`: 51/51, con subidas multipart reales.
+- Regresión: `verificar-gastos.py` 20/20, `verificar-pendientes.py` 19/19 y `verificar-catalogo-votaciones.py` 37/37.
+- Colección de Postman con el ejecutor en Python: 71/71.
+
+Sin cambios de esquema: `Aportaciones` (con `ComprobanteUrl NVARCHAR(300)`), `PasesLista`, `ConfirmacionesPase` y `Usuarios.Activo` ya existían. **Dependencia nueva:** `expo-image-picker` ~58.0.10 (ya aparecía en la sección 2.2 del documento), con su plugin en `app.json` y el texto del permiso de fotos en español.
+
+### Qué se hizo
+
+**Backend**
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Almacenamiento | `Almacenamiento/IAlmacenamientoArchivos.cs`, `AlmacenamientoLocal.cs` | Interfaz con `GuardarAsync`, `AbrirAsync` y `EliminarAsync`. La implementación local guarda en `wwwroot/uploads/comprobantes/<guid>.<ext>` (nunca usa el nombre original) y bloquea claves con `../`. La API **no** usa `UseStaticFiles`: los archivos solo salen por el endpoint protegido. Para pasar a Azure Blob Storage basta con otra clase que implemente la interfaz y una línea en `Program.cs`. |
+| Service | `AportacionService.cs` | Vaca: solo viajes grupales; el monto debe ser mayor que 0 con 2 decimales; el comprobante es obligatorio, de máximo 5 MB y JPG o PNG **revisado por sus primeros bytes**; solo el organizador confirma, una vez; al confirmar, `MiembrosViaje.Confirmado = 1`. Si la BD falla después de guardar el archivo, lo borra. |
+| Service | `PaseListaService.cs` | Lo lanza solo el organizador, que queda confirmado; el vigente es el más reciente durante 2 h; un pase nuevo reemplaza al anterior; se confirma una vez y solo el vigente. |
+| Service | `AdminService.cs` | Buscar usuarios (máximo 200), activar o desactivar (no a uno mismo) y el CRUD de plantillas, que valida que las personas y los días de las actividades sean coherentes y reemplaza las actividades completas. |
+| Repository | `VacaPaseAdminRepositories.cs` | `AportacionRepository`, `PaseListaRepository` (atrapa la confirmación duplicada por la llave compuesta) y `AdminRepository`. |
+| Controllers | `AportacionesController.cs`, `PasesListaController.cs`, `AdminController.cs`, `CatalogoController.cs` | Multipart con límite de tamaño, archivo con `Cache-Control: private`, `[Authorize(Roles = "Admin")]` en `/api/admin/*` y en POST/PUT/DELETE `/api/catalogo`. |
+| Seguridad | `Program.cs` (`OnTokenValidated`) | Un token de una cuenta desactivada deja de servir **de inmediato** (401), sin esperar a que caduquen sus 24 h. |
+| Errores | `CodigosError.cs` | `APORTACION_NO_ENCONTRADA`, `APORTACION_YA_CONFIRMADA`, `COMPROBANTE_INVALIDO`, `MONTO_INVALIDO`, `PASE_NO_ENCONTRADO`, `PASE_EXPIRADO`, `YA_CONFIRMO`, `NO_PUEDE_DESACTIVARSE` y `PLANTILLA_INVALIDA`. |
+| Otros | `.gitignore` | `backend/GoGroup.Api/wwwroot/uploads/` no se sube al repositorio. |
+
+**App**
+
+| Archivo | Qué hace |
+|---|---|
+| `screens/trip/VacaScreen.tsx` | Progreso, total confirmado y por confirmar, meta por persona y la `FlatList` de aportaciones con "Ver comprobante" y "Confirmar" (organizador). |
+| `screens/trip/FormularioAportacionScreen.tsx` | Monto y foto de la galería (React Hook Form + Zod) con vista previa; la foto se comprime a `quality 0.7` y se rechaza si pasa de 5 MB. Se envía como `multipart/form-data`. |
+| `screens/trip/ComprobanteScreen.tsx` | La imagen a pantalla completa, pedida con el JWT en el encabezado, con estados de carga y error con reintento. |
+| `screens/trip/PaseListaScreen.tsx` | Pase vigente: mensaje, "3 de 5 ya están · se cierra a las 20:00", "Estoy aquí" y una `FlatList` de presentes y pendientes. El organizador lo lanza con un mensaje opcional. Mientras la pantalla está abierta consulta cada 5 s. |
+| `components/trip/AvisoPaseLista.tsx` | Aviso en el detalle del viaje cuando hay un pase sin confirmar, con "Estoy aquí" ahí mismo (consulta cada 15 s solo con el detalle a la vista). |
+| `screens/admin/AdminScreen.tsx` | Pestañas Usuarios (búsqueda con espera de 350 ms y `Switch` para activar o desactivar, con confirmación) y Catálogo (todas las plantillas, Visible u Oculta). |
+| `screens/admin/FormularioPlantillaScreen.tsx` | Crear o editar una plantilla con `useFieldArray` de actividades (día, hora nativa, título y costo), el interruptor "Visible en el catálogo" y Eliminar. |
+| Accesos | `DetalleViajeScreen.tsx`, `PestanaGastos.tsx`, `PerfilScreen.tsx` | La barra de la vaca del detalle abre la Vaca; "Más" agrega Vaca y Pase de lista (solo en viajes grupales); la pestaña Gastos muestra "Vaca · 1 de 2"; Perfil muestra "Panel de administración" solo al rol Admin. |
+
+### Endpoints
+
+| Método | Ruta | Respuestas | Regla |
+|---|---|---|---|
+| GET | `/api/viajes/{id}/aportaciones` | 200, 400, 403 | Vaca: progreso, montos y aportaciones (solo integrantes de un viaje grupal). |
+| POST | `/api/viajes/{id}/aportaciones` | 201, 400, 403 | `multipart/form-data` con `monto` y `comprobante` (JPG o PNG de máximo 5 MB). |
+| PATCH | `/api/aportaciones/{id}/confirmar` | 200, 403, 404, 409 | Solo el organizador; una vez. |
+| GET | `/api/aportaciones/{id}/comprobante` | 200, 401, 403, 404 | La imagen, solo para integrantes del viaje. **Nuevo.** |
+| POST | `/api/viajes/{id}/pases-lista` | 201, 400, 403 | Solo el organizador; mensaje opcional. |
+| GET | `/api/viajes/{id}/pases-lista/activo` | 200, 400, 403 | `data: null` si no hay un pase vigente. |
+| POST | `/api/pases-lista/{id}/confirmar` | 200, 403, 404, 409 | Solo el pase vigente; una vez. |
+| GET | `/api/admin/usuarios?buscar=` | 200, 403 | Solo Admin. |
+| PATCH | `/api/admin/usuarios/{id}/estado` | 200, 400, 403, 404 | Solo Admin; no a uno mismo. |
+| GET | `/api/admin/catalogo` | 200, 403 | Solo Admin; incluye las plantillas ocultas. **Nuevo.** |
+| POST / PUT / DELETE | `/api/catalogo` y `/api/catalogo/{id}` | 201/200/204, 400, 403, 404 | Solo Admin; las actividades se reemplazan completas; al eliminar, los viajes creados con la plantilla se conservan (`PlantillaId = NULL`). |
+
+### Pantallas
+
+- **Vaca:** tarjeta con la barra "1 de 2 ya aportaron", Confirmado y Por confirmar en grande, y la meta. Cada aportación muestra avatar, nombre, fecha, monto, estado (verde si está confirmada) y las acciones.
+- **Mi aportación:** campo de monto, un recuadro punteado para elegir la foto (después muestra la foto) y la nota "GO-GROUP no mueve dinero".
+- **Comprobante:** la imagen en negro con el título "Jesús · $1,500.50".
+- **Pase de lista:** tarjeta con el mensaje y el progreso, "Estoy aquí", las listas "Aquí · 2" (con hora) y "Faltan · 1", y el formulario del organizador.
+- **Detalle del viaje:** el aviso de acento "Pase de lista · ¿Ya están en el lobby? · Estoy aquí" debajo del código.
+- **Administración:** el selector Usuarios/Catálogo, el buscador y las filas con el `Switch`; en Catálogo, "Visible" u "Oculta" y el "+".
+- **Plantilla:** el formulario con las tarjetas de actividad y "Agregar actividad".
+
+### Fragmentos de código
+
+**a) El tipo del archivo se revisa por su contenido, no por su nombre** (`AportacionService.cs`):
+
+```csharp
+var b = memoria.GetBuffer();
+if (memoria.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return (memoria, ".jpg", "image/jpeg");
+if (memoria.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 /* … */) return (memoria, ".png", "image/png");
+throw new ValidacionException(CodigosError.ComprobanteInvalido, "El comprobante debe ser una imagen JPG o PNG.");
+```
+
+**b) Almacenamiento intercambiable** (`Program.cs`):
+
+```csharp
+// Archivos subidos: hoy en disco; para Azure Blob Storage basta con registrar otra implementación aquí.
+builder.Services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
+```
+
+**c) Ruta segura dentro de la carpeta de uploads** (`AlmacenamientoLocal.cs`):
+
+```csharp
+var ruta = Path.GetFullPath(Path.Combine(raiz, clave));
+if (!ruta.StartsWith(raiz + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException("Clave de archivo inválida.");
+```
+
+**d) Cuenta desactivada = token inválido de inmediato** (`Program.cs`):
+
+```csharp
+OnTokenValidated = async ctx =>
+{
+    var id = ctx.Principal?.FindFirst(Claims.Id)?.Value;
+    var db = ctx.HttpContext.RequestServices.GetRequiredService<GoGroupDbContext>();
+    if (!int.TryParse(id, out var usuarioId) || !await db.Usuarios.AnyAsync(u => u.Id == usuarioId && u.Activo))
+        ctx.Fail("La cuenta no existe o está desactivada.");
+},
+```
+
+**e) Subir la foto desde React Native** (`grupoService.ts`):
+
+```ts
+const form = new FormData();
+form.append('monto', monto.toFixed(2));
+form.append('comprobante', { uri: imagen.uri, name: imagen.nombre, type: imagen.mimeType } as unknown as Blob);
+await api.post(`/viajes/${viajeId}/aportaciones`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 });
+```
+
+**f) Ver una imagen protegida** (`grupoService.ts`): `{ uri: API_URL + ruta, headers: { Authorization: 'Bearer …' } }` en el `Image` de React Native.
+
+### Pruebas
+
+**xUnit (`VacaPaseAdminTests`)**, con `AlmacenamientoFalso` en memoria y `RelojFalso`:
+
+- `RegistrarAportacion_ComprobanteFaltanteNoImagenOMuyGrande_LanzaComprobanteInvalido400`
+- `ConfirmarAportacion_SoloOrganizador_UnaVez_YCuentaEnElProgresoDeLaVaca`
+- `Comprobante_NoIntegrante_LanzaProhibido_YIntegranteLoAbre`
+- `Vaca_ViajeIndividual_LanzaSoloViajeGrupal`
+- `LanzarPase_SoloOrganizador_YQuedaConfirmadoQuienLoLanza`
+- `ConfirmarPase_UnaVez_SoloElVigente_YExpiraALasDosHoras`
+- `CambiarEstado_AdminNoPuedeDesactivarse_YDesactivaAOtro`
+- `CrearPlantilla_Incoherente_LanzaPlantillaInvalida400` (2 casos)
+- `EditarPlantilla_ReemplazaLasActividades`
+
+**Contra la API real** (`verificar-vaca-pase-admin.py`, 51 casos), con multipart real:
+
+- Vaca: comprobante faltante, ejecutable renombrado a .jpg, más de 5 MB, monto 0 y no integrante (400 y 403); un JPG válido (201); el comprobante para un integrante devuelve los mismos bytes (200), para un no integrante 403 y sin token 401; confirmar (403, 200 y 409); los totales de la vaca y la barra del detalle del viaje.
+- Pase de lista: el ciclo completo.
+- Administración: un usuario normal recibe 403; buscar; no desactivarse a sí mismo; desactivar a otro, cuyo token responde **401 de inmediato** y cuyo login responde 403 `CUENTA_DESACTIVADA`; reactivar; el CRUD de plantillas (403, 400 y 201; oculta = 404 para el público pero visible para el admin); eliminar una plantilla conserva los viajes creados con ella.
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| Revisar solo la extensión dejaría pasar cualquier archivo renombrado | Se reconocen JPG y PNG por sus primeros bytes y el nombre se genera en el servidor. |
+| Un token de 24 h seguía sirviendo después de desactivar la cuenta | Validación en `OnTokenValidated` (una consulta por la llave primaria por petición). |
+| `wwwroot` suele servirse como estático | La API no llama a `UseStaticFiles`; la carpeta `uploads` está en `.gitignore` y solo se lee desde el endpoint protegido. |
+| Sin notificaciones push para el pase de lista | Consulta periódica solo con la pantalla en foco (5 s en el pase, 15 s en el detalle). |
+| El ejecutor de la colección no soportaba `formdata` ni `oneOf` | Se reescribió el ejecutor, que vive fuera del repositorio. La subida con foto en Postman requiere elegir el archivo a mano; está cubierta por el script. |
+| La API temporal bloqueaba la carpeta de compilación al repetir el build | Se detiene la instancia antes de la verificación final. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | `POST /aportaciones` usa `multipart/form-data` (monto + archivo); nuevo `GET /aportaciones/{id}/comprobante` protegido. `ComprobanteUrl` guarda la clave interna, no una URL pública. | Decisión aprobada: archivos locales con nombre aleatorio, servidos solo a integrantes, detrás de `IAlmacenamientoArchivos`. |
+| 2 | 2.4 API | `GET /viajes/{id}/aportaciones` devuelve el resumen de la vaca (progreso, montos y meta) junto con la lista. | Una sola petición para la pantalla. |
+| 3 | 1.7 RF-13 | Un pase de lista está vigente 2 h; uno nuevo reemplaza al anterior; quien lo lanza queda confirmado. | El documento no define la duración ni qué pasa con el anterior. |
+| 4 | 2.4 API | Nuevo `GET /api/admin/catalogo` (incluye ocultas). El CRUD de plantillas sigue en `/api/catalogo` con rol Admin, como dice el documento. | El público solo ve las plantillas activas. |
+| 5 | 2.6 Seguridad | Una cuenta desactivada pierde el acceso de inmediato aunque tenga un token vigente. | Que "desactivar" tenga efecto real. |
+| 6 | 2.3 Errores | Los 9 códigos nuevos de la tabla de Qué se hizo. | Nuevos casos. |
+| 7 | 2.2 Librerías | `expo-image-picker` instalado (ya estaba listado en el documento). | Comprobante de la vaca. |
+
+### Pendiente
+
+- **Eliminar un viaje deja sus comprobantes en el disco** (la BD los borra en cascada, los archivos no). Opción: borrar los archivos desde `ViajeService.EliminarAsync` o con una limpieza periódica.
+- No se puede rechazar ni borrar una aportación equivocada (no está en el documento). El organizador simplemente no la confirma.
+- Avisos push del pase de lista (hoy se consulta con la pantalla abierta).
+- Cambiar la contraseña del administrador semilla antes de publicar.
+
+### Qué probar en el celular
+
+1. Participante → Más → Vaca → "Registrar mi aportación": se pide el permiso de fotos; elegir una foto, ver la vista previa y enviar. Aparece como Pendiente.
+2. Organizador → Vaca → "Ver comprobante" (se ve la foto) → "Confirmar": la barra cambia en la Vaca, en el detalle, en Gastos y en Inicio.
+3. Organizador → Pase de lista → "Lanzar". En el celular del participante, al abrir el detalle aparece el aviso → "Estoy aquí". En unos segundos el organizador ve que llegó.
+4. Lanzar uno nuevo (pide confirmación) y comprobar que todos vuelven a "Faltan".
+5. Iniciar sesión como `admin@gogroup.mx` → Perfil → "Panel de administración": buscar a alguien y desactivarlo. En ese otro celular, la siguiente acción cierra la sesión.
+6. Catálogo del admin: crear una plantilla con 2 actividades, verla en Explorar, ocultarla (desaparece) y eliminarla.
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Vaca con aportaciones pendientes y confirmadas. |
+| 2 | Formulario "Mi aportación" con la foto elegida. |
+| 3 | Comprobante a pantalla completa. |
+| 4 | Pase de lista con presentes y pendientes. |
+| 5 | Aviso del pase de lista en el detalle del viaje. |
+| 6 | Panel de administración: Usuarios con un `Switch` apagado. |
+| 7 | Panel de administración: Catálogo y el formulario de una plantilla. |
+| 8 | Terminal: el ejecutable renombrado rechazado (400) y el token desactivado (401) en `verificar-vaca-pase-admin.py`. |
+| 9 | Explorador de archivos: `wwwroot/uploads/comprobantes` con nombres aleatorios. |

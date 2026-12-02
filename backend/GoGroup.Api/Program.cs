@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GoGroup.Api.Almacenamiento;
 using GoGroup.Api.Common;
 using GoGroup.Api.Data;
 using GoGroup.Api.Middleware;
@@ -33,6 +34,7 @@ var cadenaConexion = builder.Configuration.GetConnectionString("GoGroup")
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.Seccion));
 builder.Services.Configure<GoogleSettings>(builder.Configuration.GetSection(GoogleSettings.Seccion));
+builder.Services.Configure<AlmacenamientoSettings>(builder.Configuration.GetSection(AlmacenamientoSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -51,6 +53,11 @@ builder.Services.AddScoped<IItinerarioRepository, ItinerarioRepository>();
 builder.Services.AddScoped<IGastoRepository, GastoRepository>();
 builder.Services.AddScoped<ICatalogoRepository, CatalogoRepository>();
 builder.Services.AddScoped<IVotacionRepository, VotacionRepository>();
+builder.Services.AddScoped<IAportacionRepository, AportacionRepository>();
+builder.Services.AddScoped<IPaseListaRepository, PaseListaRepository>();
+builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+// Archivos subidos: hoy en disco; para Azure Blob Storage basta con registrar otra implementación aquí.
+builder.Services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
 // Services (reglas de negocio)
 builder.Services.AddSingleton<ICodigoInvitacionGenerador, CodigoInvitacionGenerador>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -61,6 +68,9 @@ builder.Services.AddScoped<IGastoService, GastoService>();
 builder.Services.AddScoped<IBalanceService, BalanceService>();
 builder.Services.AddScoped<ICatalogoService, CatalogoService>();
 builder.Services.AddScoped<IVotacionService, VotacionService>();
+builder.Services.AddScoped<IAportacionService, AportacionService>();
+builder.Services.AddScoped<IPaseListaService, PaseListaService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)
@@ -109,6 +119,15 @@ builder.Services
         // 401 y 403 también con el formato ApiResponse.
         o.Events = new JwtBearerEvents
         {
+            // RF-15: si el administrador desactiva la cuenta, su token deja de servir de inmediato
+            // (sin esperar las 24 h). Es una consulta pequeña por petición (índice de la llave primaria).
+            OnTokenValidated = async ctx =>
+            {
+                var id = ctx.Principal?.FindFirst(Claims.Id)?.Value;
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<GoGroupDbContext>();
+                if (!int.TryParse(id, out var usuarioId) || !await db.Usuarios.AnyAsync(u => u.Id == usuarioId && u.Activo))
+                    ctx.Fail("La cuenta no existe o está desactivada.");
+            },
             OnChallenge = async ctx =>
             {
                 ctx.HandleResponse();

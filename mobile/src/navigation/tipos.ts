@@ -14,6 +14,11 @@ export type TripStackParamList = {
   Balance: { viajeId: number };
   Votaciones: { viajeId: number };
   FormularioVotacion: { viajeId: number };
+  Vaca: { viajeId: number };
+  FormularioAportacion: { viajeId: number };
+  /** Imagen del comprobante de una aportación (ruta protegida). */
+  Comprobante: { ruta: string; titulo: string };
+  PaseLista: { viajeId: number };
 };
 
 /** Pestañas principales (MainTabs). */
@@ -37,6 +42,9 @@ export type RootStackParamList = {
   DetallePlantilla: { id: number };
   /** Ruleta (RF-16); puede abrirse con opciones ya cargadas (p. ej. un empate en una votación). */
   Ruleta: { opciones?: string[] } | undefined;
+  /** Panel de administración (RF-15, solo rol Admin). */
+  Admin: undefined;
+  FormularioPlantilla: { id?: number } | undefined;
   Unirse: undefined;
 };
 

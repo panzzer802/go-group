@@ -6,7 +6,7 @@ import { colores, TRAZO_ICONO } from '../../theme';
 import type { ViajeDetalle } from '../../types/dtos';
 import { pesos } from '../../utils/formato';
 import { BotonAnimado, EstadoVacio, Presionable, Skeleton, Texto } from '../ui';
-import { ChevronRight, HandCoins, Plus, Receipt, Scale, WifiOff, type LucideIcon } from '../ui/iconos';
+import { ChevronRight, HandCoins, PiggyBank, Plus, Receipt, Scale, WifiOff, type LucideIcon } from '../ui/iconos';
 
 function FilaEnlace({ icono: Icono, titulo, detalle, onPress, ultima = false }: { icono: LucideIcon; titulo: string; detalle: string; onPress: () => void; ultima?: boolean }) {
   return (
@@ -35,7 +35,7 @@ export function PestanaGastos({ viaje, miId }: { viaje: ViajeDetalle; miId: numb
   const navigation = useNavigation();
   const balance = useBalance(viaje.id);
   const grupal = viaje.tipo === 'Grupal';
-  const ir = (screen: 'Gastos' | 'Balance' | 'FormularioGasto') =>
+  const ir = (screen: 'Gastos' | 'Balance' | 'FormularioGasto' | 'Vaca') =>
     navigation.navigate('Viaje', { screen, params: { viajeId: viaje.id } });
 
   if (balance.isPending) {
@@ -88,8 +88,11 @@ export function PestanaGastos({ viaje, miId }: { viaje: ViajeDetalle; miId: numb
             titulo="Cuentas del viaje"
             detalle={pendientes === 0 ? 'A mano' : pendientes === 1 ? '1 pago' : `${pendientes} pagos`}
             onPress={() => ir('Balance')}
-            ultima
+            ultima={!viaje.vaca}
           />
+        ) : null}
+        {viaje.vaca ? (
+          <FilaEnlace icono={PiggyBank} titulo="Vaca" detalle={`${viaje.vaca.aportaron} de ${viaje.vaca.total}`} onPress={() => ir('Vaca')} ultima />
         ) : null}
       </View>
 

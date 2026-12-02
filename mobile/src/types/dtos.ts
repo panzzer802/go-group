@@ -271,3 +271,71 @@ export interface CrearVotacionPeticion {
   pregunta: string;
   opciones: string[];
 }
+
+// ---------- Vaca (RF-11), pase de lista (RF-13) y administración (RF-15) ----------
+
+export type EstadoAportacion = 'Pendiente' | 'Confirmada';
+
+export interface Aportacion {
+  id: number;
+  usuarioId: number;
+  usuarioNombre: string;
+  avatarAnimal: string | null;
+  monto: number;
+  estado: EstadoAportacion;
+  fecha: string;
+  /** Ruta protegida: /api/aportaciones/{id}/comprobante (requiere el JWT). */
+  comprobanteUrl: string | null;
+}
+
+export interface VacaDetalle extends Vaca {
+  totalConfirmado: number;
+  totalPendiente: number;
+  /** El presupuesto por persona del viaje (null si no tiene). */
+  metaPorPersona: number | null;
+  aportaciones: Aportacion[];
+}
+
+export interface PersonaPase {
+  usuarioId: number;
+  nombre: string;
+  avatarAnimal: string | null;
+  fotoUrl: string | null;
+  /** Hora en que confirmó (null si está pendiente). */
+  fechaHora: string | null;
+}
+
+export interface PaseLista {
+  id: number;
+  mensaje: string;
+  creadoPorId: number;
+  creadoPorNombre: string;
+  fechaHora: string;
+  expiraEn: string;
+  yoConfirme: boolean;
+  confirmados: PersonaPase[];
+  pendientes: PersonaPase[];
+}
+
+export interface UsuarioAdmin {
+  id: number;
+  nombre: string;
+  correo: string;
+  rol: RolGlobal;
+  proveedorAuth: ProveedorAuth;
+  activo: boolean;
+  fechaRegistro: string;
+}
+
+export interface PlantillaPeticion {
+  titulo: string;
+  destino: string;
+  duracionDias: number;
+  personasMin: number;
+  personasMax: number;
+  costoEstimadoPorPersona: number;
+  descripcion: string | null;
+  imagenUrl: string | null;
+  activa: boolean;
+  actividades: { dia: number; hora: string | null; titulo: string; costoEstimado: number | null }[];
+}
