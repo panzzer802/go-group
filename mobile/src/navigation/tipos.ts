@@ -12,6 +12,8 @@ export type TripStackParamList = {
   /** Sin gastoId: gasto nuevo. Con gastoId: editar. */
   FormularioGasto: { viajeId: number; gastoId?: number };
   Balance: { viajeId: number };
+  Votaciones: { viajeId: number };
+  FormularioVotacion: { viajeId: number };
 };
 
 /** Pestañas principales (MainTabs). */
@@ -31,6 +33,10 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabsParamList>;
   Viaje: NavigatorScreenParams<TripStackParamList>;
   FormularioViaje: { id?: number } | undefined;
+  /** Detalle de una plantilla del catálogo (RF-14). */
+  DetallePlantilla: { id: number };
+  /** Ruleta (RF-16); puede abrirse con opciones ya cargadas (p. ej. un empate en una votación). */
+  Ruleta: { opciones?: string[] } | undefined;
   Unirse: undefined;
 };
 

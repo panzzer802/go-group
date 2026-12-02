@@ -204,3 +204,70 @@ export interface PagoPeticion {
   aUsuarioId: number;
   monto: number;
 }
+
+// ---------- Catálogo (RF-14) y votaciones (RF-12) ----------
+
+export interface PlantillaResumen {
+  id: number;
+  titulo: string;
+  destino: string;
+  duracionDias: number;
+  personasMin: number;
+  personasMax: number;
+  costoEstimadoPorPersona: number;
+  imagenUrl: string | null;
+  totalActividades: number;
+}
+
+export interface ActividadPlantilla {
+  id: number;
+  dia: number;
+  /** 'HH:mm:ss' o null */
+  hora: string | null;
+  titulo: string;
+  costoEstimado: number | null;
+}
+
+export interface PlantillaDetalle extends Omit<PlantillaResumen, 'totalActividades'> {
+  descripcion: string | null;
+  activa: boolean;
+  actividades: ActividadPlantilla[];
+}
+
+export interface FiltrosCatalogo {
+  personas?: number;
+  diasMin?: number;
+  diasMax?: number;
+}
+
+export interface UsarPlantillaPeticion {
+  nombre: string | null;
+  tipo: TipoViaje;
+  fechaInicio: string;
+}
+
+export interface OpcionVotacion {
+  id: number;
+  texto: string;
+  votos: number;
+}
+
+export interface Votacion {
+  id: number;
+  viajeId: number;
+  pregunta: string;
+  abierta: boolean;
+  fechaCierre: string | null;
+  creadaPorId: number;
+  creadaPorNombre: string;
+  totalVotos: number;
+  totalIntegrantes: number;
+  /** Opción que elegí (null si aún no voto). */
+  miVotoOpcionId: number | null;
+  opciones: OpcionVotacion[];
+}
+
+export interface CrearVotacionPeticion {
+  pregunta: string;
+  opciones: string[];
+}
