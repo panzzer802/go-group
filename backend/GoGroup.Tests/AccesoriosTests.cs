@@ -7,7 +7,7 @@ using GoGroup.Tests.Utilidades;
 
 namespace GoGroup.Tests;
 
-/// <summary>Accesorios del avatar (RF-06): lista cerrada y uno por zona.</summary>
+/// <summary>Accesorios del avatar (RF-03): lista cerrada y uno por zona.</summary>
 public class AccesoriosTests
 {
     private static ActualizarPerfilRequest Perfil(params string[]? accesorios) => new("Jose", null, "panda", accesorios);

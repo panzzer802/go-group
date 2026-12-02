@@ -50,3 +50,6 @@ Thumbs.db
 
 # Archivos subidos por los usuarios (comprobantes de la vaca)
 backend/GoGroup.Api/wwwroot/uploads/
+
+# Cuentas de demostración con contraseñas (solo en cada máquina)
+docs/fase-final/CUENTAS_DEMO.md

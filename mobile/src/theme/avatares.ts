@@ -27,7 +27,7 @@ export function claveAvatar(clave?: string | null): ClaveAvatar {
 }
 
 /**
- * Accesorios del avatar (RF-06). La clave se guarda en Usuarios.AvatarAccesorios separada por
+ * Accesorios del avatar (RF-03). La clave se guarda en Usuarios.AvatarAccesorios separada por
  * comas y es la misma que valida el backend (UsuarioService.ZonaDeAccesorio). Máximo uno por zona.
  */
 export const ACCESORIOS = {

@@ -59,6 +59,18 @@ public sealed class AportacionesController(IAportacionService vaca) : Controller
     public async Task<IActionResult> Confirmar(int id, CancellationToken ct) =>
         Ok(ApiResponse.Ok(await vaca.ConfirmarAsync(id, User.ObtenerUsuarioId(), ct)));
 
+    /// <summary>Eliminar mi aportación mientras siga pendiente (también se borra su comprobante).</summary>
+    [HttpDelete("aportaciones/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken ct)
+    {
+        await vaca.EliminarAsync(id, User.ObtenerUsuarioId(), ct);
+        return NoContent();
+    }
+
     /// <summary>Imagen del comprobante (solo integrantes del viaje). No hay URL pública.</summary>
     [HttpGet("aportaciones/{id:int}/comprobante")]
     [Produces("image/jpeg", "image/png", "application/json")]

@@ -53,7 +53,17 @@ dotnet user-secrets set "ConnectionStrings:GoGroup" "Server=localhost\SQLEXPRESS
 
 # (Opcional) Client IDs de Google separados por coma; vacío = Google deshabilitado
 dotnet user-secrets set "Google:ClientId" "" --project GoGroup.Api
+
+# Contraseña del administrador semilla (mínimo 12 caracteres con letras y números).
+# Cada máquina (PC y laptop) tiene la suya; la API la aplica al arrancar.
+dotnet user-secrets set "Seed:AdminPassword" "<tu-contraseña-de-admin>" --project GoGroup.Api
 ```
+
+**Contraseña del administrador.** No está en el código ni en el repositorio: la API la lee de
+`Seed:AdminPassword` (user-secrets) o de la variable de entorno `Seed__AdminPassword` y, al arrancar,
+guarda su hash BCrypt en la base de esa máquina. Si no está configurada, el administrador no puede iniciar
+sesión con contraseña (el hash que trae la migración se invalida). Para cambiarla: vuelve a ejecutar el
+`user-secrets set` y reinicia la API. Para verla en tu máquina: `dotnet user-secrets list --project GoGroup.Api`.
 
 ### 2.2 Base de datos
 
@@ -64,7 +74,7 @@ dotnet ef database update --project GoGroup.Api
 
 Crea la base `GoGroup` con las 16 tablas, sus restricciones y los datos semilla:
 
-- Administrador: `admin@gogroup.mx` / `AdminGoGroup2026` (**solo para desarrollo; cámbiala antes de publicar**).
+- El administrador del panel (rol Admin). Su contraseña sale de `Seed:AdminPassword` (ver §2.1).
 - 3 plantillas del catálogo (Mazatlán, Barrancas del Cobre y CDMX) con 19 actividades y costos **estimados**.
 
 ### 2.3 Ejecutar
@@ -87,7 +97,7 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 78 casos xUnit (EF Core InMemory)
+dotnet test                                   # 82 casos xUnit (EF Core InMemory)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -96,26 +106,30 @@ Con la API encendida (Python 3 y Git Bash):
 python docs/fase-final/verificar-gastos.py http://localhost:5080              # 20 casos
 python docs/fase-final/verificar-pendientes.py http://localhost:5080          # 19 casos
 python docs/fase-final/verificar-catalogo-votaciones.py http://localhost:5080 # 37 casos
-python docs/fase-final/verificar-vaca-pase-admin.py http://localhost:5080     # 51 casos (subidas multipart reales)
+python docs/fase-final/verificar-vaca-pase-admin.py http://localhost:5080     # 57 casos (multipart; admin con GOGROUP_ADMIN_PASSWORD)
 python docs/fase-final/verificar-accesorios.py http://localhost:5080          # 11 casos
 python docs/semana3/verificar-itinerario.py http://localhost:5080             # 13 casos
 bash docs/semana2/verificar-flujo.sh http://localhost:5080                    # flujo de la semana 2 con curl
 ```
 
 En Postman: **Import** → `docs/postman/GO-GROUP_FaseFinal.postman_collection.json` → *Run collection*
-(75 peticiones; se regenera con `python docs/postman/generar_fase_final.py`). La petición "Registrar
-aportación con foto" pide elegir una imagen a mano. La colección de la semana 2 sigue en `docs/postman/`.
+(75 peticiones; se regenera con `python docs/postman/generar_fase_final.py`). Antes de correrla, llena la
+variable de colección `adminPassword` (no se guarda en el repositorio). La petición "Registrar aportación con
+foto" pide elegir una imagen a mano. La colección de la semana 2 sigue en `docs/postman/`.
 
 ### 2.5 Datos de demostración
 
-```bash
+```powershell
+$env:GOGROUP_DEMO_PASSWORD = "<contraseña de las cuentas de demo>"
 python docs/fase-final/cargar-demo.py http://localhost:5080
 ```
 
-Crea 4 usuarios (`demo.jose`, `demo.jesus`, `demo.ana` y `demo.luis` `@gogroup.mx`, contraseña `DemoGoGroup2026`)
-con avatares y accesorios; el viaje grupal "Mazatlán con la banda" (desde la plantilla del catálogo) con gastos,
+Crea 4 usuarios de demostración con avatares y accesorios; el viaje grupal "Mazatlán con la banda" (desde la plantilla del catálogo) con gastos,
 un pago, la vaca con comprobantes, votaciones, notas y un pase de lista activo; y el viaje individual
 "Mochilazo a Oaxaca". Se puede volver a ejecutar: reemplaza los viajes de demo.
+
+Los correos y contraseñas de las cuentas de demo están en `docs/fase-final/CUENTAS_DEMO.md`, que **no se sube
+al repositorio** (está en `.gitignore`); pásalo por un canal privado.
 
 Antes de la exposición, para quitar los usuarios `@prueba.mx` que dejan los scripts de verificación
 (**solo en la base de desarrollo**):

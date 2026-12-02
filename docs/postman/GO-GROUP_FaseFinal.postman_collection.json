@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "GO-GROUP · Fase final",
-    "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no está en http://localhost:5080. Se genera con docs/postman/generar_fase_final.py.",
+    "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). Se genera con docs/postman/generar_fase_final.py.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -2942,7 +2942,7 @@
           ]
         },
         {
-          "name": "Login del administrador semilla",
+          "name": "Login del administrador semilla (llena la variable adminPassword)",
           "request": {
             "method": "POST",
             "header": [
@@ -2964,7 +2964,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"correo\": \"admin@gogroup.mx\",\n  \"password\": \"AdminGoGroup2026\"\n}",
+              "raw": "{\n  \"correo\": \"admin@gogroup.mx\",\n  \"password\": \"{{adminPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3485,7 +3485,7 @@
       ]
     },
     {
-      "name": "5. Accesorios del avatar (RF-06)",
+      "name": "5. Accesorios del avatar (RF-03)",
       "item": [
         {
           "name": "Poner gorra, lentes y bufanda",
@@ -3921,6 +3921,10 @@
     },
     {
       "key": "plantillaNuevaId",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
       "value": ""
     }
   ]

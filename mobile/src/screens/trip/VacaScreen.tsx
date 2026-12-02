@@ -5,9 +5,9 @@ import { Alert, FlatList, RefreshControl, View } from 'react-native';
 
 import { ProgresoVaca } from '../../components/trip/TarjetaViaje';
 import { Avatar, BotonAnimado, BotonIcono, Encabezado, EstadoVacio, Fondo, Presionable, Skeleton, Texto } from '../../components/ui';
-import { Check, ImagePlus, PiggyBank, Plus, Receipt, WifiOff } from '../../components/ui/iconos';
+import { Check, ImagePlus, PiggyBank, Plus, Receipt, Trash2, WifiOff } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
-import { useConfirmarAportacion, useVaca } from '../../hooks/useGrupo';
+import { useConfirmarAportacion, useEliminarAportacion, useVaca } from '../../hooks/useGrupo';
 import { useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
 import { useAuthStore } from '../../store/authStore';
@@ -23,6 +23,7 @@ const FilaAportacion = memo(function FilaAportacion({
   confirmando,
   onConfirmar,
   onComprobante,
+  onEliminar,
 }: {
   a: Aportacion;
   esMia: boolean;
@@ -31,6 +32,7 @@ const FilaAportacion = memo(function FilaAportacion({
   confirmando: boolean;
   onConfirmar: (a: Aportacion) => void;
   onComprobante: (a: Aportacion) => void;
+  onEliminar: (a: Aportacion) => void;
 }) {
   const confirmada = a.estado === 'Confirmada';
   return (
@@ -53,6 +55,14 @@ const FilaAportacion = memo(function FilaAportacion({
           <Presionable onPress={() => onComprobante(a)} accessibilityRole="button" accessibilityLabel={`Ver comprobante de ${a.usuarioNombre}`} className="flex-row items-center gap-1.5">
             <Receipt size={16} color={colores.texto2} strokeWidth={TRAZO_ICONO} />
             <Texto variante="secundario">Ver comprobante</Texto>
+          </Presionable>
+        ) : null}
+        {esMia && !confirmada ? (
+          <Presionable onPress={() => onEliminar(a)} accessibilityRole="button" accessibilityLabel={`Eliminar mi aportación de ${pesos(a.monto)}`} className="flex-row items-center gap-1.5">
+            <Trash2 size={16} color={colores.peligro} strokeWidth={TRAZO_ICONO} />
+            <Texto variante="secundario" className="text-peligro">
+              Eliminar
+            </Texto>
           </Presionable>
         ) : null}
         {puedeConfirmar && !confirmada ? (
@@ -105,6 +115,7 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
   const viaje = useViaje(viajeId);
   const vaca = useVaca(viajeId);
   const confirmar = useConfirmarAportacion(viajeId);
+  const eliminar = useEliminarAportacion(viajeId);
   const [refrescando, setRefrescando] = useState(false);
   const soyOrganizador = viaje.data?.miRol === 'Organizador';
   const miId = usuario?.id ?? 0;
@@ -132,6 +143,25 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
     [confirmar],
   );
 
+  const pedirEliminar = useCallback(
+    (a: Aportacion) => {
+      haptica.aviso();
+      Alert.alert('Eliminar aportación', `Se borrará tu aportación de ${pesos(a.monto)} y su comprobante.`, [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: () =>
+            eliminar.mutate(a.id, {
+              onSuccess: () => haptica.exito(),
+              onError: (e) => Alert.alert('No se pudo eliminar', e.message),
+            }),
+        },
+      ]);
+    },
+    [eliminar],
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: Aportacion }) => (
       <FilaAportacion
@@ -142,9 +172,10 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
         confirmando={confirmar.isPending && confirmar.variables === item.id}
         onConfirmar={pedirConfirmacion}
         onComprobante={verComprobante}
+        onEliminar={pedirEliminar}
       />
     ),
-    [miId, viaje.data, soyOrganizador, confirmar.isPending, confirmar.variables, pedirConfirmacion, verComprobante],
+    [miId, viaje.data, soyOrganizador, confirmar.isPending, confirmar.variables, pedirConfirmacion, verComprobante, pedirEliminar],
   );
 
   const refrescar = async () => {

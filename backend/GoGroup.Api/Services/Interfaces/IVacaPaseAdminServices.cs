@@ -10,6 +10,8 @@ public interface IAportacionService
     Task<VacaDetalleResponse> ObtenerVacaAsync(int viajeId, int usuarioId, CancellationToken ct = default);
     Task<AportacionResponse> RegistrarAsync(int viajeId, int usuarioId, decimal? monto, ArchivoSubido? comprobante, CancellationToken ct = default);
     Task<AportacionResponse> ConfirmarAsync(int aportacionId, int usuarioId, CancellationToken ct = default);
+    /// <summary>Quien la registró la elimina (con su comprobante) mientras siga pendiente.</summary>
+    Task EliminarAsync(int aportacionId, int usuarioId, CancellationToken ct = default);
     Task<ArchivoLeido> AbrirComprobanteAsync(int aportacionId, int usuarioId, CancellationToken ct = default);
 }
 
