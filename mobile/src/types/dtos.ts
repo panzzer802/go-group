@@ -128,3 +128,76 @@ export interface NotaPeticion {
   actividadId: number | null;
   fecha: string | null;
 }
+
+// ---------- Gastos, balance y pagos (RF-09, RF-10) ----------
+
+export type CategoriaGasto = 'Transporte' | 'Hospedaje' | 'Comida' | 'Actividades' | 'Otros';
+
+export interface ParticipanteGasto {
+  usuarioId: number;
+  nombre: string;
+  montoAsignado: number;
+}
+
+export interface Gasto {
+  id: number;
+  viajeId: number;
+  concepto: string;
+  monto: number;
+  categoria: CategoriaGasto;
+  /** ISO 8601 (UTC) */
+  fecha: string;
+  pagadoPorId: number;
+  pagadoPorNombre: string;
+  participantes: ParticipanteGasto[];
+}
+
+export interface GastoPeticion {
+  concepto: string;
+  monto: number;
+  categoria: CategoriaGasto;
+  pagadoPorId: number;
+  participantesIds: number[];
+  fecha?: string | null;
+}
+
+export interface Saldo {
+  usuarioId: number;
+  nombre: string;
+  avatarAnimal: string | null;
+  fotoUrl: string | null;
+  /** false si ya salió del viaje pero aún tiene saldo pendiente. */
+  esIntegrante: boolean;
+  pagado: number;
+  corresponde: number;
+  /** Positivo: le deben. Negativo: debe. */
+  saldo: number;
+}
+
+export interface Transferencia {
+  deUsuarioId: number;
+  deNombre: string;
+  aUsuarioId: number;
+  aNombre: string;
+  monto: number;
+}
+
+export interface Pago extends Transferencia {
+  id: number;
+  fecha: string;
+}
+
+export interface Balance {
+  totalGastado: number;
+  promedioPorPersona: number;
+  totalGastos: number;
+  saldos: Saldo[];
+  transferencias: Transferencia[];
+  pagos: Pago[];
+}
+
+export interface PagoPeticion {
+  deUsuarioId: number;
+  aUsuarioId: number;
+  monto: number;
+}

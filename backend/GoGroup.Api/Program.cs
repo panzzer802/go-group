@@ -48,12 +48,15 @@ builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IViajeRepository, ViajeRepository>();
 builder.Services.AddScoped<IMiembroViajeRepository, MiembroViajeRepository>();
 builder.Services.AddScoped<IItinerarioRepository, ItinerarioRepository>();
+builder.Services.AddScoped<IGastoRepository, GastoRepository>();
 // Services (reglas de negocio)
 builder.Services.AddSingleton<ICodigoInvitacionGenerador, CodigoInvitacionGenerador>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IViajeService, ViajeService>();
 builder.Services.AddScoped<IItinerarioService, ItinerarioService>();
+builder.Services.AddScoped<IGastoService, GastoService>();
+builder.Services.AddScoped<IBalanceService, BalanceService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

@@ -9,7 +9,6 @@ import {
   LogOut,
   MapPin,
   Pencil,
-  Receipt,
   Share2,
   Trash2,
   UserMinus,
@@ -28,6 +27,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
+import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
 import { ProgresoVaca } from '../../components/trip/TarjetaViaje';
 import {
@@ -396,7 +396,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             usuario ? <PestanaItinerario viaje={v} miId={usuario.id} /> : null
           )}
           {pestana === 'gastos' && (
-            <EstadoVacio icono={Receipt} titulo="Gastos y balance" descripcion="Registra gastos y descubre quién le debe a quién. Llega en la semana 4." />
+            usuario ? <PestanaGastos viaje={v} miId={usuario.id} /> : null
           )}
           {pestana === 'votos' && (
             <EstadoVacio icono={Vote} titulo="Votaciones" descripcion="Decidan entre todos a dónde ir. Llega en la semana 4." />
