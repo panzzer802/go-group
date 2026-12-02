@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock, Mail } from '../../components/ui/iconos';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { AvisoError, BotonAnimado, CampoTexto, Fondo, Texto } from '../../components/ui';
+import { AvisoError, BotonAnimado, CampoTexto, Fondo, Planeta, Texto } from '../../components/ui';
+import { Lock, Mail } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
 import { useLogin } from '../../hooks/useAuth';
 import type { PantallaRaiz } from '../../navigation/tipos';
@@ -14,12 +15,32 @@ import { entrada } from '../../theme';
 import { BotonGoogle } from './BotonGoogle';
 import { Logo } from './Logo';
 
+/** true mientras el teclado está abierto (para dejarle espacio al formulario). */
+function useTecladoAbierto() {
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    const mostrar = Keyboard.addListener('keyboardDidShow', () => setAbierto(true));
+    const ocultar = Keyboard.addListener('keyboardDidHide', () => setAbierto(false));
+    return () => {
+      mostrar.remove();
+      ocultar.remove();
+    };
+  }, []);
+  return abierto;
+}
+
 /**
- * Inicio de sesión. Todo entra con un solo desvanecimiento. KeyboardAvoidingView con "padding"
- * en ambas plataformas para que el teclado no tape la contraseña ni el botón.
+ * Inicio de sesión. Arriba, el planeta (el mismo de la Splash y de Inicio, así la entrada se
+ * siente continua) con el logo; abajo, el formulario dentro de una tarjeta. Con el teclado
+ * abierto el planeta se desvanece y se desmonta: deja espacio en pantallas de 5" y su reloj de
+ * animación se detiene. KeyboardAvoidingView con "padding" en ambas plataformas.
  */
 export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   const login = useLogin();
+  const enFoco = useIsFocused();
+  const teclado = useTecladoAbierto();
+  const { width } = useWindowDimensions();
+  const tamanoPlaneta = Math.min(Math.round(width * 0.42), 172);
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [intentos, setIntentos] = useState(0);
   const refPassword = useRef<ComponentRef<typeof TextInput>>(null);
@@ -48,90 +69,105 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   return (
     <Fondo bordes={['top', 'bottom']}>
       <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-8" keyboardShouldPersistTaps="handled">
-          <Animated.View entering={entrada()}>
-            <Logo />
-            <Texto variante="display" className="mt-10">
-              Inicia sesión
-            </Texto>
-            <Texto variante="secundario" className="mb-8 mt-1">
-              Entra para ver y organizar tus viajes.
-            </Texto>
+        <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-6" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* Planeta y logo */}
+          <View className="items-center">
+            {!teclado ? (
+              <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)} style={{ height: tamanoPlaneta + 24 }}>
+                <Planeta tamano={tamanoPlaneta} activo={enFoco && !teclado} />
+              </Animated.View>
+            ) : null}
+            <Animated.View entering={entrada()}>
+              <Logo grande={!teclado} />
+            </Animated.View>
+            {!teclado ? (
+              <Texto variante="secundario" className="mt-1 text-center">
+                Planea, divide y decide en grupo.
+              </Texto>
+            ) : null}
+          </View>
 
-            <View className="gap-4">
-              <AvisoError mensaje={errorApi} sacudir={intentos} />
-
-              <Controller
-                control={control}
-                name="correo"
-                render={({ field }) => (
-                  <CampoTexto
-                    etiqueta="Correo"
-                    placeholder="tu@correo.com"
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
-                    textContentType="emailAddress"
-                    returnKeyType="next"
-                    onSubmitEditing={() => refPassword.current?.focus()}
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    error={errors.correo?.message}
-                    sacudir={submitCount}
-                    icono={Mail}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="password"
-                render={({ field }) => (
-                  <CampoTexto
-                    ref={refPassword}
-                    etiqueta="Contraseña"
-                    placeholder="Tu contraseña"
-                    esPassword
-                    autoComplete="current-password"
-                    textContentType="password"
-                    returnKeyType="go"
-                    onSubmitEditing={() => enviar()}
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    error={errors.password?.message}
-                    sacudir={submitCount}
-                    icono={Lock}
-                  />
-                )}
-              />
-
-              <BotonAnimado titulo="Iniciar sesión" onPress={enviar} cargando={login.isPending} className="mt-2" />
-
-              <View className="flex-row items-center gap-3">
-                <View className="h-px flex-1 bg-borde" />
-                <Texto variante="secundario">o</Texto>
-                <View className="h-px flex-1 bg-borde" />
-              </View>
-
-              <BotonGoogle
-                onError={(m) => {
-                  setErrorApi(m);
-                  setIntentos((n) => n + 1);
-                }}
-              />
-
-              <View className="mt-4 flex-row justify-center">
-                <Texto variante="secundario">¿No tienes cuenta? </Texto>
-                <Pressable onPress={() => navigation.navigate('Registro')} hitSlop={10} accessibilityRole="link">
-                  <Texto variante="secundario" peso="semibold" className="text-acento">
-                    Regístrate
-                  </Texto>
-                </Pressable>
-              </View>
+          {/* Tarjeta del formulario */}
+          <Animated.View entering={entrada(80)} className="mt-6 gap-4 rounded-2xl border border-borde bg-superficie p-5">
+            <View>
+              <Texto variante="titulo">Inicia sesión</Texto>
+              <Texto variante="secundario" className="mt-1">
+                Entra para ver y organizar tus viajes.
+              </Texto>
             </View>
+
+            <AvisoError mensaje={errorApi} sacudir={intentos} />
+
+            <Controller
+              control={control}
+              name="correo"
+              render={({ field }) => (
+                <CampoTexto
+                  etiqueta="Correo"
+                  placeholder="tu@correo.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+                  onSubmitEditing={() => refPassword.current?.focus()}
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  onBlur={field.onBlur}
+                  error={errors.correo?.message}
+                  sacudir={submitCount}
+                  icono={Mail}
+                />
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="password"
+              render={({ field }) => (
+                <CampoTexto
+                  ref={refPassword}
+                  etiqueta="Contraseña"
+                  placeholder="Tu contraseña"
+                  esPassword
+                  autoComplete="current-password"
+                  textContentType="password"
+                  returnKeyType="go"
+                  onSubmitEditing={() => enviar()}
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  onBlur={field.onBlur}
+                  error={errors.password?.message}
+                  sacudir={submitCount}
+                  icono={Lock}
+                />
+              )}
+            />
+
+            <BotonAnimado titulo="Iniciar sesión" onPress={enviar} cargando={login.isPending} className="mt-1" />
+
+            <View className="flex-row items-center gap-3">
+              <View className="h-px flex-1 bg-borde" />
+              <Texto variante="secundario">o</Texto>
+              <View className="h-px flex-1 bg-borde" />
+            </View>
+
+            <BotonGoogle
+              onError={(m) => {
+                setErrorApi(m);
+                setIntentos((n) => n + 1);
+              }}
+            />
           </Animated.View>
+
+          <View className="mt-5 flex-row justify-center">
+            <Texto variante="secundario">¿No tienes cuenta? </Texto>
+            <Pressable onPress={() => navigation.navigate('Registro')} hitSlop={10} accessibilityRole="link">
+              <Texto variante="secundario" peso="semibold" className="text-acento">
+                Regístrate
+              </Texto>
+            </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Fondo>
