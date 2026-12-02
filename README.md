@@ -17,6 +17,35 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 
 ---
 
+## Arranque rápido
+
+Con los requisitos instalados (sección 1) y los secretos configurados una vez (sección 2.1), todo se
+arranca con **doble clic** desde la carpeta del repositorio, en cualquier computadora:
+
+| Archivo | Qué hace |
+|---|---|
+| `iniciar.cmd` | Arranca todo y muestra el QR de Expo. |
+| `iniciar-demo.cmd` | Igual, pero antes carga los datos de demostración (`cargar-demo.py`; el pase de lista dura 2 horas). Toma la contraseña de `docs/fase-final/CUENTAS_DEMO.md` o de `GOGROUP_DEMO_PASSWORD`, y si no la encuentra la pide. |
+| `detener.cmd` | Cierra la API y Expo. |
+
+Lo único que haces tú: conectar el celular **al mismo Wi-Fi** que la computadora, abrir **Expo Go** y escanear el QR.
+
+`iniciar.cmd` ejecuta `iniciar.ps1` (PowerShell 5.1, sin cambiar la política de ejecución de Windows) y hace, en orden:
+
+1. Cierra la API y Expo que hayan quedado abiertos (puertos 5080 y 8081).
+2. Revisa SQL Server Express (`MSSQL$SQLEXPRESS`) y lo inicia si está detenido; si hacen falta permisos, Windows los pide (UAC).
+3. Revisa los user-secrets `Jwt:Key` y `ConnectionStrings:GoGroup`; si faltan, explica cómo crearlos y se detiene. Avisa si falta `Seed:AdminPassword`.
+4. Detecta la IP del Wi-Fi (ignora VirtualBox, WSL, Hyper-V y similares) y la escribe en `EXPO_PUBLIC_API_URL` de `mobile/.env` (lo crea desde `.env.example` si no existe; conserva UTF-8 y los finales de línea).
+5. Revisa la regla del firewall "GO-GROUP (API y Metro)"; si no existe, pide permisos de administrador **solo** para crearla.
+6. Aplica las migraciones pendientes (`dotnet ef database update`).
+7. Abre la API (perfil `lan`) en una ventana aparte y espera a que Swagger responda (máximo 150 s).
+8. Muestra un resumen (IP, URL de la API y de Swagger) y arranca Expo con caché limpia en la misma ventana (`npx expo start -c`), con el QR apuntando a la IP detectada.
+
+Si algo falla, la ventana se queda abierta con el error y los pasos para resolverlo. También se puede ejecutar
+desde PowerShell: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 [-Demo]`.
+
+---
+
 ## 1. Requisitos
 
 | Herramienta | Versión | Instalación (Windows) |
