@@ -32,5 +32,5 @@ public sealed record ActualizarPerfilRequest(
     string? FotoUrl,
     [StringLength(30)]
     string? AvatarAnimal,
-    // Accesorios del avatar (RF-06), p. ej. ["gorra", "lentes"]. Null = no cambiar; [] = quitar todos.
+    // Accesorios del avatar (RF-03), p. ej. ["gorra", "lentes"]. Null = no cambiar; [] = quitar todos.
     IReadOnlyList<string>? AvatarAccesorios = null);
