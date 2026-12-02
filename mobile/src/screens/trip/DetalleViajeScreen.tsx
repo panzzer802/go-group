@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChevronRight,
   Clock,
+  Dices,
   EllipsisVertical,
   Lock,
   LogOut,
@@ -12,7 +13,6 @@ import {
   Share2,
   Trash2,
   UserMinus,
-  Vote,
   Wallet,
   type LucideIcon,
 } from '../../components/ui/iconos';
@@ -29,6 +29,7 @@ import Animated, {
 
 import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
+import { PestanaVotos } from '../../components/trip/PestanaVotos';
 import { ProgresoVaca } from '../../components/trip/TarjetaViaje';
 import {
   Avatar,
@@ -91,13 +92,14 @@ function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembr
 }
 
 /** Contenido de la pestaña "Más": integrantes y acciones del viaje. */
-function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, ocupado }: {
+function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, ocupado }: {
   viaje: ViajeDetalle;
   miId: number;
   onEditar: () => void;
   onEliminar: () => void;
   onSalir: () => void;
   onQuitar: (m: Miembro) => void;
+  onRuleta: () => void;
   ocupado: boolean;
 }) {
   const soyOrganizador = viaje.miRol === 'Organizador';
@@ -119,6 +121,8 @@ function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, ocup
           ))}
         </View>
       ) : null}
+
+      <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
 
       {soyOrganizador ? (
         <View className="gap-3">
@@ -399,7 +403,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             usuario ? <PestanaGastos viaje={v} miId={usuario.id} /> : null
           )}
           {pestana === 'votos' && (
-            <EstadoVacio icono={Vote} titulo="Votaciones" descripcion="Decidan entre todos a dónde ir. Llega en la semana 4." />
+            <PestanaVotos viaje={v} />
           )}
           {pestana === 'mas' && usuario && (
             <PestanaMas
@@ -409,6 +413,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onEliminar={confirmarEliminar}
               onSalir={confirmarSalir}
               onQuitar={confirmarQuitar}
+              onRuleta={() => navigation.navigate('Ruleta')}
               ocupado={eliminar.isPending || quitar.isPending}
             />
           )}
