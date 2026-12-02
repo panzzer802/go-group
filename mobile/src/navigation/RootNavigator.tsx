@@ -6,6 +6,8 @@ import { RegistroScreen } from '../screens/auth/RegistroScreen';
 import { SplashScreen } from '../screens/auth/SplashScreen';
 import { FormularioViajeScreen } from '../screens/home/FormularioViajeScreen';
 import { UnirseScreen } from '../screens/home/UnirseScreen';
+import { DetallePlantillaScreen } from '../screens/explore/DetallePlantillaScreen';
+import { RuletaScreen } from '../screens/home/RuletaScreen';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
 import { colores } from '../theme';
@@ -48,6 +50,8 @@ export function RootNavigator() {
             <Stack.Screen name="Viaje" component={TripStack} options={{ animation: 'slide_from_right' }} />
             {/* Formularios y modales: entran "desde abajo". */}
             <Stack.Screen name="FormularioViaje" component={FormularioViajeScreen} options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="DetallePlantilla" component={DetallePlantillaScreen} options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="Ruleta" component={RuletaScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen
               name="Unirse"
               component={UnirseScreen}

@@ -47,4 +47,13 @@ public static class CodigosError
 
     // Modo individual (RF-17)
     public const string SoloViajeGrupal = "SOLO_VIAJE_GRUPAL";
+
+    // Catálogo (RF-14)
+    public const string PlantillaNoEncontrada = "PLANTILLA_NO_ENCONTRADA";
+
+    // Votaciones (RF-12)
+    public const string VotacionNoEncontrada = "VOTACION_NO_ENCONTRADA";
+    public const string VotacionCerrada = "VOTACION_CERRADA";
+    public const string YaVoto = "YA_VOTO";
+    public const string OpcionInvalida = "OPCION_INVALIDA";
 }

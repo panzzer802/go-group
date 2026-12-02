@@ -170,26 +170,74 @@ pendientes = {
     ],
 }
 
+def votar(nombre, token, var_opcion, pruebas):
+    p = peticion(nombre, "POST", "api/votaciones/{{votacionId}}/votos", token, {}, pruebas)
+    p["request"]["body"]["raw"] = '{"opcionId": {{' + var_opcion + '}}}'
+    return p
+
+
+catalogo_votaciones = {
+    "name": "3. Catálogo y votaciones (RF-14, RF-12)",
+    "item": [
+        peticion("Catálogo filtrado: 2 personas, hasta 4 días", "GET", "api/catalogo?personas=2&diasMax=4", "tokenExtrano",
+                 pruebas=[status(200), "const d = pm.response.json().data;",
+                          'pm.test("Todas admiten 2 personas y duran 4 días o menos", () => d.forEach(p => { pm.expect(p.personasMin).to.be.at.most(2); pm.expect(p.duracionDias).to.be.at.most(4); }));']),
+        peticion("Catálogo con personas fuera de rango (400)", "GET", "api/catalogo?personas=12", "tokenExtrano",
+                 pruebas=[status(400), codigo_error("VALIDACION")]),
+        peticion("Detalle de la plantilla 1", "GET", "api/catalogo/1", "tokenExtrano",
+                 pruebas=[status(200), 'pm.test("Con actividades", () => pm.expect(pm.response.json().data.actividades.length).to.be.above(0));']),
+        peticion("Plantilla inexistente (404)", "GET", "api/catalogo/99999", "tokenExtrano",
+                 pruebas=[status(404), codigo_error("PLANTILLA_NO_ENCONTRADA")]),
+        peticion("Usar la plantilla 1", "POST", "api/catalogo/1/usar", "tokenExtrano", {"tipo": "Individual", "fechaInicio": "2026-12-12"},
+                 [status(201), "const d = pm.response.json().data;", 'pm.collectionVariables.set("viajePlantillaId", d.id);',
+                  'pm.test("Termina según la duración", () => pm.expect(d.fechaFin).to.eql("2026-12-15"));']),
+        peticion("Actividades copiadas al itinerario", "GET", "api/viajes/{{viajePlantillaId}}/actividades", "tokenExtrano",
+                 pruebas=[status(200), 'pm.test("Hay actividades", () => pm.expect(pm.response.json().data.length).to.be.above(0));']),
+        peticion("Participante crea votación (403)", "POST", "api/viajes/{{viajeId}}/votaciones", "tokenParticipante",
+                 {"pregunta": "¿A dónde cenamos?", "opciones": ["Tacos", "Mariscos"]}, [status(403), codigo_error("SOLO_ORGANIZADOR")]),
+        peticion("Opciones repetidas (400)", "POST", "api/viajes/{{viajeId}}/votaciones", "tokenOrganizador",
+                 {"pregunta": "¿A dónde cenamos?", "opciones": ["Tacos", "tacos"]}, [status(400), codigo_error("OPCION_INVALIDA")]),
+        peticion("Organizador crea votación", "POST", "api/viajes/{{viajeId}}/votaciones", "tokenOrganizador",
+                 {"pregunta": "¿A dónde cenamos?", "opciones": ["Tacos", "Mariscos", "Pizza"]},
+                 [status(201), "const d = pm.response.json().data;", 'pm.collectionVariables.set("votacionId", d.id);',
+                  'pm.collectionVariables.set("opcion1Id", d.opciones[0].id);', 'pm.collectionVariables.set("opcion2Id", d.opciones[1].id);']),
+        votar("Part vota por Mariscos", "tokenParticipante", "opcion2Id",
+              [status(201), 'pm.test("Su voto queda marcado", () => pm.expect(pm.response.json().data.miVotoOpcionId).to.eql(Number(pm.collectionVariables.get("opcion2Id"))));']),
+        votar("Votar dos veces (409)", "tokenParticipante", "opcion1Id", [status(409), codigo_error("YA_VOTO")]),
+        peticion("Participante cierra (403)", "PATCH", "api/votaciones/{{votacionId}}/cerrar", "tokenParticipante",
+                 pruebas=[status(403), codigo_error("SOLO_ORGANIZADOR")]),
+        peticion("Organizador cierra la votación", "PATCH", "api/votaciones/{{votacionId}}/cerrar", "tokenOrganizador",
+                 pruebas=[status(200), 'pm.test("Cerrada", () => pm.expect(pm.response.json().data.abierta).to.eql(false));']),
+        votar("Votar en una votación cerrada (409)", "tokenOrganizador", "opcion1Id", [status(409), codigo_error("VOTACION_CERRADA")]),
+        peticion("Listar votaciones", "GET", "api/viajes/{{viajeId}}/votaciones", "tokenAna",
+                 pruebas=[status(200), 'pm.test("Una votación", () => pm.expect(pm.response.json().data).to.have.length(1));']),
+        peticion("Votaciones en un viaje individual (400)", "GET", "api/viajes/{{viajeIndividualId}}/votaciones", "tokenAna",
+                 pruebas=[status(400), codigo_error("SOLO_VIAJE_GRUPAL")]),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
     "item": [
+        peticion("Eliminar el viaje creado desde la plantilla", "DELETE", "api/viajes/{{viajePlantillaId}}", "tokenExtrano", pruebas=[status(204)]),
         peticion("Eliminar el viaje grupal", "DELETE", "api/viajes/{{viajeId}}", "tokenOrganizador", pruebas=[status(204)]),
         peticion("Eliminar el viaje individual", "DELETE", "api/viajes/{{viajeIndividualId}}", "tokenAna", pruebas=[status(204)]),
     ],
 }
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
-             "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId"]
+             "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId",
+             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 

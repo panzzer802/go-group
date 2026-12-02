@@ -1,3 +1,4 @@
+using GoGroup.Api.Models.Entities;
 using GoGroup.Api.DTOs.Requests;
 using GoGroup.Api.DTOs.Responses;
 
@@ -24,6 +25,8 @@ public interface IViajeService
     Task<IReadOnlyList<ViajeResumenResponse>> ListarMisViajesAsync(int usuarioId, CancellationToken ct = default);
     Task<ViajeDetalleResponse> ObtenerAsync(int viajeId, int usuarioId, CancellationToken ct = default);
     Task<ViajeDetalleResponse> CrearAsync(int usuarioId, CrearViajeRequest req, CancellationToken ct = default);
+    /// <summary>Crea el viaje y copia las actividades de la plantilla (RF-14).</summary>
+    Task<ViajeDetalleResponse> CrearDesdePlantillaAsync(int usuarioId, CrearViajeRequest req, PlantillaCatalogo plantilla, CancellationToken ct = default);
     Task<ViajeDetalleResponse> EditarAsync(int viajeId, int usuarioId, EditarViajeRequest req, CancellationToken ct = default);
     Task EliminarAsync(int viajeId, int usuarioId, CancellationToken ct = default);
     Task<ViajeResumenResponse> UnirseAsync(int usuarioId, string codigo, CancellationToken ct = default);

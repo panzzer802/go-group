@@ -7,7 +7,7 @@ Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendie
 |---|---|---|---|
 | 1. Gastos y balance | RF-09, RF-10 (CU-02, CU-03, OE-4) | `feature/gastos` | Completo |
 | 2. Pendientes rápidos | Notas por día (RF-08), hora nativa (RF-07) y modo individual (RF-17) | `feature/pendientes-rapidos` | Completo |
-| 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | — | Pendiente |
+| 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | `feature/catalogo-votaciones-ruleta` | Completo |
 | 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | — | Pendiente |
 | 5. Pulido visual | Login con el planeta, accesorios del avatar | — | Pendiente |
 | 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | — | Pendiente |
@@ -379,3 +379,170 @@ const abrir = () => {
 | 5 | Detalle de un viaje individual (sin código, integrantes ni Votos). |
 | 6 | Formulario de gasto en un viaje individual (solo concepto, monto y categoría). |
 | 7 | Terminal con `dotnet test` en 53/53 y `verificar-pendientes.py` en 19/19. |
+
+---
+
+## Bloque 3 · Catálogo, votaciones y ruleta (RF-14, RF-12, RF-16)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 63/63 (10 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `verificar-catalogo-votaciones.py`: 37/37.
+- Regresión: `verificar-gastos.py` 20/20 y `verificar-pendientes.py` 19/19.
+- Colección de Postman con el ejecutor en Python: 51/51.
+- `npx expo export --platform android`: el bundle compila (7 MB), así que no hay errores de importación que `tsc` no detecte (SVG, worklets, íconos).
+
+Sin cambios de esquema: `PlantillasCatalogo`, `ActividadesPlantilla`, `Votaciones`, `OpcionesVotacion` y `Votos` ya existían (con el índice único `(VotacionId, UsuarioId)`), igual que las 3 plantillas semilla.
+
+### Qué se hizo
+
+**Backend**
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Controllers | `CatalogoController.cs`, `VotacionesController.cs` | 3 y 4 endpoints; solo leen el usuario del token y responden con `ApiResponse`. |
+| Service | `CatalogoService.cs` | Filtros validados (personas de 1 a 8, rango de días) y "usar": arma el `CrearViajeRequest` con el destino, la duración y el costo de la plantilla. Una plantilla inactiva responde 404. |
+| Service | `ViajeService.CrearDesdePlantillaAsync` | Crea el viaje, el organizador y las actividades (día N → FechaInicio + N − 1) en **un solo `SaveChanges`** y guarda `PlantillaId`. |
+| Service | `VotacionService.cs` | Solo viajes grupales; crear y cerrar solo el organizador; de 2 a 8 opciones distintas; un voto por persona; nada de votar en una votación cerrada ni por una opción de otra votación. |
+| Repository | `CatalogoVotacionRepositories.cs` | `CatalogoRepository` (filtros en SQL, actividades ordenadas) y `VotacionRepository`, que atrapa el `DbUpdateException` del índice único cuando llegan dos votos al mismo tiempo. |
+| DTOs | `CatalogoVotacionRequests.cs`, `CatalogoVotacionResponses.cs` | `UsarPlantillaRequest`, `CrearVotacionRequest`, `VotarRequest`, `PlantillaResumenResponse`, `PlantillaDetalleResponse` y `VotacionResponse` (con `miVotoOpcionId`, `totalVotos` y `totalIntegrantes`). |
+| Errores | `CodigosError.cs` | `PLANTILLA_NO_ENCONTRADA` (404), `VOTACION_NO_ENCONTRADA` (404), `VOTACION_CERRADA` (409), `YA_VOTO` (409) y `OPCION_INVALIDA` (400). |
+
+**App**
+
+| Archivo | Qué hace |
+|---|---|
+| `screens/explore/ExplorarScreen.tsx` | Deja de ser un marcador: `FlatList` del catálogo con chips de personas (Todas, Solo yo, 2, 4, 6, 8) y duración (1 a 3, 4 o 5, 6 o más). Al cambiar de filtro conserva la lista anterior (`keepPreviousData`) con opacidad baja mientras llega la nueva. |
+| `screens/explore/DetallePlantillaScreen.tsx` | Datos de la plantilla, actividades por día en una `FlatList` y el formulario "Usar esta plantilla" (React Hook Form + Zod) con el regreso calculado. Al crear, abre el viaje nuevo. |
+| `components/trip/TarjetaVotacion.tsx` | Votación: tocar una opción vota (con confirmación, porque no se puede cambiar); después se ven las barras de resultados. Muestra la ganadora (trofeo) y el empate con "Desempatar con la ruleta"; el organizador tiene "Cerrar votación". |
+| `components/trip/PestanaVotos.tsx` | Pestaña Votos del detalle: hasta 3 votaciones abiertas, "Ver todas (N)" y "Nueva votación" para el organizador. |
+| `screens/trip/VotacionesScreen.tsx`, `FormularioVotacionScreen.tsx` | `FlatList` con todas las votaciones; formulario con `useFieldArray` de 2 a 8 opciones. |
+| `screens/home/RuletaScreen.tsx` | Ruleta (RF-16) sin backend: de 2 a 12 opciones, la rueda dibujada con `react-native-svg` y el giro con `withTiming` en el hilo de UI. Se abre desde "Más" en el viaje o con las opciones de un empate. |
+| `schemas/votacionSchemas.ts`, `hooks/useCatalogo.ts`, `hooks/useVotaciones.ts`, servicios y `types/dtos.ts` | Zod, React Query y tipos. Votar y cerrar reemplazan la votación en la caché con la respuesta del servidor, sin volver a pedir la lista. |
+| `navigation/*` | Rutas `DetallePlantilla` y `Ruleta` en la pila raíz, y `Votaciones` y `FormularioVotacion` en `TripStack`. |
+
+### Endpoints
+
+| Método | Ruta | Respuestas | Regla |
+|---|---|---|---|
+| GET | `/api/catalogo?personas=&diasMin=&diasMax=` | 200, 400, 401 | Cualquier usuario con sesión; solo plantillas activas, ordenadas por costo. |
+| GET | `/api/catalogo/{id}` | 200, 404 | Con sus actividades por día y hora. |
+| POST | `/api/catalogo/{id}/usar` | 201, 400, 404 | Crea un viaje propio (individual o grupal) con fechas, presupuesto y actividades. |
+| GET | `/api/viajes/{id}/votaciones` | 200, 400, 403 | Solo integrantes de un viaje grupal; las abiertas primero. |
+| POST | `/api/viajes/{id}/votaciones` | 201, 400, 403 | Solo el organizador; de 2 a 8 opciones distintas. |
+| POST | `/api/votaciones/{id}/votos` | 201, 400, 403, 404, 409 | Un voto por persona; votación abierta; opción de esa votación. |
+| PATCH | `/api/votaciones/{id}/cerrar` | 200, 403, 404, 409 | Solo el organizador. |
+
+### Pantallas
+
+- **Explorar:** título, dos filas de chips y las tarjetas con el título, el destino, los días, las personas y el costo por persona. Si ningún plan cumple los filtros, aparece un vacío con "Quitar filtros".
+- **Plan recomendado:** encabezado con los datos, la descripción, el itinerario por día y la tarjeta "Usar esta plantilla" (nombre opcional, Grupal/Individual, salida y regreso calculado).
+- **Pestaña Votos:** tarjetas de las votaciones abiertas. Antes de votar, las opciones se tocan; después aparecen las barras con los votos y una palomita en la tuya.
+- **Votaciones:** la lista completa con refresco y "+" para el organizador.
+- **Nueva votación:** pregunta y opciones dinámicas (agregar y quitar).
+- **Ruleta:** rueda en dos tonos neutros con el puntero de acento; la rebanada ganadora se pinta de acento al terminar, que vibra y anuncia "Salió: …". Debajo están las opciones como chips quitables y el campo para agregar.
+
+### Fragmentos de código
+
+**a) Viaje desde plantilla en una sola transacción** (`ViajeService.cs`):
+
+```csharp
+foreach (var a in plantilla?.Actividades ?? [])
+{
+    var fecha = req.FechaInicio.Value.AddDays(a.Dia - 1);
+    if (fecha > req.FechaFin.Value) continue;
+    viaje.Actividades.Add(new Actividad { Titulo = a.Titulo, Fecha = fecha, HoraInicio = a.Hora,
+                                          CostoEstimado = a.CostoEstimado, CreadoPorId = usuarioId });
+}
+await viajes.AgregarAsync(viaje, ct);   // viaje + organizador + actividades: un SaveChanges
+```
+
+**b) Voto único también ante dos toques simultáneos** (`VotacionRepository`):
+
+```csharp
+db.Votos.Add(voto);
+try { await db.SaveChangesAsync(ct); return true; }
+catch (DbUpdateException)              // índice único (VotacionId, UsuarioId)
+{
+    db.Entry(voto).State = EntityState.Detached;
+    return false;                      // → 409 YA_VOTO
+}
+```
+
+**c) La ruleta decide primero y la animación solo lo muestra** (`RuletaScreen.tsx`):
+
+```tsx
+const indice = Math.floor(Math.random() * n);
+const porcion = 360 / n;
+// El puntero está arriba: la rueda debe girar 360 − (indice + 0.5)·porción (más un desvío dentro de la rebanada).
+const destinoEnVuelta = (360 - (indice + 0.5) * porcion + desvio + 360) % 360;
+const destino = actual + (reducir ? 0 : VUELTAS * 360) + ((destinoEnVuelta - actual + 360) % 360);
+giro.value = withTiming(destino, { duration: reducir ? 300 : 3600, easing: Easing.out(Easing.cubic) }, (fin) => {
+  if (fin) scheduleOnRN(terminar, indice);
+});
+```
+
+### Pruebas
+
+**xUnit (`CatalogoVotacionTests`):**
+
+- `ListarCatalogo_FiltraPorPersonasYDias_YOcultaInactivas`
+- `UsarPlantilla_CreaViajeConFechasPresupuestoYActividadesPorDia`
+- `UsarPlantilla_Inactiva_LanzaNoEncontrada404`
+- `CrearVotacion_Participante_LanzaSoloOrganizador403`
+- `CrearVotacion_OpcionesInvalidas_LanzaOpcionInvalida400` (3 casos: una opción, repetidas y 9 opciones)
+- `Votar_UnaSolaVezPorPersona_YNoEnVotacionCerrada`
+- `Votar_OpcionDeOtraVotacion_LanzaOpcionInvalida400`
+- `Votaciones_ViajeIndividual_LanzaSoloViajeGrupal`
+
+**Contra la API real** (`verificar-catalogo-votaciones.py`, 37 casos):
+
+- Catálogo: filtros, 400 de filtros inválidos, 401 sin token, detalle, 404, y usar la plantilla 1, revisando fechas, presupuesto, código y actividades copiadas.
+- Votaciones: 403 al participante, 400 de opciones, voto, 409 `YA_VOTO`, 400 de opción ajena, 403 y 200 al cerrar, 409 `VOTACION_CERRADA`, el orden de la lista, 400 en un viaje individual y eliminar un viaje con votos (204).
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| Bash dejó de aceptar los heredocs largos con código TypeScript | Los archivos se escriben con el editor y los scripts de edición se guardan como `.py` aparte. |
+| `InlineData(new[] { ... })` con un solo parámetro `string[]` no compila (CS0182) | Las opciones van en una cadena separada por `|`. |
+| El script de verificación sumaba un `str` cuando la condición devolvía un texto | `bool(...)` en `chk`. |
+| El ejecutor de la colección no entendía `d.opciones[0].id` | Se ajustó el ejecutor, que vive fuera del repositorio; la colección ya estaba bien. |
+| Una `FlatList` dentro del `ScrollView` del detalle | La pestaña muestra máximo 3 votaciones abiertas y la lista completa vive en su propia pantalla. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | Filtros del catálogo: `personas` (cabe en el rango de la plantilla), `diasMin` y `diasMax`. | El documento dice "filtrar por número de personas y duración" sin definir los parámetros. |
+| 2 | 2.4 API | `POST /catalogo/{id}/usar` recibe `{ nombre?, tipo, fechaInicio }`; la fecha de fin, el destino y el presupuesto salen de la plantilla. | Que crear desde una plantilla sea un solo paso. |
+| 3 | 2.4 API | Crear y cerrar votaciones: **solo el organizador** (RF-12). Votar responde 201 con la votación actualizada. | La columna de permisos de la tabla 2.4 está desfasada; se sigue RF-12. |
+| 4 | 1.7 RF-12 | De 2 a 8 opciones distintas por votación; el voto no se puede cambiar. | "Votar una sola vez". |
+| 5 | 2.3 Errores | `PLANTILLA_NO_ENCONTRADA`, `VOTACION_NO_ENCONTRADA`, `VOTACION_CERRADA`, `YA_VOTO` y `OPCION_INVALIDA`. | Nuevos casos. |
+| 6 | 2.2 Pantallas | La ruleta admite de 2 a 12 opciones, se abre desde "Más" en el viaje y desempata votaciones cerradas. | RF-16 no define límites ni el punto de acceso. |
+| 7 | 2.2 Pantallas | Explorar = catálogo; el CRUD de plantillas se hace en el bloque de administración (RF-15). | Orden acordado de los bloques. |
+
+### Qué probar en el celular
+
+1. Explorar: cambiar los chips (por ejemplo "Solo yo" deja solo Barrancas del Cobre) y "Quitar filtros" cuando no hay resultados.
+2. Abrir "CDMX cultural", elegir la salida y "Crear mi viaje": se abre el viaje con 3 días y las actividades ya en el itinerario.
+3. Votos (organizador): "Nueva votación" con 3 opciones; agregar y quitar opciones; intentar guardar con opciones repetidas.
+4. Con la cuenta del participante: votar (confirmación), ver las barras y la palomita; volver a tocar no permite votar otra vez.
+5. Organizador: cerrar la votación; con un empate aparece "Desempatar con la ruleta".
+6. Ruleta desde "Más": agregar y quitar opciones, girar; probar con "Quitar animaciones" de Android (giro corto).
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Explorar con filtros aplicados. |
+| 2 | Plan recomendado con el itinerario por día y "Usar esta plantilla". |
+| 3 | El viaje creado desde la plantilla (pestaña Itinerario llena). |
+| 4 | Pestaña Votos antes de votar (opciones tocables). |
+| 5 | Votación con resultados y tu voto marcado. |
+| 6 | Votación cerrada con trofeo o con "Desempatar con la ruleta". |
+| 7 | Nueva votación con varias opciones. |
+| 8 | Ruleta girando y ruleta con el resultado. |
+| 9 | Swagger con los grupos Catalogo y Votaciones; terminal con `dotnet test` en 63/63 y el script en 37/37. |
