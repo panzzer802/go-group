@@ -54,11 +54,12 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
         <ScrollView contentContainerClassName="flex-grow px-5 pb-8" keyboardShouldPersistTaps="handled">
           <Animated.View entering={entrada()}>
             <Texto variante="display">Crea tu cuenta</Texto>
-            <Texto variante="secundario" className="mb-8 mt-1">
+            <Texto variante="secundario" className="mb-6 mt-1">
               Organiza tu próximo viaje con tu grupo en minutos.
             </Texto>
 
-            <View className="gap-4">
+            {/* Misma tarjeta que el inicio de sesión */}
+            <View className="gap-4 rounded-2xl border border-borde bg-superficie p-5">
               <AvisoError mensaje={errorApi} sacudir={intentos} />
 
               <Controller

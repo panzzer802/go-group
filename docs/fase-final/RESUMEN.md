@@ -9,7 +9,7 @@ Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendie
 | 2. Pendientes rápidos | Notas por día (RF-08), hora nativa (RF-07) y modo individual (RF-17) | `feature/pendientes-rapidos` | Completo |
 | 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | `feature/catalogo-votaciones-ruleta` | Completo |
 | 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | `feature/vaca-pase-lista-admin` | Completo |
-| 5. Pulido visual | Login con el planeta, accesorios del avatar | — | Pendiente |
+| 5. Pulido visual | Login con el planeta, accesorios del avatar (RF-06) | `feature/pulido-visual` | Completo |
 | 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | — | Pendiente |
 
 Orden acordado después del bloque 1. Los comprobantes de la vaca se guardarán en `wwwroot/uploads/comprobantes` con nombre aleatorio, detrás de `IAlmacenamientoArchivos` (implementación local, intercambiable por Azure Blob Storage) y servidos solo a los integrantes.
@@ -739,3 +739,120 @@ await api.post(`/viajes/${viajeId}/aportaciones`, form, { headers: { 'Content-Ty
 | 7 | Panel de administración: Catálogo y el formulario de una plantilla. |
 | 8 | Terminal: el ejecutable renombrado rechazado (400) y el token desactivado (401) en `verificar-vaca-pase-admin.py`. |
 | 9 | Explorador de archivos: `wwwroot/uploads/comprobantes` con nombres aleatorios. |
+
+---
+
+## Bloque 5 · Pulido visual: login y accesorios del avatar (RF-06)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 77/77 (4 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `npx expo export --platform android`: el bundle compila (7.1 MB).
+- `verificar-accesorios.py`: 11/11.
+- Colección de Postman con el ejecutor en Python: 75/75.
+
+Sin cambios de esquema: la columna `Usuarios.AvatarAccesorios NVARCHAR(200)` existía desde la migración `Inicial` y no se usaba.
+
+### Qué se hizo
+
+**Backend**
+
+| Archivo | Cambio |
+|---|---|
+| `Services/UsuarioService.cs` | `ZonaDeAccesorio`: 6 accesorios en 3 zonas (cabeza: gorra, sombrero, audífonos; ojos: lentes; cuello: bufanda, moño). `ValidarAccesorios` normaliza (minúsculas, sin repetir) y exige **uno por zona**. Se guardan como `"gorra,lentes"`. |
+| `DTOs/Requests/AuthRequests.cs` | `ActualizarPerfilRequest.AvatarAccesorios` (opcional): `null` = no cambiar, `[]` = quitar todos. |
+| `DTOs/Responses/Responses.cs`, `DTOs/Mapeos.cs` | `UsuarioResponse` y `MiembroResponse` incluyen `avatarAccesorios: string[]`. |
+| `Common/CodigosError.cs` | `ACCESORIO_INVALIDO` (400). |
+| `GoGroup.Tests/AccesoriosTests.cs` | 4 pruebas: se guardan y se devuelven, dos en la cabeza (400), uno inexistente (400), y la diferencia entre `null` (conserva) y `[]` (quita). |
+
+**App**
+
+| Archivo | Cambio |
+|---|---|
+| `components/ui/AccesoriosAvatar.tsx` | Los 6 accesorios en SVG con la **misma retícula de 48 × 48** que los animales (cabeza en (24, 27) con radio 13), así quedan bien en los 12. Colores planos; se dibuja primero el cuello, luego los ojos y al final la cabeza. |
+| `components/ui/Avatar.tsx` | Nueva prop `accesorios`: una capa SVG absoluta encima del animal (no encima de una foto propia). |
+| `theme/avatares.ts` | `ACCESORIOS`, `ordenarAccesorios` y `alternarAccesorio` (al poner uno, quita el de su misma zona). |
+| `screens/profile/PerfilScreen.tsx` | Sección "Accesorios": 6 chips con la vista previa del accesorio sobre tu animal; el avatar grande se actualiza en vivo y "Guardar cambios" se activa solo si hubo cambios. |
+| Inicio, Detalle (integrantes), Formulario de gasto, Cuentas, Vaca y Pase de lista | Muestran los accesorios. En Cuentas, Vaca y Pase de lista se toman de los integrantes del viaje, que ya están en caché, sin pedir nada más al servidor. |
+| `screens/auth/LoginScreen.tsx` | **Rediseño:** el planeta arriba (el mismo de la Splash y de Inicio; mide 42 % del ancho y como máximo 172 dp), el logo grande, el lema "Planea, divide y decide en grupo." y el formulario dentro de una **tarjeta** (`superficie`, borde, esquinas de 16 dp). Con el teclado abierto el planeta se desvanece y se desmonta, lo que da espacio en pantallas de 5" y detiene su reloj de animación. |
+| `screens/auth/RegistroScreen.tsx` | La misma tarjeta para los campos, para que las dos pantallas se vean iguales. |
+
+### Endpoints
+
+Sin endpoints nuevos. Cambian:
+
+| Método | Ruta | Cambio |
+|---|---|---|
+| PUT | `/api/usuarios/me` | Acepta `avatarAccesorios` (lista de claves); 400 `ACCESORIO_INVALIDO`. |
+| GET | `/api/usuarios/me`, respuestas de auth, `/api/viajes/{id}` | `avatarAccesorios` en el usuario y en cada integrante. |
+
+### Pantallas
+
+- **Login:** de arriba hacia abajo: el planeta girando con el avión, "GO-GROUP" grande con el guion de acento, el lema, la tarjeta con "Inicia sesión", correo, contraseña, botón, "o", Google y, fuera de la tarjeta, "¿No tienes cuenta? Regístrate". Al tocar un campo, el planeta se va y el logo se hace pequeño.
+- **Perfil:** el avatar grande con sus accesorios, la cuadrícula de animales y debajo la fila de accesorios (cada chip muestra tu animal con ese accesorio y su nombre; el elegido lleva borde de acento).
+
+### Fragmentos de código
+
+**a) Uno por zona** (`UsuarioService.cs`):
+
+```csharp
+if (claves.Any(c => !ZonaDeAccesorio.ContainsKey(c)))
+    throw new ValidacionException(CodigosError.AccesorioInvalido, "Ese accesorio no existe.");
+if (claves.GroupBy(c => ZonaDeAccesorio[c]).Any(g => g.Count() > 1))
+    throw new ValidacionException(CodigosError.AccesorioInvalido, "Solo puedes usar un accesorio por zona (cabeza, ojos y cuello).");
+return claves.Count == 0 ? null : string.Join(',', claves);
+```
+
+**b) Alternar un accesorio en la app** (`theme/avatares.ts`):
+
+```ts
+export function alternarAccesorio(actuales: readonly string[], clave: ClaveAccesorio): ClaveAccesorio[] {
+  const lista = ordenarAccesorios(actuales);
+  if (lista.includes(clave)) return lista.filter((c) => c !== clave);
+  return [...lista.filter((c) => ACCESORIOS[c].zona !== ACCESORIOS[clave].zona), clave];
+}
+```
+
+**c) Capa de accesorios sobre el animal** (`Avatar.tsx`):
+
+```tsx
+<AvatarAnimal animal={clave} tamano={tamano * 0.92} />
+{accesorios?.length ? <AccesoriosAvatar accesorios={accesorios} tamano={tamano * 0.92} /> : null}
+```
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| Una sesión guardada antes de esta versión no trae `avatarAccesorios` | El campo es opcional en el tipo `Usuario` y se trata como lista vacía; se llena al guardar el perfil o al volver a iniciar sesión. |
+| Pedir los accesorios de cada persona en Cuentas, Vaca y Pase de lista | Se cruzan con los integrantes del viaje, que ya están en la caché de React Query. |
+| El planeta y el teclado no caben juntos en 5" | Se desmonta con el teclado abierto (desvanecimiento de 150 ms); su animación se detiene. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-06 | Se implementan los accesorios: 6 en 3 zonas, máximo uno por zona. | El RF-06 dice "avatar de animal con accesorios" sin definirlos. |
+| 2 | 2.4 API | `PUT /usuarios/me` acepta `avatarAccesorios`; el usuario y los integrantes los devuelven. Nuevo código `ACCESORIO_INVALIDO`. | Mismo motivo. |
+| 3 | Diseño | Login con el planeta y el formulario en una tarjeta; Registro con la misma tarjeta. | Pedido del equipo. |
+
+### Qué probar en el celular
+
+1. Cerrar sesión: el Login muestra el planeta girando; tocar el correo hace que el planeta se vaya y la tarjeta suba; cerrar el teclado lo regresa.
+2. Enviar el formulario vacío: los campos tiemblan dentro de la tarjeta.
+3. Perfil → Accesorios: poner gorra y luego sombrero (se quita la gorra), agregar lentes y bufanda, guardar.
+4. Ver el avatar con accesorios en Inicio, en los integrantes del viaje, en el formulario de gasto, en Cuentas, en la Vaca y en el Pase de lista (con otra cuenta del mismo viaje).
+5. Revisar los 12 animales con los 6 accesorios (orejas y cuernos no deberían tapar nada importante).
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Login con el planeta y la tarjeta. |
+| 2 | Login con el teclado abierto (sin planeta). |
+| 3 | Registro con la tarjeta. |
+| 4 | Perfil con la fila de accesorios y el avatar grande con gorra, lentes y bufanda. |
+| 5 | Lista de integrantes del viaje con avatares con accesorios. |
+| 6 | Una cuadrícula con varios animales y accesorios distintos. |

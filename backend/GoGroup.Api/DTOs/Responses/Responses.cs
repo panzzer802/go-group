@@ -9,7 +9,8 @@ public sealed record UsuarioResponse(
     string? FotoUrl,
     string? AvatarAnimal,
     RolGlobal Rol,
-    ProveedorAuth ProveedorAuth);
+    ProveedorAuth ProveedorAuth,
+    IReadOnlyList<string> AvatarAccesorios);
 
 public sealed record AuthResponse(string Token, DateTime ExpiraEn, UsuarioResponse Usuario);
 
@@ -19,7 +20,8 @@ public sealed record MiembroResponse(
     string? AvatarAnimal,
     string? FotoUrl,
     RolEnViaje RolEnViaje,
-    DateTime FechaUnion);
+    DateTime FechaUnion,
+    IReadOnlyList<string> AvatarAccesorios);
 
 public sealed record ViajeResumenResponse(
     int Id,

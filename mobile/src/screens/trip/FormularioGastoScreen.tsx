@@ -53,7 +53,7 @@ function FilaParticipante({ miembro, elegido, monto, onCambiar }: { miembro: Mie
       >
         {elegido ? <Check size={16} color={colores.sobreAcento} strokeWidth={2.25} /> : null}
       </View>
-      <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} tamano={32} />
+      <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} accesorios={miembro.avatarAccesorios} tamano={32} />
       <Texto className="flex-1" numberOfLines={1}>
         {miembro.nombre}
       </Texto>
@@ -268,7 +268,7 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
                       <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
                         {miembros.map((m) => (
                           <Chip key={m.usuarioId} activo={field.value === m.usuarioId} onPress={() => field.onChange(m.usuarioId)} etiqueta={`Pagó ${m.nombre}`}>
-                            <Avatar animal={m.avatarAnimal} fotoUrl={m.fotoUrl} tamano={24} />
+                            <Avatar animal={m.avatarAnimal} fotoUrl={m.fotoUrl} accesorios={m.avatarAccesorios} tamano={24} />
                             <Texto variante="secundario" className={field.value === m.usuarioId ? 'text-acento' : 'text-texto'}>
                               {m.usuarioId === usuario?.id ? 'Yo' : m.nombre.split(' ')[0]}
                             </Texto>

@@ -91,7 +91,7 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
           </Texto>
         </View>
         <Presionable onPress={() => navigation.navigate('Perfil')} accessibilityRole="button" accessibilityLabel="Ir a mi perfil">
-          <Avatar animal={usuario?.avatarAnimal} fotoUrl={usuario?.fotoUrl} tamano={40} />
+          <Avatar animal={usuario?.avatarAnimal} fotoUrl={usuario?.fotoUrl} accesorios={usuario?.avatarAccesorios} tamano={40} />
         </Presionable>
       </Animated.View>
 

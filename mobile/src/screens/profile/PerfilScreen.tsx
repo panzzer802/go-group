@@ -11,7 +11,7 @@ import { useActualizarPerfil } from '../../hooks/useAuth';
 import type { PantallaTab } from '../../navigation/tipos';
 import { perfilSchema, type PerfilForm } from '../../schemas/authSchemas';
 import { useAuthStore } from '../../store/authStore';
-import { AVATARES, CLAVES_AVATAR, entrada, type ClaveAvatar } from '../../theme';
+import { ACCESORIOS, alternarAccesorio, AVATARES, CLAVES_ACCESORIO, CLAVES_AVATAR, entrada, ordenarAccesorios, type ClaveAvatar } from '../../theme';
 
 /** Opción de avatar: el elegido se marca con un borde de acento (sin crecer, para no tocar a los vecinos). */
 function OpcionAvatar({ clave, elegido, onElegir }: { clave: ClaveAvatar; elegido: boolean; onElegir: () => void }) {
@@ -41,6 +41,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
   const cerrarSesion = useAuthStore((s) => s.cerrarSesion);
   const actualizar = useActualizarPerfil();
   const [animal, setAnimal] = useState<string>(usuario?.avatarAnimal ?? 'panda');
+  const [accesorios, setAccesorios] = useState<string[]>(ordenarAccesorios(usuario?.avatarAccesorios));
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
 
@@ -52,13 +53,14 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
 
   if (!usuario) return null;
 
-  const hayCambios = isDirty || animal !== (usuario.avatarAnimal ?? 'panda');
+  const accesoriosGuardados = ordenarAccesorios(usuario.avatarAccesorios).join(',');
+  const hayCambios = isDirty || animal !== (usuario.avatarAnimal ?? 'panda') || accesorios.join(',') !== accesoriosGuardados;
 
   const guardar = handleSubmit(
     ({ nombre }) => {
       setErrorApi(null);
       actualizar.mutate(
-        { nombre: nombre.trim(), avatarAnimal: animal, fotoUrl: usuario.fotoUrl },
+        { nombre: nombre.trim(), avatarAnimal: animal, fotoUrl: usuario.fotoUrl, avatarAccesorios: accesorios },
         {
           onSuccess: () => {
             haptica.exito();
@@ -92,7 +94,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
           </Animated.View>
 
           <Animated.View entering={entrada(60)} className="mt-6 items-center">
-            <Avatar animal={animal} fotoUrl={usuario.fotoUrl} tamano={88} />
+            <Avatar animal={animal} fotoUrl={usuario.fotoUrl} accesorios={accesorios} tamano={88} />
             <Texto variante="titulo" className="mt-3 text-center">
               {usuario.nombre}
             </Texto>
@@ -118,6 +120,34 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
                   />
                 </View>
               ))}
+            </View>
+          </Animated.View>
+
+          <Animated.View entering={entrada(160)} className="mt-6 gap-3">
+            <Texto variante="etiqueta">Accesorios</Texto>
+            <Texto variante="secundario">Uno por zona: cabeza, ojos y cuello.</Texto>
+            <View className="flex-row flex-wrap gap-2">
+              {CLAVES_ACCESORIO.map((clave) => {
+                const puesto = accesorios.includes(clave);
+                return (
+                  <Presionable
+                    key={clave}
+                    onPress={() => {
+                      haptica.seleccion();
+                      setAccesorios((a) => alternarAccesorio(a, clave));
+                    }}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: puesto }}
+                    accessibilityLabel={ACCESORIOS[clave].nombre}
+                    className={`flex-row items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 ${puesto ? 'border-acento bg-acento/10' : 'border-borde'}`}
+                  >
+                    <Avatar animal={animal} accesorios={[clave]} tamano={32} />
+                    <Texto variante="secundario" className={puesto ? 'text-acento' : 'text-texto'}>
+                      {ACCESORIOS[clave].nombre}
+                    </Texto>
+                  </Presionable>
+                );
+              })}
             </View>
           </Animated.View>
 

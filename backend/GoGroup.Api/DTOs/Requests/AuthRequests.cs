@@ -31,4 +31,6 @@ public sealed record ActualizarPerfilRequest(
     [StringLength(300, ErrorMessage = "La URL de la foto es demasiado larga.")]
     string? FotoUrl,
     [StringLength(30)]
-    string? AvatarAnimal);
+    string? AvatarAnimal,
+    // Accesorios del avatar (RF-06), p. ej. ["gorra", "lentes"]. Null = no cambiar; [] = quitar todos.
+    IReadOnlyList<string>? AvatarAccesorios = null);

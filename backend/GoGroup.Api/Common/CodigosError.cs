@@ -18,6 +18,7 @@ public static class CodigosError
     public const string GoogleNoConfigurado = "GOOGLE_NO_CONFIGURADO";
     public const string UsuarioNoEncontrado = "USUARIO_NO_ENCONTRADO";
     public const string AvatarInvalido = "AVATAR_INVALIDO";
+    public const string AccesorioInvalido = "ACCESORIO_INVALIDO";
 
     // Viajes
     public const string ViajeNoEncontrado = "VIAJE_NO_ENCONTRADO";
