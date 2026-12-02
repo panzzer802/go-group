@@ -1,16 +1,19 @@
 # GO-GROUP · Datos de demostración para la exposición.
 #
 # Crea, SOLO a través de la API (así se respetan todas las reglas de negocio), un escenario completo:
-#   - 4 usuarios con avatar y accesorios (contraseña: DemoGoGroup2026)
+#   - 4 usuarios con avatar y accesorios (correos y contraseña en docs/fase-final/CUENTAS_DEMO.md, fuera de Git)
 #   - "Mazatlán con la banda": viaje grupal creado desde la plantilla 1 del catálogo, con gastos
 #     opcionales, un pago registrado, la vaca con comprobantes, votaciones (abierta y cerrada),
 #     notas y un pase de lista activo
 #   - "Mochilazo a Oaxaca": viaje individual de Jose con gastos personales
 #
 # Se puede ejecutar varias veces: si los viajes de demo ya existen, los elimina y los vuelve a crear.
-# Uso: python docs/fase-final/cargar-demo.py [http://localhost:5080]
+# Uso (la contraseña de las cuentas de demo va en una variable de entorno, nunca en el código):
+#   PowerShell:  $env:GOGROUP_DEMO_PASSWORD = "..."; python docs/fase-final/cargar-demo.py [http://localhost:5080]
+#   Git Bash:    GOGROUP_DEMO_PASSWORD="..." python docs/fase-final/cargar-demo.py [http://localhost:5080]
 import datetime
 import json
+import os
 import struct
 import sys
 import urllib.error
@@ -19,7 +22,9 @@ import uuid
 import zlib
 
 API = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5080") + "/api"
-PASSWORD = "DemoGoGroup2026"
+PASSWORD = os.environ.get("GOGROUP_DEMO_PASSWORD", "")
+if len(PASSWORD) < 8:
+    sys.exit("Define GOGROUP_DEMO_PASSWORD (mínimo 8 caracteres con letras y números); ver docs/fase-final/CUENTAS_DEMO.md.")
 VIAJE_GRUPAL = "Mazatlán con la banda"
 VIAJE_INDIVIDUAL = "Mochilazo a Oaxaca"
 
@@ -100,7 +105,7 @@ def main():
     jesus, jesus_id = usuario("Jesús Isaguirre", "demo.jesus@gogroup.mx", "leon", ["audifonos"])
     ana, ana_id = usuario("Ana López", "demo.ana@gogroup.mx", "ajolote", ["sombrero", "mono"])
     luis, luis_id = usuario("Luis Pérez", "demo.luis@gogroup.mx", "panda", ["bufanda"])
-    print("Usuarios listos (contraseña:", PASSWORD + ")")
+    print("Usuarios listos")
 
     # Viajes de una ejecución anterior: se eliminan para empezar limpio.
     for v in exigir(llamar("GET", "/viajes", jose), 200):

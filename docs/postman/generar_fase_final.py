@@ -250,7 +250,7 @@ vaca_pase_admin = {
                  pruebas=[status(200), 'pm.test("Confirmado", () => pm.expect(pm.response.json().data.yoConfirme).to.eql(true));']),
         peticion("Confirmar dos veces (409)", "POST", "api/pases-lista/{{paseId}}/confirmar", "tokenParticipante",
                  pruebas=[status(409), codigo_error("YA_CONFIRMO")]),
-        peticion("Login del administrador semilla", "POST", "api/auth/login", None, {"correo": "admin@gogroup.mx", "password": "AdminGoGroup2026"},
+        peticion("Login del administrador semilla (llena la variable adminPassword)", "POST", "api/auth/login", None, {"correo": "admin@gogroup.mx", "password": "{{adminPassword}}"},
                  [status(200), 'pm.collectionVariables.set("tokenAdmin", pm.response.json().data.token);',
                   'pm.collectionVariables.set("adminId", pm.response.json().data.usuario.id);']),
         peticion("Usuario normal entra a /admin (403)", "GET", "api/admin/usuarios", "tokenOrganizador", pruebas=[status(403), codigo_error("SIN_PERMISO")]),
@@ -277,7 +277,7 @@ vaca_pase_admin = {
 }
 
 accesorios = {
-    "name": "5. Accesorios del avatar (RF-06)",
+    "name": "5. Accesorios del avatar (RF-03)",
     "item": [
         peticion("Poner gorra, lentes y bufanda", "PUT", "api/usuarios/me", "tokenAna",
                  {"nombre": "Ana", "avatarAnimal": "ajolote", "avatarAccesorios": ["gorra", "lentes", "bufanda"]},
@@ -304,14 +304,15 @@ limpieza = {
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
              "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId",
-             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId"]
+             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
                        "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
-                       "está en http://localhost:5080. Se genera con docs/postman/generar_fase_final.py.",
+                       "está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). "
+                       "Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
     "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, limpieza],

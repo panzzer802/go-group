@@ -1,10 +1,11 @@
 # GO-GROUP · Fase final · Bloque vaca, pase de lista y administración (RF-11, RF-13, RF-15).
-# Uso: python docs/fase-final/verificar-vaca-pase-admin.py [http://localhost:5080] [correo-admin] [contraseña-admin]
-# Por omisión usa el administrador semilla de desarrollo (README §2.1).
-import sys, uuid
+# Uso: python docs/fase-final/verificar-vaca-pase-admin.py [http://localhost:5080]
+# La parte de administración necesita la contraseña del administrador semilla en la variable de
+# entorno GOGROUP_ADMIN_PASSWORD (la misma de Seed:AdminPassword); sin ella, esa parte se omite.
+import os, sys, uuid
 import json, time, urllib.request, urllib.error
 API=(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5080") + "/api"; s=str(int(time.time()))
-ADMIN=(sys.argv[2] if len(sys.argv) > 2 else "admin@gogroup.mx", sys.argv[3] if len(sys.argv) > 3 else "AdminGoGroup2026")
+ADMIN=("admin@gogroup.mx", os.environ.get("GOGROUP_ADMIN_PASSWORD", ""))
 
 def enviar(m, p, t=None, datos=None, tipo="application/json"):
     req=urllib.request.Request(API+p, method=m, data=datos, headers={"Content-Type":tipo, **({"Authorization":"Bearer "+t} if t else {})})
@@ -54,6 +55,13 @@ chk("sin token no hay comprobante 401",401,enviar("GET",f"/aportaciones/{a['id']
 chk("participante confirma 403",403,r("PATCH",f"/aportaciones/{a['id']}/confirmar",part))
 chk("organizador confirma 200",200,r("PATCH",f"/aportaciones/{a['id']}/confirmar",org))
 chk("confirmar dos veces 409",409,r("PATCH",f"/aportaciones/{a['id']}/confirmar",org))
+# Eliminar una aportación pendiente propia (con su comprobante)
+b2=chk("segunda aportación pendiente 201",201,multipart(f"/viajes/{vid}/aportaciones",part,"300",JPG))[1]["data"]
+x=chk("otro integrante la elimina 403",403,r("DELETE",f"/aportaciones/{b2['id']}",org))
+chk("código SOLO_QUIEN_APORTO",403,x,codigo(x)=="SOLO_QUIEN_APORTO")
+chk("eliminar una confirmada 409",409,r("DELETE",f"/aportaciones/{a['id']}",part))
+chk("quien la registró la elimina 204",204,r("DELETE",f"/aportaciones/{b2['id']}",part))
+chk("su comprobante ya no existe 404",404,enviar("GET",f"/aportaciones/{b2['id']}/comprobante",org))
 va=chk("vaca 200",200,r("GET",f"/viajes/{vid}/aportaciones",part))[1]["data"]
 chk("1 de 2 aportaron y 1500.50 confirmado",200,(200,va),va["aportaron"]==1 and va["total"]==2 and va["totalConfirmado"]==1500.5 and va["metaPorPersona"]==3000)
 det=r("GET",f"/viajes/{vid}",org)[1]["data"]
@@ -76,7 +84,7 @@ chk("código PASE_EXPIRADO",409,x,codigo(x)=="PASE_EXPIRADO")
 chk("no integrante consulta el pase 403",403,r("GET",f"/viajes/{vid}/pases-lista/activo",ext))
 
 # --- Administración ---
-adm=r("POST","/auth/login",b={"correo":ADMIN[0],"password":ADMIN[1]})
+adm=r("POST","/auth/login",b={"correo":ADMIN[0],"password":ADMIN[1]}) if ADMIN[1] else (0,"sin GOGROUP_ADMIN_PASSWORD")
 if adm[0]!=200:
     print("AVISO: no se pudo entrar como administrador; se omiten las pruebas de administración.", adm)
 else:
