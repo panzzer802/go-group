@@ -6,7 +6,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 /** Pantallas dentro de un viaje (TripStack). */
 export type TripStackParamList = {
   DetalleViaje: { id: number };
-  NotasActividad: { viajeId: number; actividadId: number; titulo: string; miRol: RolEnViaje };
+  /** Notas de una actividad (actividadId) o de un día del viaje (fecha 'yyyy-MM-dd'). */
+  Notas: { viajeId: number; actividadId?: number; fecha?: string; titulo: string; miRol: RolEnViaje; grupal: boolean };
   Gastos: { viajeId: number };
   /** Sin gastoId: gasto nuevo. Con gastoId: editar. */
   FormularioGasto: { viajeId: number; gastoId?: number };

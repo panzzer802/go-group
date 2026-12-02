@@ -1,5 +1,5 @@
 import type { ApiResponse } from '../types/api';
-import type { Actividad, ActividadPeticion, Nota, NotaPeticion } from '../types/dtos';
+import type { Actividad, ActividadPeticion, FiltroNotas, Nota, NotaPeticion } from '../types/dtos';
 import { api, desenvolver } from './api';
 
 /** Itinerario (RF-07) y notas (RF-08). */
@@ -17,8 +17,9 @@ export const itinerarioService = {
     await api.delete(`/actividades/${id}`);
   },
 
-  notas: async (viajeId: number, actividadId: number) =>
-    desenvolver(await api.get<ApiResponse<Nota[]>>(`/viajes/${viajeId}/notas`, { params: { actividadId } })),
+  /** Notas de una actividad o de un día (las notas de un día no tienen actividad). */
+  notas: async (viajeId: number, filtro: FiltroNotas) =>
+    desenvolver(await api.get<ApiResponse<Nota[]>>(`/viajes/${viajeId}/notas`, { params: filtro })),
 
   crearNota: async (viajeId: number, datos: NotaPeticion) =>
     desenvolver(await api.post<ApiResponse<Nota>>(`/viajes/${viajeId}/notas`, datos)),

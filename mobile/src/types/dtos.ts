@@ -123,6 +123,9 @@ export interface Nota {
   fechaCreacion: string;
 }
 
+/** Notas ligadas a una actividad o a un día del viaje (exactamente uno de los dos). */
+export type FiltroNotas = { actividadId: number; fecha?: undefined } | { fecha: string; actividadId?: undefined };
+
 export interface NotaPeticion {
   contenido: string;
   actividadId: number | null;
