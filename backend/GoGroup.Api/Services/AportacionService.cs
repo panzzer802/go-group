@@ -15,7 +15,9 @@ namespace GoGroup.Api.Services;
 /// cero con 2 decimales (400); el comprobante es obligatorio y debe ser una imagen JPG o PNG de
 /// hasta 5 MB, revisada por su contenido y no por su nombre (400); solo el organizador confirma
 /// (403) y una aportación se confirma una vez (409). Al confirmarla, el integrante cuenta como
-/// "ya aportó" (MiembrosViaje.Confirmado = 1). El comprobante solo lo ven los integrantes.
+/// "ya aportó" (MiembrosViaje.Confirmado = 1). El comprobante solo lo ven los integrantes. Quien
+/// registró una aportación puede eliminarla mientras siga pendiente (403 si no es suya, 409 si ya
+/// se confirmó); se borra también su comprobante.
 /// </summary>
 public sealed class AportacionService(
     IViajeRepository viajes,
@@ -86,6 +88,25 @@ public sealed class AportacionService(
         if (aportante is not null) aportante.Confirmado = true;
         await aportaciones.GuardarCambiosAsync(ct);
         return ARespuesta(aportacion);
+    }
+
+    public async Task EliminarAsync(int aportacionId, int usuarioId, CancellationToken ct = default)
+    {
+        var aportacion = await aportaciones.ObtenerAsync(aportacionId, ct) ?? throw AportacionNoEncontrada();
+        await ExigirIntegranteGrupalAsync(aportacion.ViajeId, usuarioId, ct);
+        if (aportacion.UsuarioId != usuarioId)
+            throw new ProhibidoException(CodigosError.SoloQuienAporto, "Solo quien registró la aportación puede eliminarla.");
+        if (aportacion.Estado == EstadoAportacion.Confirmada)
+            throw new ConflictoException(CodigosError.AportacionYaConfirmada, "La aportación ya fue confirmada; ya no se puede eliminar.");
+
+        var clave = aportacion.ComprobanteUrl;
+        await aportaciones.EliminarAsync(aportacion, ct);
+        if (clave is not null)
+        {
+            try { await almacenamiento.EliminarAsync(clave, CancellationToken.None); }
+            catch (IOException) { /* el registro ya se borró; un archivo bloqueado no revierte la operación */ }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     public async Task<ArchivoLeido> AbrirComprobanteAsync(int aportacionId, int usuarioId, CancellationToken ct = default)

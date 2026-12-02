@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using GoGroup.Api.Almacenamiento;
 using GoGroup.Api.Common;
 using GoGroup.Api.Data;
+using GoGroup.Api.Data.Seed;
 using GoGroup.Api.Middleware;
 using GoGroup.Api.Repositories;
 using GoGroup.Api.Repositories.Interfaces;
@@ -35,6 +36,7 @@ var cadenaConexion = builder.Configuration.GetConnectionString("GoGroup")
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.Seccion));
 builder.Services.Configure<GoogleSettings>(builder.Configuration.GetSection(GoogleSettings.Seccion));
 builder.Services.Configure<AlmacenamientoSettings>(builder.Configuration.GetSection(AlmacenamientoSettings.Seccion));
+builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -177,6 +179,36 @@ const string PoliticaDesarrollo = "Desarrollo";
 builder.Services.AddCors(o => o.AddPolicy(PoliticaDesarrollo, p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
+
+// ---------- Contraseña del administrador semilla (Seed:AdminPassword) ----------
+using (var alcance = app.Services.CreateScope())
+{
+    var log = alcance.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Semilla");
+    try
+    {
+        var resultado = await SemillaAdministrador.AplicarAsync(
+            alcance.ServiceProvider.GetRequiredService<GoGroupDbContext>(),
+            alcance.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+            builder.Configuration.GetSection(SeedSettings.Seccion).Get<SeedSettings>()?.AdminPassword);
+        switch (resultado)
+        {
+            case ResultadoSemillaAdmin.Actualizada:
+                log.LogInformation("Contraseña del administrador semilla actualizada desde Seed:AdminPassword.");
+                break;
+            case ResultadoSemillaAdmin.Deshabilitada:
+                log.LogWarning("El administrador semilla tenía la contraseña de la migración: se deshabilitó. Configura Seed:AdminPassword (ver README).");
+                break;
+            case ResultadoSemillaAdmin.PasswordDebil:
+                log.LogWarning("Seed:AdminPassword es débil (mínimo 12 caracteres con letras y números); no se aplicó.");
+                break;
+        }
+    }
+    catch (Exception ex)
+    {
+        // Sin base de datos (por ejemplo, antes de "dotnet ef database update") la API arranca igual.
+        log.LogWarning(ex, "No se pudo revisar la contraseña del administrador semilla.");
+    }
+}
 
 app.UseMiddleware<ExceptionMiddleware>();
 

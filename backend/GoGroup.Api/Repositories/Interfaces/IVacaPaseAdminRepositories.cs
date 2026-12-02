@@ -8,6 +8,7 @@ public interface IAportacionRepository
     Task<IReadOnlyList<Aportacion>> ListarAsync(int viajeId, CancellationToken ct = default);
     Task<Aportacion?> ObtenerAsync(int id, CancellationToken ct = default);
     Task AgregarAsync(Aportacion aportacion, CancellationToken ct = default);
+    Task EliminarAsync(Aportacion aportacion, CancellationToken ct = default);
     Task GuardarCambiosAsync(CancellationToken ct = default);
 }
 

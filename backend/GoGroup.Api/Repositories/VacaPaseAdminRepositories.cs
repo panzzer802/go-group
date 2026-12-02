@@ -24,6 +24,12 @@ public sealed class AportacionRepository(GoGroupDbContext db) : IAportacionRepos
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task EliminarAsync(Aportacion aportacion, CancellationToken ct = default)
+    {
+        db.Aportaciones.Remove(aportacion);
+        await db.SaveChangesAsync(ct);
+    }
+
     public Task GuardarCambiosAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 }
 

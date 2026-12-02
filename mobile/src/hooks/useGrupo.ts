@@ -32,6 +32,11 @@ export function useRegistrarAportacion(viajeId: number) {
   });
 }
 
+export function useEliminarAportacion(viajeId: number) {
+  const invalidar = useInvalidarVaca(viajeId);
+  return useMutation({ mutationFn: (id: number) => grupoService.eliminarAportacion(id), onSuccess: invalidar });
+}
+
 export function useConfirmarAportacion(viajeId: number) {
   const invalidar = useInvalidarVaca(viajeId);
   return useMutation({ mutationFn: (id: number) => grupoService.confirmarAportacion(id), onSuccess: invalidar });

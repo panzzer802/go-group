@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { ordenarAccesorios, type ClaveAccesorio } from '../../theme';
 
 /**
- * Accesorios del avatar (RF-06). Usan la misma retícula de 48 × 48 que AvatarAnimal (cabeza en
+ * Accesorios del avatar (RF-03). Usan la misma retícula de 48 × 48 que AvatarAnimal (cabeza en
  * (24, 27) con radio 13), así quedan bien sobre cualquiera de los 12 animales. Colores planos,
  * igual que los animales.
  */

@@ -9,7 +9,7 @@ Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendie
 | 2. Pendientes rápidos | Notas por día (RF-08), hora nativa (RF-07) y modo individual (RF-17) | `feature/pendientes-rapidos` | Completo |
 | 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | `feature/catalogo-votaciones-ruleta` | Completo |
 | 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | `feature/vaca-pase-lista-admin` | Completo |
-| 5. Pulido visual | Login con el planeta, accesorios del avatar (RF-06) | `feature/pulido-visual` | Completo |
+| 5. Pulido visual | Login con el planeta, accesorios del avatar (RF-03) | `feature/pulido-visual` | Completo |
 | 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | `feature/cierre` | Completo |
 
 Orden acordado después del bloque 1. Los comprobantes de la vaca se guardarán en `wwwroot/uploads/comprobantes` con nombre aleatorio, detrás de `IAlmacenamientoArchivos` (implementación local, intercambiable por Azure Blob Storage) y servidos solo a los integrantes.
@@ -713,9 +713,9 @@ await api.post(`/viajes/${viajeId}/aportaciones`, form, { headers: { 'Content-Ty
 ### Pendiente
 
 - **Eliminar un viaje deja sus comprobantes en el disco** (la BD los borra en cascada, los archivos no). Opción: borrar los archivos desde `ViajeService.EliminarAsync` o con una limpieza periódica.
-- No se puede rechazar ni borrar una aportación equivocada (no está en el documento). El organizador simplemente no la confirma.
+- ~~No se puede rechazar ni borrar una aportación equivocada.~~ **Resuelto en "Ajustes del cierre":** quien la registró puede eliminarla mientras siga pendiente.
 - Avisos push del pase de lista (hoy se consulta con la pantalla abierta).
-- Cambiar la contraseña del administrador semilla antes de publicar.
+- ~~Cambiar la contraseña del administrador semilla.~~ **Resuelto en "Ajustes del cierre"** (`Seed:AdminPassword`).
 
 ### Qué probar en el celular
 
@@ -742,7 +742,7 @@ await api.post(`/viajes/${viajeId}/aportaciones`, form, { headers: { 'Content-Ty
 
 ---
 
-## Bloque 5 · Pulido visual: login y accesorios del avatar (RF-06)
+## Bloque 5 · Pulido visual: login y accesorios del avatar (RF-03)
 
 **Verificación:**
 
@@ -834,7 +834,7 @@ export function alternarAccesorio(actuales: readonly string[], clave: ClaveAcces
 
 | # | Sección | Cambio | Por qué |
 |---|---|---|---|
-| 1 | 1.7 RF-06 | Se implementan los accesorios: 6 en 3 zonas, máximo uno por zona. | El RF-06 dice "avatar de animal con accesorios" sin definirlos. |
+| 1 | 1.7 RF-03 | Se implementan los accesorios: 6 en 3 zonas, máximo uno por zona. | El RF-03 dice "avatar de animal con accesorios" sin definirlos. |
 | 2 | 2.4 API | `PUT /usuarios/me` acepta `avatarAccesorios`; el usuario y los integrantes los devuelven. Nuevo código `ACCESORIO_INVALIDO`. | Mismo motivo. |
 | 3 | Diseño | Login con el planeta y el formulario en una tarjeta; Registro con la misma tarjeta. | Pedido del equipo. |
 
@@ -913,8 +913,8 @@ export function alternarAccesorio(actuales: readonly string[], clave: ClaveAcces
 
 - Correr la colección en Postman o Newman y probar en el celular con las listas de cada bloque.
 - Ejecutar `limpiar-pruebas.sql` y `cargar-demo.py` antes de la exposición, y reiniciar la API del puerto 5080.
-- Cambiar la contraseña del administrador semilla antes de publicar.
-- Notificaciones push para el pase de lista; rechazar o borrar una aportación equivocada; montos personalizados por persona en un gasto.
+- ~~Cambiar la contraseña del administrador semilla.~~ Resuelto en "Ajustes del cierre".
+- Notificaciones push para el pase de lista; rechazar una aportación (el organizador); montos personalizados por persona en un gasto.
 - Escribir el correo real de Jesús en el trailer `Co-authored-by` (los commits del bloque de gastos llevan el marcador `<CORREO_DE_JESUS>`; los siguientes no llevan la línea).
 
 ### Qué probar en el celular (guion de la exposición)
@@ -935,3 +935,83 @@ export function alternarAccesorio(actuales: readonly string[], clave: ClaveAcces
 | 3 | GitHub: el merge de `develop` a `main` y la lista de ramas `feature/*`. |
 | 4 | Swagger con los 10 grupos de endpoints. |
 | 5 | Las capturas de cada bloque, ya con los datos de demo. |
+
+---
+
+## Ajustes del cierre
+
+Rama `feature/ajustes-cierre`. **Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: **82/82** (4 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- Con la API: `verificar-vaca-pase-admin.py` **57/57** (6 casos nuevos y la parte de administración con la contraseña nueva); gastos 20/20, pendientes 19/19, catálogo y votaciones 37/37, accesorios 11/11, semana 3 13/13 y semana 2 completo.
+- Colección de Postman con el ejecutor en Python: 75/75.
+- `cargar-demo.py`: carga con la variable de entorno y falla con un mensaje claro sin ella.
+
+### 1. Contraseña del administrador semilla
+
+**Problema:** la migración `Inicial` insertó al administrador con un hash fijo (`HasData` exige valores constantes), y la contraseña estaba escrita en el README y en un comentario de `SeedData.cs`.
+
+**Solución (sin migración nueva):**
+
+| Archivo | Cambio |
+|---|---|
+| `Data/Seed/SemillaAdministrador.cs` | Se ejecuta al arrancar (`Program.cs`). Lee `Seed:AdminPassword` (user-secrets) o `Seed__AdminPassword` (variable de entorno). Si es fuerte (mínimo 12 caracteres con letras y números) y el hash guardado no le corresponde, guarda el hash nuevo (BCrypt costo 12). Si **no** hay contraseña válida y el administrador conserva el hash de la migración, lo **borra**: la contraseña anterior deja de servir aunque esté en el historial de Git. |
+| `Data/Seed/SeedData.cs` | El hash se queda (el modelo debe coincidir con la migración) como `HashDeLaMigracion`, documentado como inválido; se quitó el comentario con la contraseña. |
+| `appsettings.Development.example.json`, README §2.1 | Cómo configurar `Seed:AdminPassword`. La contraseña ya no aparece en el README, el código, los scripts ni Postman (`GOGROUP_ADMIN_PASSWORD` y la variable de colección `adminPassword`). |
+| `GoGroup.Tests/SemillaAdministradorTests.cs` | Con contraseña configurada se reemplaza el hash y el login funciona (la segunda vez no cambia nada); sin contraseña o con una débil, el hash de la migración se deshabilita. |
+
+**Comprobado contra la API:** la contraseña anterior responde **401** y la de `Seed:AdminPassword`, 200. En la PC de Jose quedó una contraseña aleatoria de 25 caracteres en user-secrets (se ve con `dotnet user-secrets list --project GoGroup.Api`).
+
+**Configuración en la PC y en la laptop** (cada máquina tiene su propia base y sus propios user-secrets):
+
+```powershell
+cd backend
+dotnet user-secrets set "Seed:AdminPassword" "<mínimo 12 caracteres con letras y números>" --project GoGroup.Api
+dotnet run --project GoGroup.Api --launch-profile lan
+# En el registro: "Contraseña del administrador semilla actualizada desde Seed:AdminPassword."
+```
+
+Si se quiere la misma contraseña en las dos máquinas, se ejecuta el mismo comando con el mismo valor en cada una. En un servidor se usa la variable de entorno `Seed__AdminPassword`.
+
+### 2. Eliminar una aportación pendiente
+
+| Capa | Cambio |
+|---|---|
+| Endpoint | `DELETE /api/aportaciones/{id}` → 204; 403 `SOLO_QUIEN_APORTO` si no es tuya; 409 `APORTACION_YA_CONFIRMADA` si ya se confirmó; 404 si no existe; 400 en un viaje individual. |
+| Service | `AportacionService.EliminarAsync`: borra el registro y después su comprobante con `IAlmacenamientoArchivos` (un archivo bloqueado no revierte la operación). |
+| Repository | `IAportacionRepository.EliminarAsync`. |
+| App | En la Vaca, tus aportaciones **pendientes** muestran "Eliminar" (con confirmación); al eliminar se actualizan la Vaca, el detalle y "Mis viajes". |
+| Prueba xUnit | `VacaPaseAdminTests.EliminarAportacion_SoloQuienLaRegistro_MientrasEstePendiente_YBorraElComprobante`: el organizador no puede borrar una ajena (403), una confirmada no se borra (409) y la propia pendiente se borra junto con su archivo. |
+| API real | 6 casos nuevos en `verificar-vaca-pase-admin.py`, incluido que el comprobante responde 404 después. |
+
+### 3. Cuentas de demo fuera del repositorio
+
+- El README ya no trae correos ni contraseñas: remite a `docs/fase-final/CUENTAS_DEMO.md`.
+- `CUENTAS_DEMO.md` (en `.gitignore`, comprobado con `git check-ignore`) tiene el administrador (cómo ver o cambiar su contraseña), las 4 cuentas de demo, su contraseña y el papel de cada una.
+- `cargar-demo.py` toma la contraseña de `GOGROUP_DEMO_PASSWORD` y se detiene con un mensaje si no está definida.
+
+### 4. Numeración del requerimiento de accesorios
+
+Los accesorios del avatar corresponden a **RF-03**, no a RF-06. Se corrigió en este RESUMEN (tabla, título del bloque 5 y control de cambios), en Postman (carpeta 5), en `verificar-accesorios.py` y en los comentarios de `AuthRequests.cs`, `AccesoriosTests.cs`, `AccesoriosAvatar.tsx` y `theme/avatares.ts`.
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | Nuevo `DELETE /api/aportaciones/{id}` (quien la registró, solo pendiente). Nuevo código `SOLO_QUIEN_APORTO` (403). | Corregir una aportación equivocada antes de que el organizador la confirme. |
+| 2 | 2.5 Datos / 2.6 Seguridad | La contraseña del administrador semilla sale de `Seed:AdminPassword` y se aplica al arrancar; sin ella, el administrador no entra con contraseña. | Ningún secreto en el repositorio. |
+
+### Qué probar en el celular
+
+1. Como `demo.ana`: Vaca → su aportación pendiente → "Eliminar" → desaparece; la de Jesús (confirmada) no tiene "Eliminar".
+2. Como `admin@gogroup.mx` con la contraseña de `Seed:AdminPassword`: entra al panel. Con la contraseña anterior aparece "Correo o contraseña incorrectos".
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Vaca con "Eliminar" en una aportación pendiente propia. |
+| 2 | Registro de la API con "Contraseña del administrador semilla actualizada desde Seed:AdminPassword." |
+| 3 | Terminal con `dotnet test` en 82/82 y `verificar-vaca-pase-admin.py` en 57/57. |

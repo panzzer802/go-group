@@ -1,4 +1,4 @@
-# GO-GROUP · Fase final · Bloque de pulido visual: accesorios del avatar (RF-06).
+# GO-GROUP · Fase final · Bloque de pulido visual: accesorios del avatar (RF-03).
 # Uso: python docs/fase-final/verificar-accesorios.py [http://localhost:5080]
 import sys
 import json, time, urllib.request, urllib.error

@@ -122,6 +122,30 @@ public class VacaPaseAdminTests
     }
 
     [Fact]
+    public async Task EliminarAportacion_SoloQuienLaRegistro_MientrasEstePendiente_YBorraElComprobante()
+    {
+        await using var db = Fabrica.CrearDb();
+        var (viajeId, org, part) = await ViajeAsync(db);
+        var almacen = new AlmacenamientoFalso();
+        var vaca = Vaca(db, almacen);
+        var mia = await vaca.RegistrarAsync(viajeId, part, 800m, Archivo(Jpg));
+        var confirmada = await vaca.RegistrarAsync(viajeId, part, 200m, Archivo(Jpg));
+        await vaca.ConfirmarAsync(confirmada.Id, org);
+
+        // El organizador no puede borrar la aportación de otro (403).
+        var ajena = await Assert.ThrowsAsync<ProhibidoException>(() => vaca.EliminarAsync(mia.Id, org));
+        Assert.Equal(CodigosError.SoloQuienAporto, ajena.Codigo);
+        // Una aportación confirmada ya no se borra (409).
+        var yaConfirmada = await Assert.ThrowsAsync<ConflictoException>(() => vaca.EliminarAsync(confirmada.Id, part));
+        Assert.Equal(CodigosError.AportacionYaConfirmada, yaConfirmada.Codigo);
+
+        await vaca.EliminarAsync(mia.Id, part);
+
+        Assert.Equal([confirmada.Id], db.Aportaciones.Select(a => a.Id));
+        Assert.Single(almacen.Archivos); // solo queda el comprobante de la confirmada
+    }
+
+    [Fact]
     public async Task EliminarViaje_BorraTambienLosArchivosDeLosComprobantes()
     {
         await using var db = Fabrica.CrearDb();

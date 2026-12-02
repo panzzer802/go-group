@@ -15,9 +15,12 @@ public static class SeedData
     /// <summary>Correo del administrador semilla.</summary>
     public const string AdminCorreo = "admin@gogroup.mx";
 
-    // Hash BCrypt (costo 12) de la contraseña de desarrollo "AdminGoGroup2026".
-    // HasData necesita valores fijos; CAMBIA esta contraseña antes de publicar (ver README).
-    private const string AdminPasswordHash = "$2a$12$xD8tsi4TITbdWmTgfVlDNOGrt68LvbeHrdnr2IuFAmvr6KB9HMYIO";
+    /// <summary>
+    /// Hash que insertó la migración Inicial (HasData necesita valores fijos). Ya NO es válido:
+    /// al arrancar, SemillaAdministrador lo reemplaza por el de Seed:AdminPassword o lo borra.
+    /// Se conserva aquí solo para que el modelo coincida con la migración y para reconocerlo.
+    /// </summary>
+    public const string HashDeLaMigracion = "$2a$12$xD8tsi4TITbdWmTgfVlDNOGrt68LvbeHrdnr2IuFAmvr6KB9HMYIO";
 
     private static readonly DateTime FechaSemilla = new(2026, 11, 16, 0, 0, 0, DateTimeKind.Utc);
 
@@ -28,7 +31,7 @@ public static class SeedData
             Id = 1,
             Nombre = "Administrador GO-GROUP",
             Correo = AdminCorreo,
-            PasswordHash = AdminPasswordHash,
+            PasswordHash = HashDeLaMigracion,
             ProveedorAuth = ProveedorAuth.Local,
             AvatarAnimal = "buho",
             Rol = RolGlobal.Admin,
