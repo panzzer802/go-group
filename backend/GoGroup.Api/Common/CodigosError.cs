@@ -56,4 +56,19 @@ public static class CodigosError
     public const string VotacionCerrada = "VOTACION_CERRADA";
     public const string YaVoto = "YA_VOTO";
     public const string OpcionInvalida = "OPCION_INVALIDA";
+
+    // Vaca (RF-11)
+    public const string AportacionNoEncontrada = "APORTACION_NO_ENCONTRADA";
+    public const string AportacionYaConfirmada = "APORTACION_YA_CONFIRMADA";
+    public const string ComprobanteInvalido = "COMPROBANTE_INVALIDO";
+    public const string MontoInvalido = "MONTO_INVALIDO";
+
+    // Pase de lista (RF-13)
+    public const string PaseNoEncontrado = "PASE_NO_ENCONTRADO";
+    public const string PaseExpirado = "PASE_EXPIRADO";
+    public const string YaConfirmo = "YA_CONFIRMO";
+
+    // Administración (RF-15)
+    public const string NoPuedeDesactivarse = "NO_PUEDE_DESACTIVARSE";
+    public const string PlantillaInvalida = "PLANTILLA_INVALIDA";
 }
