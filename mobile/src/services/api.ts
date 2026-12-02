@@ -1,0 +1,69 @@
+import axios, { AxiosError, type AxiosResponse } from 'axios';
+
+import { useAuthStore } from '../store/authStore';
+import type { ApiResponse } from '../types/api';
+
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
+
+/** Error normalizado que reciben las pantallas (código y mensaje de la API). */
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status?: number;
+
+  constructor(code: string, message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export const api = axios.create({
+  baseURL: `${API_URL}/api`,
+  timeout: 15000,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+// 1) Interceptor de petición: agrega el JWT a cada llamada.
+api.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().token;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+// 2) Interceptor de respuesta: convierte cualquier error en ApiError y cierra la sesión ante un 401.
+api.interceptors.response.use(
+  (respuesta) => respuesta,
+  async (error: AxiosError<ApiResponse<unknown>>) => {
+    const status = error.response?.status;
+    const cuerpo = error.response?.data;
+
+    if (status === 401 && useAuthStore.getState().token) {
+      await useAuthStore.getState().cerrarSesion();
+      return Promise.reject(new ApiError('SESION_EXPIRADA', 'Tu sesión expiró. Inicia sesión de nuevo.', 401));
+    }
+    if (cuerpo?.error) {
+      return Promise.reject(new ApiError(cuerpo.error.code, cuerpo.error.message, status));
+    }
+    if (!error.response) {
+      return Promise.reject(
+        new ApiError(
+          'SIN_CONEXION',
+          'No pudimos conectar con el servidor. Revisa tu conexión y que la API esté encendida.',
+        ),
+      );
+    }
+    return Promise.reject(new ApiError('ERROR_DESCONOCIDO', 'Ocurrió un error inesperado. Intenta de nuevo.', status));
+  },
+);
+
+/** Extrae `data` de ApiResponse<T>. */
+export function desenvolver<T>(respuesta: AxiosResponse<ApiResponse<T>>): T {
+  return respuesta.data.data as T;
+}
+
+/** Mensaje legible para mostrar en pantalla a partir de cualquier error. */
+export function mensajeDeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return 'Ocurrió un error inesperado.';
+}

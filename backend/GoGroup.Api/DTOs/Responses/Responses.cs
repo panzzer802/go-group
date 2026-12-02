@@ -1,0 +1,57 @@
+using GoGroup.Api.Models.Enums;
+
+namespace GoGroup.Api.DTOs.Responses;
+
+public sealed record UsuarioResponse(
+    int Id,
+    string Nombre,
+    string Correo,
+    string? FotoUrl,
+    string? AvatarAnimal,
+    RolGlobal Rol,
+    ProveedorAuth ProveedorAuth,
+    IReadOnlyList<string> AvatarAccesorios);
+
+public sealed record AuthResponse(string Token, DateTime ExpiraEn, UsuarioResponse Usuario);
+
+public sealed record MiembroResponse(
+    int UsuarioId,
+    string Nombre,
+    string? AvatarAnimal,
+    string? FotoUrl,
+    RolEnViaje RolEnViaje,
+    DateTime FechaUnion,
+    IReadOnlyList<string> AvatarAccesorios);
+
+public sealed record ViajeResumenResponse(
+    int Id,
+    string Nombre,
+    string Destino,
+    TipoViaje Tipo,
+    DateOnly FechaInicio,
+    DateOnly FechaFin,
+    decimal? PresupuestoPorPersona,
+    string? CodigoInvitacion,
+    int TotalMiembros,
+    RolEnViaje MiRol,
+    // Progreso de la vaca: cuántos integrantes ya aportaron (null en viajes individuales).
+    VacaResponse? Vaca);
+
+/// <summary>Progreso de la vaca: integrantes con su aportación confirmada (MiembrosViaje.Confirmado = 1) de un total.</summary>
+public sealed record VacaResponse(int Aportaron, int Total);
+
+public sealed record ViajeDetalleResponse(
+    int Id,
+    string Nombre,
+    string Destino,
+    TipoViaje Tipo,
+    DateOnly FechaInicio,
+    DateOnly FechaFin,
+    decimal? PresupuestoPorPersona,
+    string? CodigoInvitacion,
+    int TotalMiembros,
+    RolEnViaje MiRol,
+    VacaResponse? Vaca,
+    int CreadoPorId,
+    DateTime FechaCreacion,
+    IReadOnlyList<MiembroResponse> Miembros);

@@ -1,0 +1,937 @@
+# GO-GROUP · Resumen de la fase final
+
+Cada bloque se trabaja en su rama `feature/<bloque>` desde `develop`, se integra sin squash y se sube al terminar.
+Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendientes al iniciar la fase).
+
+| Bloque | Requerimientos | Rama | Estado |
+|---|---|---|---|
+| 1. Gastos y balance | RF-09, RF-10 (CU-02, CU-03, OE-4) | `feature/gastos` | Completo |
+| 2. Pendientes rápidos | Notas por día (RF-08), hora nativa (RF-07) y modo individual (RF-17) | `feature/pendientes-rapidos` | Completo |
+| 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | `feature/catalogo-votaciones-ruleta` | Completo |
+| 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | `feature/vaca-pase-lista-admin` | Completo |
+| 5. Pulido visual | Login con el planeta, accesorios del avatar (RF-06) | `feature/pulido-visual` | Completo |
+| 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | `feature/cierre` | Completo |
+
+Orden acordado después del bloque 1. Los comprobantes de la vaca se guardarán en `wwwroot/uploads/comprobantes` con nombre aleatorio, detrás de `IAlmacenamientoArchivos` (implementación local, intercambiable por Azure Blob Storage) y servidos solo a los integrantes.
+
+**Herramientas compartidas por todos los bloques**
+
+- Colección de Postman: `docs/postman/GO-GROUP_FaseFinal.postman_collection.json`, generada con `python docs/postman/generar_fase_final.py`. Cada bloque agrega su carpeta.
+- Scripts de verificación contra la API real: `docs/fase-final/verificar-<bloque>.py [url]`.
+
+---
+
+## Bloque 1 · Gastos y balance (RF-09, RF-10)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 50/50 (18 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `verificar-gastos.py` contra SQL Server: 20/20.
+- Colección de Postman con un ejecutor en Python que revisa el código HTTP y `error.code`: 25/25. Newman no se ejecutó (ver Problemas).
+
+Sin cambios de esquema: `Gastos`, `GastoParticipantes` y `Liquidaciones` ya existían desde la migración `Inicial`.
+
+### Qué se hizo
+
+**Backend (3 capas)**
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Controller | `Controllers/GastosController.cs` | 7 endpoints; solo lee el usuario del token y responde con `ApiResponse`. |
+| Service | `Services/GastoService.cs` | CRUD de gastos con sus reglas: integrantes (403), participantes válidos (400), reparto al centavo y editar o eliminar solo quien pagó o el organizador (403). |
+| Service | `Services/BalanceService.cs` | Saldos (pagado − le corresponde + pagos enviados − pagos recibidos), transferencias y registro de pagos con tope de la deuda. |
+| Lógica pura | `Services/CalculadoraBalance.cs` | `DividirEnPartesIguales` y `CalcularTransferencias` (algoritmo de liquidación) sin acceso a datos. |
+| Reglas comunes | `Services/ReglasViaje.cs` | `ExigirIntegranteAsync` (404/403) y `EsOrganizador()`, para reutilizar en los siguientes bloques. |
+| Repository | `Repositories/GastoRepository.cs` | Única capa con EF Core: gastos con quien pagó y sus participantes, y las liquidaciones. |
+| DTOs | `DTOs/Requests/GastoRequests.cs`, `DTOs/Responses/GastoResponses.cs` | `GastoRequest`, `LiquidacionRequest`, `GastoResponse`, `BalanceResponse`, `SaldoResponse`, `TransferenciaResponse` y `LiquidacionResponse`. |
+| Errores | `Common/CodigosError.cs` | `GASTO_NO_ENCONTRADO`, `PARTICIPANTE_NO_ES_MIEMBRO`, `SIN_PARTICIPANTES`, `SOLO_PAGADOR_U_ORGANIZADOR`, `PAGO_INVALIDO` y `MONTO_EXCEDE_DEUDA`. |
+| Pruebas | `GoGroup.Tests/CalculadoraBalanceTests.cs`, `GoGroup.Tests/GastoServiceTests.cs` | 18 casos (ver Pruebas). |
+
+**App**
+
+| Archivo | Qué hace |
+|---|---|
+| `types/dtos.ts`, `services/gastosService.ts`, `hooks/useGastos.ts` | Tipos, llamadas HTTP y React Query. Al crear, editar o eliminar un gasto se invalidan la lista y el balance; un pago invalida el balance. |
+| `schemas/gastoSchemas.ts` | Zod con las mismas reglas del backend: concepto de 2 a 100 caracteres, monto > 0 con 2 decimales (acepta coma), categoría, quién pagó y al menos un participante. |
+| `utils/dinero.ts` | El mismo reparto al centavo que el backend, para mostrar "a cada uno le toca" antes de guardar. |
+| `components/trip/PestanaGastos.tsx` | Pestaña Gastos del detalle: total, "Te deben / Debes / Estás a mano" y accesos a Gastos y Cuentas del viaje. |
+| `screens/trip/GastosScreen.tsx` | `FlatList` de gastos con refresco nativo, skeleton, vacío y error. |
+| `screens/trip/FormularioGastoScreen.tsx` | Registrar o editar un gasto con React Hook Form y Zod. |
+| `screens/trip/BalanceScreen.tsx` | `FlatList` de transferencias con "Marcar como pagado", saldos e historial de pagos. |
+| `components/trip/categorias.ts`, `components/ui/iconos.ts` | Ícono lucide por categoría y 10 íconos nuevos. |
+| `navigation/TripStack.tsx`, `navigation/tipos.ts` | Rutas `Gastos`, `FormularioGasto` (de abajo hacia arriba) y `Balance`. |
+
+### Endpoints
+
+Todos requieren JWT y responden `{ success, data, error }`.
+
+| Método | Ruta | Respuestas | Regla |
+|---|---|---|---|
+| GET | `/api/viajes/{id}/gastos` | 200, 403, 404 | Solo integrantes; del más reciente al más antiguo. |
+| POST | `/api/viajes/{id}/gastos` | 201, 400, 403 | Monto > 0, al menos un participante y todos (incluido quien pagó) deben ser integrantes. |
+| GET | `/api/gastos/{id}` | 200, 403, 404 | Solo integrantes. |
+| PUT | `/api/gastos/{id}` | 200, 400, 403, 404 | Solo quien pagó o el organizador; se recalcula el reparto. |
+| DELETE | `/api/gastos/{id}` | 204, 403, 404 | Solo quien pagó o el organizador. |
+| GET | `/api/viajes/{id}/balance` | 200, 403, 404 | Total, promedio por persona, saldos, transferencias mínimas y pagos registrados. |
+| POST | `/api/viajes/{id}/liquidaciones` | 201, 400, 403 | Lo registra quien paga, quien recibe o el organizador; no puede superar la deuda actual. |
+
+### Pantallas
+
+- **Detalle del viaje, pestaña Gastos:**
+  - Tarjeta con el total gastado y tu saldo en verde ("Te deben $350"), en rojo ("Debes $350") o en neutro ("Estás a mano").
+  - Filas "Gastos (N)" y "Cuentas del viaje (N pagos / A mano)".
+  - Botón principal "Agregar gasto".
+  - Estados de carga, error con reintento y vacío.
+- **Gastos:**
+  - Lista con el ícono de la categoría, el concepto, "Pagó Jesús · entre 3 · 12 dic" y el monto.
+  - Tocar un gasto propio (o cualquiera, si eres organizador) lo abre para editar; el ícono de basura pide confirmación.
+  - Botón "+" en la barra, jalar para refrescar y el total de gastos arriba de la lista.
+- **Nuevo gasto / Editar gasto:**
+  - Una sola pantalla con concepto, monto, categoría (chips) y quién pagó (chips con avatar).
+  - Participantes con casillas (por defecto, todos) y lo que le toca a cada uno, que se actualiza mientras escribes el monto.
+  - Atajo "Elegir a todos / Quitar a todos".
+  - En un viaje individual solo se muestran concepto, monto y categoría.
+- **Cuentas del viaje:**
+  - Total gastado y promedio por persona.
+  - Saldo de cada integrante ("le deben $350", "debe $350", "a mano"); quien salió del viaje con saldo pendiente aparece como "(salió)".
+  - Tarjetas "Jesús → José $350" con "Marcar como pagado" para quien paga, quien recibe o el organizador. Al confirmar se registra el pago y el balance se recalcula.
+  - "Están a mano" cuando no hay transferencias, e historial de pagos.
+
+Diseño: tokens del tema, íconos lucide, ningún emoji y ninguna animación nueva (las pantallas reutilizan la escala al presionar y la transición de la pila).
+
+### Fragmentos de código
+
+**a) Reparto al centavo** (`CalculadoraBalance.cs`). La suma siempre es el monto exacto:
+
+```csharp
+var centavos = (long)decimal.Round(monto * 100m, 0, MidpointRounding.AwayFromZero);
+var baseCentavos = centavos / partes;
+var sobrante = centavos % partes;
+return Enumerable.Range(0, partes)
+    .Select(i => (baseCentavos + (i < sobrante ? 1 : 0)) / 100m)   // $100 / 3 = 33.34 + 33.33 + 33.33
+    .ToList();
+```
+
+**b) Algoritmo de liquidación** (`CalculadoraBalance.cs`). En cada vuelta al menos un saldo llega a cero, así que con n personas hay como máximo n − 1 transferencias (OE-4):
+
+```csharp
+while (deudores.Count > 0 && acreedores.Count > 0)
+{
+    var deudor = deudores[0];        // el que más debe
+    var acreedor = acreedores[0];    // al que más le deben
+    var monto = Math.Min(deudor.Monto, acreedor.Monto);
+    resultado.Add(new Transferencia(deudor.Id, acreedor.Id, monto));
+    // ...se reinsertan los restos, ordenados de mayor a menor
+}
+```
+
+**c) Un pago no puede dejar a nadie "al revés"** (`BalanceService.cs`):
+
+```csharp
+var maximo = Math.Min(Math.Max(0, -deudor.Saldo), Math.Max(0, acreedor.Saldo));
+if (monto > maximo)
+    throw new ValidacionException(CodigosError.MontoExcedeDeuda, ...);
+```
+
+**d) Editar participantes con llave compuesta** (`GastoService.cs`). Se actualiza a quien sigue, se quita a quien sale y se agrega a los nuevos; borrar y volver a insertar la misma llave `(GastoId, UsuarioId)` en el mismo `SaveChanges` falla en EF:
+
+```csharp
+foreach (var p in gasto.Participantes.Where(p => !reparto.ContainsKey(p.UsuarioId)).ToList())
+    gasto.Participantes.Remove(p);
+foreach (var (id, monto) in reparto)
+{
+    var existente = gasto.Participantes.FirstOrDefault(p => p.UsuarioId == id);
+    if (existente is null) gasto.Participantes.Add(new GastoParticipante { UsuarioId = id, MontoAsignado = monto });
+    else existente.MontoAsignado = monto;
+}
+```
+
+**e) Vista previa del reparto en la app** (`FormularioGastoScreen.tsx`). Usa el mismo orden por id que el backend para que los centavos sobrantes caigan en las mismas personas:
+
+```tsx
+const reparto = montoValido ? dividirEnPartesIguales(montoANumero(montoTexto), elegidos.length) : [];
+const montoDe = (id: number) => {
+  const orden = elegidos.map((m) => m.usuarioId).sort((a, b) => a - b);
+  const i = orden.indexOf(id);
+  return i >= 0 && reparto.length ? reparto[i] : null;
+};
+```
+
+### Pruebas
+
+**xUnit:**
+
+- `CalculadoraBalanceTests`
+  - `DividirEnPartesIguales_SumaSiempreElMontoExacto` (3 casos).
+  - `CalcularTransferencias_EjemploDelDocumento_JesusLePagaAJose`.
+  - `CalcularTransferencias_ComoMaximoNMenos1_YTodosQuedanEnCero` (6 casos, de 2 a 8 personas).
+- `GastoServiceTests`
+  - Reparto al centavo.
+  - Sin participantes (400).
+  - Participante que no es integrante (400).
+  - No integrante (403).
+  - Quien no pagó no edita (403) y el organizador sí cambia los participantes.
+  - Un gasto opcional solo afecta a quienes participaron.
+  - Un pago salda la deuda y no permite pagar de más (400).
+  - Un tercero no registra pagos ajenos (403).
+
+**Contra la API real:** `python docs/fase-final/verificar-gastos.py http://localhost:5080`. Son 20 casos, entre ellos que eliminar un viaje con pagos registrados responda 204 (cascada).
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| El PDF v1.2 no estaba en el repositorio al iniciar | Se empezó con el PDF de la semana 1 y los resúmenes; al aparecer el v1.2 se comparó y los requerimientos de gastos no cambiaban. |
+| `dotnet run` con `--contentRoot` relativo buscaba la carpeta dentro de `bin/` | Se pasó la ruta absoluta del proyecto. La API temporal corrió en el puerto 5199 y se cerró al terminar. |
+| Newman no está instalado y el permiso para descargarlo con `npx` fue denegado | Un ejecutor en Python (fuera del repositorio) envió las 25 peticiones de la colección y revisó el código HTTP y `error.code`: 25/25. **Falta correr la colección en Postman o Newman para ver las aserciones en JS.** |
+| Una `FlatList` dentro del `ScrollView` del detalle provoca la advertencia de listas virtualizadas anidadas | La pestaña solo muestra el resumen; las listas viven en sus propias pantallas con `FlatList`. |
+| Al editar, un participante que ya salió del viaje sería rechazado por el backend | El formulario solo conserva a los integrantes actuales. |
+| Git sigue sin identidad configurada en la laptop | Los commits usan la misma identidad de las semanas anteriores, sin modificar la configuración global. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | Editar o eliminar un gasto: **solo quien pagó o el organizador** (la tabla dice "integrante"). Nuevo código `SOLO_PAGADOR_U_ORGANIZADOR` (403). | Mismo criterio que se adoptó para las actividades en la v1.2; la tabla `Gastos` no tiene un campo de creador, así que se usa `PagadoPorId`. |
+| 2 | 2.4 API | Nuevo endpoint `GET /api/gastos/{id}`. | El formulario de edición carga el gasto con su reparto. |
+| 3 | 2.4 API | `POST /liquidaciones` lo registra quien paga, quien recibe o el organizador, y el monto no puede superar la deuda actual (`MONTO_EXCEDE_DEUDA`, 400). | Evitar pagos registrados por terceros y saldos invertidos. |
+| 4 | 2.3 Errores | Nuevos códigos: `GASTO_NO_ENCONTRADO` (404), `SIN_PARTICIPANTES`, `PARTICIPANTE_NO_ES_MIEMBRO`, `PAGO_INVALIDO` y `MONTO_EXCEDE_DEUDA` (400). | CU-02, flujos 6b y 6c; CU-03, paso 5. |
+| 5 | 1.7 RF-10 | "Gasto por persona" = total ÷ integrantes actuales (`promedioPorPersona`); lo que le toca a cada quien se muestra en su saldo (`corresponde`). | Con gastos opcionales, el promedio no es lo que paga cada uno. |
+| 6 | 1.9 CU-03 | El balance incluye a quien salió del viaje si todavía tiene saldo pendiente, marcado con `esIntegrante: false`. | Que una deuda no desaparezca porque alguien salió del grupo. |
+| 7 | 2.2 Pantallas | El monto se divide en partes iguales entre los participantes elegidos; no hay montos personalizados por persona. | Es lo que describe CU-02; los montos personalizados quedan como mejora futura. |
+
+### Pendiente
+
+- Probar en el celular y tomar las capturas (lista abajo).
+- Correr `GO-GROUP_FaseFinal.postman_collection.json` en Postman (o Newman) para ver las aserciones en verde.
+- Reiniciar la API del puerto 5080 para que tome los endpoints nuevos.
+- Que no se pueda salir del viaje con saldo pendiente (hoy se permite y la deuda queda visible en el balance).
+
+### Qué probar en el celular
+
+1. Viaje grupal con 3 integrantes → pestaña Gastos vacía → "Agregar gasto": $100 de comida entre los 3 (se ve $33.34 / $33.33 / $33.33).
+2. Quitar a una persona y ver cómo cambia el reparto en vivo; guardar sin participantes (aparece el error y el campo tiembla).
+3. Con otra cuenta (participante): el gasto ajeno no se puede editar y no tiene basura.
+4. Cuentas del viaje: saldos y "X → Y $..."; "Marcar como pagado" → "Están a mano" e historial de pagos.
+5. Jalar para refrescar en Gastos y en Cuentas; modo avión para ver el estado de error con "Reintentar".
+6. Viaje individual: el formulario solo pide concepto, monto y categoría; no aparece "Cuentas del viaje".
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Swagger con el grupo **Gastos** (7 endpoints). |
+| 2 | Terminal: `dotnet test` con 50/50 y `verificar-gastos.py` con 20/20. |
+| 3 | Pestaña Gastos con el total y "Te deben ...". |
+| 4 | Formulario de gasto con participantes y el monto de cada uno. |
+| 5 | Lista de gastos con varias categorías. |
+| 6 | Cuentas del viaje con transferencias y el botón "Marcar como pagado". |
+| 7 | Cuentas del viaje en "Están a mano" con el historial de pagos. |
+| 8 | Postman Runner con la carpeta "1. Gastos y balance" en verde. |
+
+---
+
+## Bloque 2 · Pendientes rápidos: notas por día, hora nativa y modo individual (RF-07, RF-08, RF-17)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 53/53 (3 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `verificar-pendientes.py`: 19/19.
+- `verificar-gastos.py`: 20/20 (regresión).
+- Colección de Postman con el ejecutor en Python: 34/34.
+
+Sin cambios de esquema: `Notas.Fecha` ya existía y el tipo del viaje ya estaba en `Viajes.Tipo`.
+
+### Qué se hizo
+
+**Backend**
+
+| Archivo | Cambio |
+|---|---|
+| `Services/ReglasViaje.cs` | `ExigirGrupal(viaje, funcion)`: 400 `SOLO_VIAJE_GRUPAL` en un viaje individual. La usarán también la vaca, las votaciones y el pase de lista. |
+| `Services/ViajeService.cs` | Listar integrantes y quitar a otra persona exigen un viaje grupal. Salirse sigue igual: el dueño de un viaje individual recibe `ORGANIZADOR_NO_PUEDE_SALIR`. |
+| `Services/BalanceService.cs` | Registrar pagos entre integrantes exige un viaje grupal. El balance sí funciona en un viaje individual (gastos personales, sin transferencias). |
+| `Common/CodigosError.cs` | `SOLO_VIAJE_GRUPAL`. |
+| `GoGroup.Tests/ModoIndividualTests.cs` | 3 pruebas (ver Pruebas). |
+
+**App**
+
+| Archivo | Cambio |
+|---|---|
+| `screens/trip/NotasScreen.tsx` (antes `NotasActividadScreen.tsx`) | La hoja recibe `actividadId` **o** `fecha`. Ahora usa `FlatList` con estados de carga, error con reintento y vacío. En un viaje individual no muestra el autor. |
+| `hooks/useItinerario.ts`, `services/itinerarioService.ts`, `types/dtos.ts` | `FiltroNotas` (actividad o día) y una clave de caché por cada uno. Solo las notas de actividad invalidan el contador de la lista. |
+| `components/ui/CampoHora.tsx` | Selector de hora nativo: reloj de 24 h en Android y rueda en iOS, con el estilo de `CampoTexto`. La hora es opcional y se quita con la X. |
+| `schemas/itinerarioSchemas.ts` | `actividadSchema` (Zod) con las mismas reglas que `ActividadRequest`. |
+| `components/trip/PestanaItinerario.tsx` | Formulario de actividad con React Hook Form, Zod y `CampoHora` (antes, validación manual y la hora como texto HH:mm). Fila "Notas del día · N". En un viaje individual no se muestra "por Jesús". |
+| `screens/home/FormularioViajeScreen.tsx`, `screens/trip/DetalleViajeScreen.tsx` | En un viaje individual el campo es "Presupuesto", no "Presupuesto por persona". |
+| `screens/trip/GastosScreen.tsx` | En un viaje individual cada gasto muestra solo la fecha. |
+
+**RF-17 en la app, pantalla por pantalla:**
+
+| Pantalla | Viaje individual |
+|---|---|
+| Inicio (tarjeta) | "Individual" en lugar del número de personas; sin barra de la vaca. |
+| Detalle | Sin código de invitación, sin integrantes, sin vaca y sin pestaña Votos; "Más" solo tiene Editar y Eliminar. |
+| Itinerario y notas | Sin autor ni "por …". |
+| Gastos | Sin "quién pagó", sin participantes y sin "Cuentas del viaje"; solo el total. |
+| Crear o editar viaje | "Presupuesto (MXN)" y el subtítulo "Lo que piensas gastar". |
+
+### Endpoints
+
+No hay endpoints nuevos. Cambia la respuesta de:
+
+| Método | Ruta | Nuevo caso |
+|---|---|---|
+| GET | `/api/viajes/{id}/miembros` | 400 `SOLO_VIAJE_GRUPAL` en un viaje individual. |
+| DELETE | `/api/viajes/{id}/miembros/{usuarioId}` | 400 `SOLO_VIAJE_GRUPAL` al quitar a otra persona en un viaje individual. |
+| POST | `/api/viajes/{id}/liquidaciones` | 400 `SOLO_VIAJE_GRUPAL` en un viaje individual. |
+| GET | `/api/viajes/{id}/notas?fecha=yyyy-MM-dd` | Ya existía; ahora lo usa la app para las notas del día. |
+
+### Pantallas
+
+- **Itinerario:** debajo de la tira de días aparece la fila "Notas del día · 2 notas", que abre la hoja con el título "Día 1 · sábado 12 de diciembre".
+- **Hoja de notas:** "Notas" (de una actividad) o "Notas del día". Lista virtualizada, autor solo en viajes grupales y un mensaje vacío propio para el día.
+- **Formulario de actividad:** el campo Hora abre el reloj nativo y muestra "Sin hora" o "09:30" con una X para quitarla. Los errores aparecen debajo de cada campo y el campo tiembla.
+
+### Fragmentos de código
+
+**a) Regla común del modo individual** (`ReglasViaje.cs`):
+
+```csharp
+public static void ExigirGrupal(Viaje viaje, string funcion)
+{
+    if (viaje.Tipo != TipoViaje.Grupal)
+        throw new ValidacionException(CodigosError.SoloViajeGrupal, $"{funcion} solo está disponible en viajes grupales.");
+}
+```
+
+**b) Notas de una actividad o de un día con una sola hoja** (`useItinerario.ts`):
+
+```ts
+export type FiltroNotas = { actividadId: number; fecha?: undefined } | { fecha: string; actividadId?: undefined };
+
+function claveNotas(viajeId: number, filtro: FiltroNotas) {
+  return filtro.actividadId !== undefined
+    ? clavesItinerario.notasActividad(viajeId, filtro.actividadId)
+    : clavesItinerario.notasDia(viajeId, filtro.fecha);
+}
+```
+
+**c) Hora nativa con valor opcional** (`CampoHora.tsx`):
+
+```tsx
+const abrir = () => {
+  if (Platform.OS === 'android') {
+    DateTimePickerAndroid.open({ value: aFecha(valor), mode: 'time', is24Hour: true, onChange: alCambiar });
+  } else {
+    setMostrarIOS((m) => !m);
+  }
+};
+```
+
+### Pruebas
+
+**xUnit (`ModoIndividualTests`):**
+
+- `ListarIntegrantes_ViajeIndividual_LanzaSoloViajeGrupal`
+- `RegistrarPago_ViajeIndividual_LanzaSoloViajeGrupal`
+- `GastosPersonales_ViajeIndividual_SeRegistranSinTransferencias`
+
+**Contra la API real** (`verificar-pendientes.py`): notas de actividad y de día, día fuera del viaje (400), el listado del día solo trae notas generales, integrantes en un viaje grupal (200) e individual (400 `SOLO_VIAJE_GRUPAL`), el dueño no puede salirse, gasto personal (201), gasto con otra persona (400), balance sin transferencias y pago en un viaje individual (400).
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| La hoja de notas solo servía para actividades | Se generalizó con `FiltroNotas` y se renombró a `Notas`. |
+| Dos cuerpos JSON del generador de Postman quedaron con saltos de línea reales dentro de una cadena | Se reescribieron con el ayudante `cuerpo_gasto` y una cadena de una línea. |
+| Commits de la app | El renombre de la hoja y la pestaña quedaron en commits distintos: la app compila al final de la rama, no en el commit intermedio. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.3 Errores | Nuevo código `SOLO_VIAJE_GRUPAL` (400) para las funciones de grupo en un viaje individual. | RF-17 también se cumple en el servidor, no solo ocultando botones. |
+| 2 | 2.4 API | `GET /viajes/{id}/miembros`, quitar a otra persona y `POST /liquidaciones` responden 400 en viajes individuales. | Mismo motivo. |
+| 3 | 1.7 RF-17 | Un viaje individual **sí** tiene gastos y balance (gastos personales, sin transferencias); el presupuesto se llama "Presupuesto". | El alcance (1.5) incluye "gastos personales" en el modo individual. |
+| 4 | 2.2 Pantallas | `NotasActividad` pasa a ser `Notas` (actividad o día). La hora de una actividad se elige con el selector nativo. | RF-08 pide notas por día; mejor experiencia al capturar la hora. |
+
+### Qué probar en el celular
+
+1. Itinerario → "Notas del día" → agregar dos notas; cambiar de día (contador en "Ninguna") y regresar.
+2. Notas de una actividad: el contador de la actividad sube y "Notas del día" no cambia.
+3. Nueva actividad → Hora: se abre el reloj nativo de 24 h; elegir 09:30, quitarla con la X y guardar sin título (los campos tiemblan).
+4. Crear un viaje individual: el paso 3 dice "Presupuesto (MXN)"; en el detalle no hay código, integrantes, vaca ni pestaña Votos.
+5. En el viaje individual: un gasto sin "quién pagó" ni participantes, la pestaña Gastos sin "Cuentas del viaje" y las notas sin autor.
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Itinerario con la fila "Notas del día · 2 notas". |
+| 2 | Hoja "Notas del día" con dos notas. |
+| 3 | Selector de hora nativo abierto sobre el formulario de actividad. |
+| 4 | Formulario de actividad con errores de validación. |
+| 5 | Detalle de un viaje individual (sin código, integrantes ni Votos). |
+| 6 | Formulario de gasto en un viaje individual (solo concepto, monto y categoría). |
+| 7 | Terminal con `dotnet test` en 53/53 y `verificar-pendientes.py` en 19/19. |
+
+---
+
+## Bloque 3 · Catálogo, votaciones y ruleta (RF-14, RF-12, RF-16)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 63/63 (10 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `verificar-catalogo-votaciones.py`: 37/37.
+- Regresión: `verificar-gastos.py` 20/20 y `verificar-pendientes.py` 19/19.
+- Colección de Postman con el ejecutor en Python: 51/51.
+- `npx expo export --platform android`: el bundle compila (7 MB), así que no hay errores de importación que `tsc` no detecte (SVG, worklets, íconos).
+
+Sin cambios de esquema: `PlantillasCatalogo`, `ActividadesPlantilla`, `Votaciones`, `OpcionesVotacion` y `Votos` ya existían (con el índice único `(VotacionId, UsuarioId)`), igual que las 3 plantillas semilla.
+
+### Qué se hizo
+
+**Backend**
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Controllers | `CatalogoController.cs`, `VotacionesController.cs` | 3 y 4 endpoints; solo leen el usuario del token y responden con `ApiResponse`. |
+| Service | `CatalogoService.cs` | Filtros validados (personas de 1 a 8, rango de días) y "usar": arma el `CrearViajeRequest` con el destino, la duración y el costo de la plantilla. Una plantilla inactiva responde 404. |
+| Service | `ViajeService.CrearDesdePlantillaAsync` | Crea el viaje, el organizador y las actividades (día N → FechaInicio + N − 1) en **un solo `SaveChanges`** y guarda `PlantillaId`. |
+| Service | `VotacionService.cs` | Solo viajes grupales; crear y cerrar solo el organizador; de 2 a 8 opciones distintas; un voto por persona; nada de votar en una votación cerrada ni por una opción de otra votación. |
+| Repository | `CatalogoVotacionRepositories.cs` | `CatalogoRepository` (filtros en SQL, actividades ordenadas) y `VotacionRepository`, que atrapa el `DbUpdateException` del índice único cuando llegan dos votos al mismo tiempo. |
+| DTOs | `CatalogoVotacionRequests.cs`, `CatalogoVotacionResponses.cs` | `UsarPlantillaRequest`, `CrearVotacionRequest`, `VotarRequest`, `PlantillaResumenResponse`, `PlantillaDetalleResponse` y `VotacionResponse` (con `miVotoOpcionId`, `totalVotos` y `totalIntegrantes`). |
+| Errores | `CodigosError.cs` | `PLANTILLA_NO_ENCONTRADA` (404), `VOTACION_NO_ENCONTRADA` (404), `VOTACION_CERRADA` (409), `YA_VOTO` (409) y `OPCION_INVALIDA` (400). |
+
+**App**
+
+| Archivo | Qué hace |
+|---|---|
+| `screens/explore/ExplorarScreen.tsx` | Deja de ser un marcador: `FlatList` del catálogo con chips de personas (Todas, Solo yo, 2, 4, 6, 8) y duración (1 a 3, 4 o 5, 6 o más). Al cambiar de filtro conserva la lista anterior (`keepPreviousData`) con opacidad baja mientras llega la nueva. |
+| `screens/explore/DetallePlantillaScreen.tsx` | Datos de la plantilla, actividades por día en una `FlatList` y el formulario "Usar esta plantilla" (React Hook Form + Zod) con el regreso calculado. Al crear, abre el viaje nuevo. |
+| `components/trip/TarjetaVotacion.tsx` | Votación: tocar una opción vota (con confirmación, porque no se puede cambiar); después se ven las barras de resultados. Muestra la ganadora (trofeo) y el empate con "Desempatar con la ruleta"; el organizador tiene "Cerrar votación". |
+| `components/trip/PestanaVotos.tsx` | Pestaña Votos del detalle: hasta 3 votaciones abiertas, "Ver todas (N)" y "Nueva votación" para el organizador. |
+| `screens/trip/VotacionesScreen.tsx`, `FormularioVotacionScreen.tsx` | `FlatList` con todas las votaciones; formulario con `useFieldArray` de 2 a 8 opciones. |
+| `screens/home/RuletaScreen.tsx` | Ruleta (RF-16) sin backend: de 2 a 12 opciones, la rueda dibujada con `react-native-svg` y el giro con `withTiming` en el hilo de UI. Se abre desde "Más" en el viaje o con las opciones de un empate. |
+| `schemas/votacionSchemas.ts`, `hooks/useCatalogo.ts`, `hooks/useVotaciones.ts`, servicios y `types/dtos.ts` | Zod, React Query y tipos. Votar y cerrar reemplazan la votación en la caché con la respuesta del servidor, sin volver a pedir la lista. |
+| `navigation/*` | Rutas `DetallePlantilla` y `Ruleta` en la pila raíz, y `Votaciones` y `FormularioVotacion` en `TripStack`. |
+
+### Endpoints
+
+| Método | Ruta | Respuestas | Regla |
+|---|---|---|---|
+| GET | `/api/catalogo?personas=&diasMin=&diasMax=` | 200, 400, 401 | Cualquier usuario con sesión; solo plantillas activas, ordenadas por costo. |
+| GET | `/api/catalogo/{id}` | 200, 404 | Con sus actividades por día y hora. |
+| POST | `/api/catalogo/{id}/usar` | 201, 400, 404 | Crea un viaje propio (individual o grupal) con fechas, presupuesto y actividades. |
+| GET | `/api/viajes/{id}/votaciones` | 200, 400, 403 | Solo integrantes de un viaje grupal; las abiertas primero. |
+| POST | `/api/viajes/{id}/votaciones` | 201, 400, 403 | Solo el organizador; de 2 a 8 opciones distintas. |
+| POST | `/api/votaciones/{id}/votos` | 201, 400, 403, 404, 409 | Un voto por persona; votación abierta; opción de esa votación. |
+| PATCH | `/api/votaciones/{id}/cerrar` | 200, 403, 404, 409 | Solo el organizador. |
+
+### Pantallas
+
+- **Explorar:** título, dos filas de chips y las tarjetas con el título, el destino, los días, las personas y el costo por persona. Si ningún plan cumple los filtros, aparece un vacío con "Quitar filtros".
+- **Plan recomendado:** encabezado con los datos, la descripción, el itinerario por día y la tarjeta "Usar esta plantilla" (nombre opcional, Grupal/Individual, salida y regreso calculado).
+- **Pestaña Votos:** tarjetas de las votaciones abiertas. Antes de votar, las opciones se tocan; después aparecen las barras con los votos y una palomita en la tuya.
+- **Votaciones:** la lista completa con refresco y "+" para el organizador.
+- **Nueva votación:** pregunta y opciones dinámicas (agregar y quitar).
+- **Ruleta:** rueda en dos tonos neutros con el puntero de acento; la rebanada ganadora se pinta de acento al terminar, que vibra y anuncia "Salió: …". Debajo están las opciones como chips quitables y el campo para agregar.
+
+### Fragmentos de código
+
+**a) Viaje desde plantilla en una sola transacción** (`ViajeService.cs`):
+
+```csharp
+foreach (var a in plantilla?.Actividades ?? [])
+{
+    var fecha = req.FechaInicio.Value.AddDays(a.Dia - 1);
+    if (fecha > req.FechaFin.Value) continue;
+    viaje.Actividades.Add(new Actividad { Titulo = a.Titulo, Fecha = fecha, HoraInicio = a.Hora,
+                                          CostoEstimado = a.CostoEstimado, CreadoPorId = usuarioId });
+}
+await viajes.AgregarAsync(viaje, ct);   // viaje + organizador + actividades: un SaveChanges
+```
+
+**b) Voto único también ante dos toques simultáneos** (`VotacionRepository`):
+
+```csharp
+db.Votos.Add(voto);
+try { await db.SaveChangesAsync(ct); return true; }
+catch (DbUpdateException)              // índice único (VotacionId, UsuarioId)
+{
+    db.Entry(voto).State = EntityState.Detached;
+    return false;                      // → 409 YA_VOTO
+}
+```
+
+**c) La ruleta decide primero y la animación solo lo muestra** (`RuletaScreen.tsx`):
+
+```tsx
+const indice = Math.floor(Math.random() * n);
+const porcion = 360 / n;
+// El puntero está arriba: la rueda debe girar 360 − (indice + 0.5)·porción (más un desvío dentro de la rebanada).
+const destinoEnVuelta = (360 - (indice + 0.5) * porcion + desvio + 360) % 360;
+const destino = actual + (reducir ? 0 : VUELTAS * 360) + ((destinoEnVuelta - actual + 360) % 360);
+giro.value = withTiming(destino, { duration: reducir ? 300 : 3600, easing: Easing.out(Easing.cubic) }, (fin) => {
+  if (fin) scheduleOnRN(terminar, indice);
+});
+```
+
+### Pruebas
+
+**xUnit (`CatalogoVotacionTests`):**
+
+- `ListarCatalogo_FiltraPorPersonasYDias_YOcultaInactivas`
+- `UsarPlantilla_CreaViajeConFechasPresupuestoYActividadesPorDia`
+- `UsarPlantilla_Inactiva_LanzaNoEncontrada404`
+- `CrearVotacion_Participante_LanzaSoloOrganizador403`
+- `CrearVotacion_OpcionesInvalidas_LanzaOpcionInvalida400` (3 casos: una opción, repetidas y 9 opciones)
+- `Votar_UnaSolaVezPorPersona_YNoEnVotacionCerrada`
+- `Votar_OpcionDeOtraVotacion_LanzaOpcionInvalida400`
+- `Votaciones_ViajeIndividual_LanzaSoloViajeGrupal`
+
+**Contra la API real** (`verificar-catalogo-votaciones.py`, 37 casos):
+
+- Catálogo: filtros, 400 de filtros inválidos, 401 sin token, detalle, 404, y usar la plantilla 1, revisando fechas, presupuesto, código y actividades copiadas.
+- Votaciones: 403 al participante, 400 de opciones, voto, 409 `YA_VOTO`, 400 de opción ajena, 403 y 200 al cerrar, 409 `VOTACION_CERRADA`, el orden de la lista, 400 en un viaje individual y eliminar un viaje con votos (204).
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| Bash dejó de aceptar los heredocs largos con código TypeScript | Los archivos se escriben con el editor y los scripts de edición se guardan como `.py` aparte. |
+| `InlineData(new[] { ... })` con un solo parámetro `string[]` no compila (CS0182) | Las opciones van en una cadena separada por `|`. |
+| El script de verificación sumaba un `str` cuando la condición devolvía un texto | `bool(...)` en `chk`. |
+| El ejecutor de la colección no entendía `d.opciones[0].id` | Se ajustó el ejecutor, que vive fuera del repositorio; la colección ya estaba bien. |
+| Una `FlatList` dentro del `ScrollView` del detalle | La pestaña muestra máximo 3 votaciones abiertas y la lista completa vive en su propia pantalla. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | Filtros del catálogo: `personas` (cabe en el rango de la plantilla), `diasMin` y `diasMax`. | El documento dice "filtrar por número de personas y duración" sin definir los parámetros. |
+| 2 | 2.4 API | `POST /catalogo/{id}/usar` recibe `{ nombre?, tipo, fechaInicio }`; la fecha de fin, el destino y el presupuesto salen de la plantilla. | Que crear desde una plantilla sea un solo paso. |
+| 3 | 2.4 API | Crear y cerrar votaciones: **solo el organizador** (RF-12). Votar responde 201 con la votación actualizada. | La columna de permisos de la tabla 2.4 está desfasada; se sigue RF-12. |
+| 4 | 1.7 RF-12 | De 2 a 8 opciones distintas por votación; el voto no se puede cambiar. | "Votar una sola vez". |
+| 5 | 2.3 Errores | `PLANTILLA_NO_ENCONTRADA`, `VOTACION_NO_ENCONTRADA`, `VOTACION_CERRADA`, `YA_VOTO` y `OPCION_INVALIDA`. | Nuevos casos. |
+| 6 | 2.2 Pantallas | La ruleta admite de 2 a 12 opciones, se abre desde "Más" en el viaje y desempata votaciones cerradas. | RF-16 no define límites ni el punto de acceso. |
+| 7 | 2.2 Pantallas | Explorar = catálogo; el CRUD de plantillas se hace en el bloque de administración (RF-15). | Orden acordado de los bloques. |
+
+### Qué probar en el celular
+
+1. Explorar: cambiar los chips (por ejemplo "Solo yo" deja solo Barrancas del Cobre) y "Quitar filtros" cuando no hay resultados.
+2. Abrir "CDMX cultural", elegir la salida y "Crear mi viaje": se abre el viaje con 3 días y las actividades ya en el itinerario.
+3. Votos (organizador): "Nueva votación" con 3 opciones; agregar y quitar opciones; intentar guardar con opciones repetidas.
+4. Con la cuenta del participante: votar (confirmación), ver las barras y la palomita; volver a tocar no permite votar otra vez.
+5. Organizador: cerrar la votación; con un empate aparece "Desempatar con la ruleta".
+6. Ruleta desde "Más": agregar y quitar opciones, girar; probar con "Quitar animaciones" de Android (giro corto).
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Explorar con filtros aplicados. |
+| 2 | Plan recomendado con el itinerario por día y "Usar esta plantilla". |
+| 3 | El viaje creado desde la plantilla (pestaña Itinerario llena). |
+| 4 | Pestaña Votos antes de votar (opciones tocables). |
+| 5 | Votación con resultados y tu voto marcado. |
+| 6 | Votación cerrada con trofeo o con "Desempatar con la ruleta". |
+| 7 | Nueva votación con varias opciones. |
+| 8 | Ruleta girando y ruleta con el resultado. |
+| 9 | Swagger con los grupos Catalogo y Votaciones; terminal con `dotnet test` en 63/63 y el script en 37/37. |
+
+---
+
+## Bloque 4 · Vaca, pase de lista y administración (RF-11, RF-13, RF-15)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 73/73 (10 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `npx expo export --platform android`: el bundle compila (7.1 MB).
+- `verificar-vaca-pase-admin.py`: 51/51, con subidas multipart reales.
+- Regresión: `verificar-gastos.py` 20/20, `verificar-pendientes.py` 19/19 y `verificar-catalogo-votaciones.py` 37/37.
+- Colección de Postman con el ejecutor en Python: 71/71.
+
+Sin cambios de esquema: `Aportaciones` (con `ComprobanteUrl NVARCHAR(300)`), `PasesLista`, `ConfirmacionesPase` y `Usuarios.Activo` ya existían. **Dependencia nueva:** `expo-image-picker` ~58.0.10 (ya aparecía en la sección 2.2 del documento), con su plugin en `app.json` y el texto del permiso de fotos en español.
+
+### Qué se hizo
+
+**Backend**
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Almacenamiento | `Almacenamiento/IAlmacenamientoArchivos.cs`, `AlmacenamientoLocal.cs` | Interfaz con `GuardarAsync`, `AbrirAsync` y `EliminarAsync`. La implementación local guarda en `wwwroot/uploads/comprobantes/<guid>.<ext>` (nunca usa el nombre original) y bloquea claves con `../`. La API **no** usa `UseStaticFiles`: los archivos solo salen por el endpoint protegido. Para pasar a Azure Blob Storage basta con otra clase que implemente la interfaz y una línea en `Program.cs`. |
+| Service | `AportacionService.cs` | Vaca: solo viajes grupales; el monto debe ser mayor que 0 con 2 decimales; el comprobante es obligatorio, de máximo 5 MB y JPG o PNG **revisado por sus primeros bytes**; solo el organizador confirma, una vez; al confirmar, `MiembrosViaje.Confirmado = 1`. Si la BD falla después de guardar el archivo, lo borra. |
+| Service | `PaseListaService.cs` | Lo lanza solo el organizador, que queda confirmado; el vigente es el más reciente durante 2 h; un pase nuevo reemplaza al anterior; se confirma una vez y solo el vigente. |
+| Service | `AdminService.cs` | Buscar usuarios (máximo 200), activar o desactivar (no a uno mismo) y el CRUD de plantillas, que valida que las personas y los días de las actividades sean coherentes y reemplaza las actividades completas. |
+| Repository | `VacaPaseAdminRepositories.cs` | `AportacionRepository`, `PaseListaRepository` (atrapa la confirmación duplicada por la llave compuesta) y `AdminRepository`. |
+| Controllers | `AportacionesController.cs`, `PasesListaController.cs`, `AdminController.cs`, `CatalogoController.cs` | Multipart con límite de tamaño, archivo con `Cache-Control: private`, `[Authorize(Roles = "Admin")]` en `/api/admin/*` y en POST/PUT/DELETE `/api/catalogo`. |
+| Seguridad | `Program.cs` (`OnTokenValidated`) | Un token de una cuenta desactivada deja de servir **de inmediato** (401), sin esperar a que caduquen sus 24 h. |
+| Errores | `CodigosError.cs` | `APORTACION_NO_ENCONTRADA`, `APORTACION_YA_CONFIRMADA`, `COMPROBANTE_INVALIDO`, `MONTO_INVALIDO`, `PASE_NO_ENCONTRADO`, `PASE_EXPIRADO`, `YA_CONFIRMO`, `NO_PUEDE_DESACTIVARSE` y `PLANTILLA_INVALIDA`. |
+| Otros | `.gitignore` | `backend/GoGroup.Api/wwwroot/uploads/` no se sube al repositorio. |
+
+**App**
+
+| Archivo | Qué hace |
+|---|---|
+| `screens/trip/VacaScreen.tsx` | Progreso, total confirmado y por confirmar, meta por persona y la `FlatList` de aportaciones con "Ver comprobante" y "Confirmar" (organizador). |
+| `screens/trip/FormularioAportacionScreen.tsx` | Monto y foto de la galería (React Hook Form + Zod) con vista previa; la foto se comprime a `quality 0.7` y se rechaza si pasa de 5 MB. Se envía como `multipart/form-data`. |
+| `screens/trip/ComprobanteScreen.tsx` | La imagen a pantalla completa, pedida con el JWT en el encabezado, con estados de carga y error con reintento. |
+| `screens/trip/PaseListaScreen.tsx` | Pase vigente: mensaje, "3 de 5 ya están · se cierra a las 20:00", "Estoy aquí" y una `FlatList` de presentes y pendientes. El organizador lo lanza con un mensaje opcional. Mientras la pantalla está abierta consulta cada 5 s. |
+| `components/trip/AvisoPaseLista.tsx` | Aviso en el detalle del viaje cuando hay un pase sin confirmar, con "Estoy aquí" ahí mismo (consulta cada 15 s solo con el detalle a la vista). |
+| `screens/admin/AdminScreen.tsx` | Pestañas Usuarios (búsqueda con espera de 350 ms y `Switch` para activar o desactivar, con confirmación) y Catálogo (todas las plantillas, Visible u Oculta). |
+| `screens/admin/FormularioPlantillaScreen.tsx` | Crear o editar una plantilla con `useFieldArray` de actividades (día, hora nativa, título y costo), el interruptor "Visible en el catálogo" y Eliminar. |
+| Accesos | `DetalleViajeScreen.tsx`, `PestanaGastos.tsx`, `PerfilScreen.tsx` | La barra de la vaca del detalle abre la Vaca; "Más" agrega Vaca y Pase de lista (solo en viajes grupales); la pestaña Gastos muestra "Vaca · 1 de 2"; Perfil muestra "Panel de administración" solo al rol Admin. |
+
+### Endpoints
+
+| Método | Ruta | Respuestas | Regla |
+|---|---|---|---|
+| GET | `/api/viajes/{id}/aportaciones` | 200, 400, 403 | Vaca: progreso, montos y aportaciones (solo integrantes de un viaje grupal). |
+| POST | `/api/viajes/{id}/aportaciones` | 201, 400, 403 | `multipart/form-data` con `monto` y `comprobante` (JPG o PNG de máximo 5 MB). |
+| PATCH | `/api/aportaciones/{id}/confirmar` | 200, 403, 404, 409 | Solo el organizador; una vez. |
+| GET | `/api/aportaciones/{id}/comprobante` | 200, 401, 403, 404 | La imagen, solo para integrantes del viaje. **Nuevo.** |
+| POST | `/api/viajes/{id}/pases-lista` | 201, 400, 403 | Solo el organizador; mensaje opcional. |
+| GET | `/api/viajes/{id}/pases-lista/activo` | 200, 400, 403 | `data: null` si no hay un pase vigente. |
+| POST | `/api/pases-lista/{id}/confirmar` | 200, 403, 404, 409 | Solo el pase vigente; una vez. |
+| GET | `/api/admin/usuarios?buscar=` | 200, 403 | Solo Admin. |
+| PATCH | `/api/admin/usuarios/{id}/estado` | 200, 400, 403, 404 | Solo Admin; no a uno mismo. |
+| GET | `/api/admin/catalogo` | 200, 403 | Solo Admin; incluye las plantillas ocultas. **Nuevo.** |
+| POST / PUT / DELETE | `/api/catalogo` y `/api/catalogo/{id}` | 201/200/204, 400, 403, 404 | Solo Admin; las actividades se reemplazan completas; al eliminar, los viajes creados con la plantilla se conservan (`PlantillaId = NULL`). |
+
+### Pantallas
+
+- **Vaca:** tarjeta con la barra "1 de 2 ya aportaron", Confirmado y Por confirmar en grande, y la meta. Cada aportación muestra avatar, nombre, fecha, monto, estado (verde si está confirmada) y las acciones.
+- **Mi aportación:** campo de monto, un recuadro punteado para elegir la foto (después muestra la foto) y la nota "GO-GROUP no mueve dinero".
+- **Comprobante:** la imagen en negro con el título "Jesús · $1,500.50".
+- **Pase de lista:** tarjeta con el mensaje y el progreso, "Estoy aquí", las listas "Aquí · 2" (con hora) y "Faltan · 1", y el formulario del organizador.
+- **Detalle del viaje:** el aviso de acento "Pase de lista · ¿Ya están en el lobby? · Estoy aquí" debajo del código.
+- **Administración:** el selector Usuarios/Catálogo, el buscador y las filas con el `Switch`; en Catálogo, "Visible" u "Oculta" y el "+".
+- **Plantilla:** el formulario con las tarjetas de actividad y "Agregar actividad".
+
+### Fragmentos de código
+
+**a) El tipo del archivo se revisa por su contenido, no por su nombre** (`AportacionService.cs`):
+
+```csharp
+var b = memoria.GetBuffer();
+if (memoria.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return (memoria, ".jpg", "image/jpeg");
+if (memoria.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 /* … */) return (memoria, ".png", "image/png");
+throw new ValidacionException(CodigosError.ComprobanteInvalido, "El comprobante debe ser una imagen JPG o PNG.");
+```
+
+**b) Almacenamiento intercambiable** (`Program.cs`):
+
+```csharp
+// Archivos subidos: hoy en disco; para Azure Blob Storage basta con registrar otra implementación aquí.
+builder.Services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
+```
+
+**c) Ruta segura dentro de la carpeta de uploads** (`AlmacenamientoLocal.cs`):
+
+```csharp
+var ruta = Path.GetFullPath(Path.Combine(raiz, clave));
+if (!ruta.StartsWith(raiz + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException("Clave de archivo inválida.");
+```
+
+**d) Cuenta desactivada = token inválido de inmediato** (`Program.cs`):
+
+```csharp
+OnTokenValidated = async ctx =>
+{
+    var id = ctx.Principal?.FindFirst(Claims.Id)?.Value;
+    var db = ctx.HttpContext.RequestServices.GetRequiredService<GoGroupDbContext>();
+    if (!int.TryParse(id, out var usuarioId) || !await db.Usuarios.AnyAsync(u => u.Id == usuarioId && u.Activo))
+        ctx.Fail("La cuenta no existe o está desactivada.");
+},
+```
+
+**e) Subir la foto desde React Native** (`grupoService.ts`):
+
+```ts
+const form = new FormData();
+form.append('monto', monto.toFixed(2));
+form.append('comprobante', { uri: imagen.uri, name: imagen.nombre, type: imagen.mimeType } as unknown as Blob);
+await api.post(`/viajes/${viajeId}/aportaciones`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 });
+```
+
+**f) Ver una imagen protegida** (`grupoService.ts`): `{ uri: API_URL + ruta, headers: { Authorization: 'Bearer …' } }` en el `Image` de React Native.
+
+### Pruebas
+
+**xUnit (`VacaPaseAdminTests`)**, con `AlmacenamientoFalso` en memoria y `RelojFalso`:
+
+- `RegistrarAportacion_ComprobanteFaltanteNoImagenOMuyGrande_LanzaComprobanteInvalido400`
+- `ConfirmarAportacion_SoloOrganizador_UnaVez_YCuentaEnElProgresoDeLaVaca`
+- `Comprobante_NoIntegrante_LanzaProhibido_YIntegranteLoAbre`
+- `Vaca_ViajeIndividual_LanzaSoloViajeGrupal`
+- `LanzarPase_SoloOrganizador_YQuedaConfirmadoQuienLoLanza`
+- `ConfirmarPase_UnaVez_SoloElVigente_YExpiraALasDosHoras`
+- `CambiarEstado_AdminNoPuedeDesactivarse_YDesactivaAOtro`
+- `CrearPlantilla_Incoherente_LanzaPlantillaInvalida400` (2 casos)
+- `EditarPlantilla_ReemplazaLasActividades`
+
+**Contra la API real** (`verificar-vaca-pase-admin.py`, 51 casos), con multipart real:
+
+- Vaca: comprobante faltante, ejecutable renombrado a .jpg, más de 5 MB, monto 0 y no integrante (400 y 403); un JPG válido (201); el comprobante para un integrante devuelve los mismos bytes (200), para un no integrante 403 y sin token 401; confirmar (403, 200 y 409); los totales de la vaca y la barra del detalle del viaje.
+- Pase de lista: el ciclo completo.
+- Administración: un usuario normal recibe 403; buscar; no desactivarse a sí mismo; desactivar a otro, cuyo token responde **401 de inmediato** y cuyo login responde 403 `CUENTA_DESACTIVADA`; reactivar; el CRUD de plantillas (403, 400 y 201; oculta = 404 para el público pero visible para el admin); eliminar una plantilla conserva los viajes creados con ella.
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| Revisar solo la extensión dejaría pasar cualquier archivo renombrado | Se reconocen JPG y PNG por sus primeros bytes y el nombre se genera en el servidor. |
+| Un token de 24 h seguía sirviendo después de desactivar la cuenta | Validación en `OnTokenValidated` (una consulta por la llave primaria por petición). |
+| `wwwroot` suele servirse como estático | La API no llama a `UseStaticFiles`; la carpeta `uploads` está en `.gitignore` y solo se lee desde el endpoint protegido. |
+| Sin notificaciones push para el pase de lista | Consulta periódica solo con la pantalla en foco (5 s en el pase, 15 s en el detalle). |
+| El ejecutor de la colección no soportaba `formdata` ni `oneOf` | Se reescribió el ejecutor, que vive fuera del repositorio. La subida con foto en Postman requiere elegir el archivo a mano; está cubierta por el script. |
+| La API temporal bloqueaba la carpeta de compilación al repetir el build | Se detiene la instancia antes de la verificación final. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | `POST /aportaciones` usa `multipart/form-data` (monto + archivo); nuevo `GET /aportaciones/{id}/comprobante` protegido. `ComprobanteUrl` guarda la clave interna, no una URL pública. | Decisión aprobada: archivos locales con nombre aleatorio, servidos solo a integrantes, detrás de `IAlmacenamientoArchivos`. |
+| 2 | 2.4 API | `GET /viajes/{id}/aportaciones` devuelve el resumen de la vaca (progreso, montos y meta) junto con la lista. | Una sola petición para la pantalla. |
+| 3 | 1.7 RF-13 | Un pase de lista está vigente 2 h; uno nuevo reemplaza al anterior; quien lo lanza queda confirmado. | El documento no define la duración ni qué pasa con el anterior. |
+| 4 | 2.4 API | Nuevo `GET /api/admin/catalogo` (incluye ocultas). El CRUD de plantillas sigue en `/api/catalogo` con rol Admin, como dice el documento. | El público solo ve las plantillas activas. |
+| 5 | 2.6 Seguridad | Una cuenta desactivada pierde el acceso de inmediato aunque tenga un token vigente. | Que "desactivar" tenga efecto real. |
+| 6 | 2.3 Errores | Los 9 códigos nuevos de la tabla de Qué se hizo. | Nuevos casos. |
+| 7 | 2.2 Librerías | `expo-image-picker` instalado (ya estaba listado en el documento). | Comprobante de la vaca. |
+
+### Pendiente
+
+- **Eliminar un viaje deja sus comprobantes en el disco** (la BD los borra en cascada, los archivos no). Opción: borrar los archivos desde `ViajeService.EliminarAsync` o con una limpieza periódica.
+- No se puede rechazar ni borrar una aportación equivocada (no está en el documento). El organizador simplemente no la confirma.
+- Avisos push del pase de lista (hoy se consulta con la pantalla abierta).
+- Cambiar la contraseña del administrador semilla antes de publicar.
+
+### Qué probar en el celular
+
+1. Participante → Más → Vaca → "Registrar mi aportación": se pide el permiso de fotos; elegir una foto, ver la vista previa y enviar. Aparece como Pendiente.
+2. Organizador → Vaca → "Ver comprobante" (se ve la foto) → "Confirmar": la barra cambia en la Vaca, en el detalle, en Gastos y en Inicio.
+3. Organizador → Pase de lista → "Lanzar". En el celular del participante, al abrir el detalle aparece el aviso → "Estoy aquí". En unos segundos el organizador ve que llegó.
+4. Lanzar uno nuevo (pide confirmación) y comprobar que todos vuelven a "Faltan".
+5. Iniciar sesión como `admin@gogroup.mx` → Perfil → "Panel de administración": buscar a alguien y desactivarlo. En ese otro celular, la siguiente acción cierra la sesión.
+6. Catálogo del admin: crear una plantilla con 2 actividades, verla en Explorar, ocultarla (desaparece) y eliminarla.
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Vaca con aportaciones pendientes y confirmadas. |
+| 2 | Formulario "Mi aportación" con la foto elegida. |
+| 3 | Comprobante a pantalla completa. |
+| 4 | Pase de lista con presentes y pendientes. |
+| 5 | Aviso del pase de lista en el detalle del viaje. |
+| 6 | Panel de administración: Usuarios con un `Switch` apagado. |
+| 7 | Panel de administración: Catálogo y el formulario de una plantilla. |
+| 8 | Terminal: el ejecutable renombrado rechazado (400) y el token desactivado (401) en `verificar-vaca-pase-admin.py`. |
+| 9 | Explorador de archivos: `wwwroot/uploads/comprobantes` con nombres aleatorios. |
+
+---
+
+## Bloque 5 · Pulido visual: login y accesorios del avatar (RF-06)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 77/77 (4 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `npx expo export --platform android`: el bundle compila (7.1 MB).
+- `verificar-accesorios.py`: 11/11.
+- Colección de Postman con el ejecutor en Python: 75/75.
+
+Sin cambios de esquema: la columna `Usuarios.AvatarAccesorios NVARCHAR(200)` existía desde la migración `Inicial` y no se usaba.
+
+### Qué se hizo
+
+**Backend**
+
+| Archivo | Cambio |
+|---|---|
+| `Services/UsuarioService.cs` | `ZonaDeAccesorio`: 6 accesorios en 3 zonas (cabeza: gorra, sombrero, audífonos; ojos: lentes; cuello: bufanda, moño). `ValidarAccesorios` normaliza (minúsculas, sin repetir) y exige **uno por zona**. Se guardan como `"gorra,lentes"`. |
+| `DTOs/Requests/AuthRequests.cs` | `ActualizarPerfilRequest.AvatarAccesorios` (opcional): `null` = no cambiar, `[]` = quitar todos. |
+| `DTOs/Responses/Responses.cs`, `DTOs/Mapeos.cs` | `UsuarioResponse` y `MiembroResponse` incluyen `avatarAccesorios: string[]`. |
+| `Common/CodigosError.cs` | `ACCESORIO_INVALIDO` (400). |
+| `GoGroup.Tests/AccesoriosTests.cs` | 4 pruebas: se guardan y se devuelven, dos en la cabeza (400), uno inexistente (400), y la diferencia entre `null` (conserva) y `[]` (quita). |
+
+**App**
+
+| Archivo | Cambio |
+|---|---|
+| `components/ui/AccesoriosAvatar.tsx` | Los 6 accesorios en SVG con la **misma retícula de 48 × 48** que los animales (cabeza en (24, 27) con radio 13), así quedan bien en los 12. Colores planos; se dibuja primero el cuello, luego los ojos y al final la cabeza. |
+| `components/ui/Avatar.tsx` | Nueva prop `accesorios`: una capa SVG absoluta encima del animal (no encima de una foto propia). |
+| `theme/avatares.ts` | `ACCESORIOS`, `ordenarAccesorios` y `alternarAccesorio` (al poner uno, quita el de su misma zona). |
+| `screens/profile/PerfilScreen.tsx` | Sección "Accesorios": 6 chips con la vista previa del accesorio sobre tu animal; el avatar grande se actualiza en vivo y "Guardar cambios" se activa solo si hubo cambios. |
+| Inicio, Detalle (integrantes), Formulario de gasto, Cuentas, Vaca y Pase de lista | Muestran los accesorios. En Cuentas, Vaca y Pase de lista se toman de los integrantes del viaje, que ya están en caché, sin pedir nada más al servidor. |
+| `screens/auth/LoginScreen.tsx` | **Rediseño:** el planeta arriba (el mismo de la Splash y de Inicio; mide 42 % del ancho y como máximo 172 dp), el logo grande, el lema "Planea, divide y decide en grupo." y el formulario dentro de una **tarjeta** (`superficie`, borde, esquinas de 16 dp). Con el teclado abierto el planeta se desvanece y se desmonta, lo que da espacio en pantallas de 5" y detiene su reloj de animación. |
+| `screens/auth/RegistroScreen.tsx` | La misma tarjeta para los campos, para que las dos pantallas se vean iguales. |
+
+### Endpoints
+
+Sin endpoints nuevos. Cambian:
+
+| Método | Ruta | Cambio |
+|---|---|---|
+| PUT | `/api/usuarios/me` | Acepta `avatarAccesorios` (lista de claves); 400 `ACCESORIO_INVALIDO`. |
+| GET | `/api/usuarios/me`, respuestas de auth, `/api/viajes/{id}` | `avatarAccesorios` en el usuario y en cada integrante. |
+
+### Pantallas
+
+- **Login:** de arriba hacia abajo: el planeta girando con el avión, "GO-GROUP" grande con el guion de acento, el lema, la tarjeta con "Inicia sesión", correo, contraseña, botón, "o", Google y, fuera de la tarjeta, "¿No tienes cuenta? Regístrate". Al tocar un campo, el planeta se va y el logo se hace pequeño.
+- **Perfil:** el avatar grande con sus accesorios, la cuadrícula de animales y debajo la fila de accesorios (cada chip muestra tu animal con ese accesorio y su nombre; el elegido lleva borde de acento).
+
+### Fragmentos de código
+
+**a) Uno por zona** (`UsuarioService.cs`):
+
+```csharp
+if (claves.Any(c => !ZonaDeAccesorio.ContainsKey(c)))
+    throw new ValidacionException(CodigosError.AccesorioInvalido, "Ese accesorio no existe.");
+if (claves.GroupBy(c => ZonaDeAccesorio[c]).Any(g => g.Count() > 1))
+    throw new ValidacionException(CodigosError.AccesorioInvalido, "Solo puedes usar un accesorio por zona (cabeza, ojos y cuello).");
+return claves.Count == 0 ? null : string.Join(',', claves);
+```
+
+**b) Alternar un accesorio en la app** (`theme/avatares.ts`):
+
+```ts
+export function alternarAccesorio(actuales: readonly string[], clave: ClaveAccesorio): ClaveAccesorio[] {
+  const lista = ordenarAccesorios(actuales);
+  if (lista.includes(clave)) return lista.filter((c) => c !== clave);
+  return [...lista.filter((c) => ACCESORIOS[c].zona !== ACCESORIOS[clave].zona), clave];
+}
+```
+
+**c) Capa de accesorios sobre el animal** (`Avatar.tsx`):
+
+```tsx
+<AvatarAnimal animal={clave} tamano={tamano * 0.92} />
+{accesorios?.length ? <AccesoriosAvatar accesorios={accesorios} tamano={tamano * 0.92} /> : null}
+```
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| Una sesión guardada antes de esta versión no trae `avatarAccesorios` | El campo es opcional en el tipo `Usuario` y se trata como lista vacía; se llena al guardar el perfil o al volver a iniciar sesión. |
+| Pedir los accesorios de cada persona en Cuentas, Vaca y Pase de lista | Se cruzan con los integrantes del viaje, que ya están en la caché de React Query. |
+| El planeta y el teclado no caben juntos en 5" | Se desmonta con el teclado abierto (desvanecimiento de 150 ms); su animación se detiene. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-06 | Se implementan los accesorios: 6 en 3 zonas, máximo uno por zona. | El RF-06 dice "avatar de animal con accesorios" sin definirlos. |
+| 2 | 2.4 API | `PUT /usuarios/me` acepta `avatarAccesorios`; el usuario y los integrantes los devuelven. Nuevo código `ACCESORIO_INVALIDO`. | Mismo motivo. |
+| 3 | Diseño | Login con el planeta y el formulario en una tarjeta; Registro con la misma tarjeta. | Pedido del equipo. |
+
+### Qué probar en el celular
+
+1. Cerrar sesión: el Login muestra el planeta girando; tocar el correo hace que el planeta se vaya y la tarjeta suba; cerrar el teclado lo regresa.
+2. Enviar el formulario vacío: los campos tiemblan dentro de la tarjeta.
+3. Perfil → Accesorios: poner gorra y luego sombrero (se quita la gorra), agregar lentes y bufanda, guardar.
+4. Ver el avatar con accesorios en Inicio, en los integrantes del viaje, en el formulario de gasto, en Cuentas, en la Vaca y en el Pase de lista (con otra cuenta del mismo viaje).
+5. Revisar los 12 animales con los 6 accesorios (orejas y cuernos no deberían tapar nada importante).
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Login con el planeta y la tarjeta. |
+| 2 | Login con el teclado abierto (sin planeta). |
+| 3 | Registro con la tarjeta. |
+| 4 | Perfil con la fila de accesorios y el avatar grande con gorra, lentes y bufanda. |
+| 5 | Lista de integrantes del viaje con avatares con accesorios. |
+| 6 | Una cuadrícula con varios animales y accesorios distintos. |
+
+---
+
+## Bloque 6 · Cierre: demo, limpieza, verificación completa y `main`
+
+### Qué se hizo
+
+| Tarea | Detalle |
+|---|---|
+| Comprobantes huérfanos | `ViajeService.EliminarAsync` anota las claves de los comprobantes, elimina el viaje (cascada en la BD) y después borra los archivos con `IAlmacenamientoArchivos`. Un archivo bloqueado no impide eliminar el viaje. Prueba nueva: `EliminarViaje_BorraTambienLosArchivosDeLosComprobantes`. Se borraron a mano 2 archivos huérfanos de las corridas anteriores, después de comprobar que ninguna aportación los referenciaba. |
+| Datos de demo | `docs/fase-final/cargar-demo.py`: todo por la API (respeta las reglas), sin tocar el esquema. 4 usuarios con avatar y accesorios; "Mazatlán con la banda" desde la plantilla 1, con 3 notas, 5 gastos (2 opcionales), un pago, la vaca (una aportación confirmada y otra pendiente, con comprobantes **PNG reales** generados con `zlib`), 2 votaciones (cerrada y abierta) y un pase de lista activo; "Mochilazo a Oaxaca" individual. Las fechas son relativas a hoy (+14 días). **Idempotente:** si los viajes ya existen, los elimina y los vuelve a crear. |
+| Limpieza de datos de prueba | `docs/fase-final/limpiar-pruebas.sql` borra los usuarios `@prueba.mx` y lo que dependa de ellos, en una transacción. **No se ejecutó**; se probó con `ROLLBACK`: borraría 81 usuarios y 1 viaje, y al deshacerse siguen ahí. |
+| README | Estado del proyecto, las pruebas actuales (78), los 5 scripts de la fase final, la colección nueva, los datos de demo, la limpieza, dónde viven los comprobantes, las ramas y la documentación. Se quitó el emoji del título. |
+| Textos viejos | Se revisó el código: ya no quedan textos tipo "Llega en la semana N". |
+
+### Verificación completa (sobre `develop` antes del merge a `main`)
+
+| Verificación | Resultado |
+|---|---|
+| `dotnet build` | 0 advertencias, 0 errores |
+| `dotnet test` | **78/78** |
+| `npx tsc --noEmit` | sin errores |
+| `npx expo-doctor` | 20/20 |
+| `npx expo export --platform android` | el bundle compila (7.1 MB) |
+| `verificar-gastos.py` | 20/20 |
+| `verificar-pendientes.py` | 19/19 |
+| `verificar-catalogo-votaciones.py` | 37/37 |
+| `verificar-vaca-pase-admin.py` | 51/51 |
+| `verificar-accesorios.py` | 11/11 |
+| `docs/semana3/verificar-itinerario.py` | 13/13 |
+| `docs/semana2/verificar-flujo.sh` | "Flujo completo verificado sin fallas" |
+| Colección de la fase final (ejecutor en Python: código HTTP y `error.code`) | 75/75 |
+| `cargar-demo.py` (2 veces seguidas) | correcto; el PNG del comprobante se descarga y se valida (240 × 320) |
+
+**No verificado:** las aserciones en JS de Postman (Newman no se pudo instalar; hay que correr la colección en Postman) y la app en un celular real.
+
+### Totales contra los objetivos del documento
+
+| Objetivo | Meta | Resultado |
+|---|---|---|
+| OE-1 Endpoints documentados y probados | 30 o más | **47** (Auth 3, Usuarios 2, Viajes 8, Itinerario 7, Gastos 7, Catálogo 6, Votaciones 4, Aportaciones 4, Pases de lista 3, Admin 3) |
+| OE-2 Tablas en 3FN con migraciones | 16 | 16, **sin migraciones nuevas** en la fase final |
+| OE-3 Pantallas funcionales conectadas a la API | 15 o más | **23** |
+| OE-4 Liquidación con n − 1 transferencias como máximo, con pruebas | Sí | `CalcularTransferencias` con pruebas de 2 a 8 personas |
+| RF-01 a RF-17 | 17 | 17 implementados en API y app |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | Eliminar un viaje también borra los archivos de sus comprobantes. | Evitar archivos huérfanos en el servidor. |
+| 2 | 2.5 Datos | Datos de demostración por script (usuarios `demo.*@gogroup.mx`) en lugar de semilla en la migración. | No tocar el esquema y que los datos pasen por las reglas de negocio. |
+
+### Pendientes para después de la entrega
+
+- Correr la colección en Postman o Newman y probar en el celular con las listas de cada bloque.
+- Ejecutar `limpiar-pruebas.sql` y `cargar-demo.py` antes de la exposición, y reiniciar la API del puerto 5080.
+- Cambiar la contraseña del administrador semilla antes de publicar.
+- Notificaciones push para el pase de lista; rechazar o borrar una aportación equivocada; montos personalizados por persona en un gasto.
+- Escribir el correo real de Jesús en el trailer `Co-authored-by` (los commits del bloque de gastos llevan el marcador `<CORREO_DE_JESUS>`; los siguientes no llevan la línea).
+
+### Qué probar en el celular (guion de la exposición)
+
+1. `cargar-demo.py` y entrar como `demo.jose@gogroup.mx`: Login con el planeta → Inicio con los 2 viajes y la barra de la vaca.
+2. "Mazatlán con la banda": aviso del pase de lista (ya confirmado como organizador), itinerario con notas del día, pestaña Gastos con "Te deben…", Cuentas del viaje y "Marcar como pagado".
+3. Votos: la votación cerrada con el trofeo y la abierta para votar. Vaca: confirmar la aportación pendiente de Ana y ver su comprobante.
+4. Entrar en otro celular como `demo.luis@gogroup.mx`: aviso del pase → "Estoy aquí"; el organizador lo ve llegar.
+5. Explorar → usar otra plantilla; "Mochilazo a Oaxaca" para mostrar el modo individual; Ruleta.
+6. Perfil con accesorios; `admin@gogroup.mx` → Panel de administración.
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Terminal con `dotnet test` 78/78, `expo-doctor` 20/20 y la salida de `cargar-demo.py`. |
+| 2 | La tabla de verificación (los 5 scripts en verde). |
+| 3 | GitHub: el merge de `develop` a `main` y la lista de ramas `feature/*`. |
+| 4 | Swagger con los 10 grupos de endpoints. |
+| 5 | Las capturas de cada bloque, ya con los datos de demo. |

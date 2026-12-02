@@ -1,0 +1,44 @@
+74fabc6 2026-11-30 panzzer802 merge: integrar feature/semana2-ajustes-ui en develop
+1077a60 2026-11-30 panzzer802 docs: planeta con Skia y girar el mundo con el dedo
+656cd01 2026-11-30 panzzer802 feat(mobile): girar el mundo con el dedo
+5059ad7 2026-11-30 panzzer802 feat(mobile): planeta en Skia con shader de esfera, avión lucide y respaldo estático
+4e26ceb 2026-11-30 panzzer802 chore(mobile): agregar @shopify/react-native-skia para el planeta 3D
+98b13a4 2026-11-30 panzzer802 docs: problemas encontrados y control de cambios del ajuste visual
+4b6085f 2026-11-30 panzzer802 chore(mobile): quitar moti, expo-blur y expo-linear-gradient; agregar lucide-react-native
+4773f4a 2026-11-30 panzzer802 fix(mobile): teclado, insets y elementos encimados en pantallas pequeñas
+b57905a 2026-11-30 panzzer802 feat(mobile): planeta con textura de la NASA y avión en órbita elíptica
+b583701 2026-11-30 panzzer802 perf(mobile): FlatList, refresco nativo, sin blur y sin animaciones decorativas
+78326a5 2026-11-30 panzzer802 feat(mobile): íconos de línea y avatares SVG; eliminar todos los emojis
+b84f527 2026-11-30 panzzer802 refactor(mobile): paleta minimalista oscura con tokens semánticos y una sola tipografía
+40d3ef8 2026-11-30 panzzer802 fix(backend): calcular la vaca por integrantes que ya aportaron
+e805264 2026-11-27 panzzer802 docs: agregar resumen de la semana 2 con explicación, evidencias y control de cambios
+706efe3 2026-11-27 panzzer802 docs: agregar README con instrucciones para correr backend y app
+087405f 2026-11-27 panzzer802 merge: integrar feature/semana2-backend en develop
+fa2a618 2026-11-27 panzzer802 docs: agregar colección de Postman y script de verificación del flujo con curl
+d569009 2026-11-27 panzzer802 test(backend): agregar 26 pruebas unitarias de ViajeService y AuthService
+9a5498c 2026-11-27 panzzer802 feat(backend): agregar controllers, ExceptionMiddleware, Swagger con Authorize y CORS de desarrollo
+265d0d5 2026-11-27 panzzer802 feat(backend): agregar servicios con las reglas de negocio de auth, perfil y viajes
+5cc90ac 2026-11-27 panzzer802 feat(backend): agregar DTOs y repositorios de usuarios, viajes y miembros
+51d534f 2026-11-27 panzzer802 feat(backend): agregar JWT HS256, BCrypt costo 12 y validación de id_token de Google
+5a7770e 2026-11-27 panzzer802 feat(backend): agregar migración inicial de la base de datos
+2eedd4f 2026-11-27 panzzer802 feat(backend): agregar datos semilla con administrador y 3 plantillas del catálogo
+77d236b 2026-11-27 panzzer802 feat(backend): configurar GoGroupDbContext con Fluent API, CHECK, UNIQUE y cascadas
+8b4a905 2026-11-27 panzzer802 feat(backend): agregar las 16 entidades del diccionario de datos
+97e9235 2026-11-27 panzzer802 feat(backend): agregar respuesta estándar ApiResponse y excepciones de negocio
+7ba39b7 2026-11-27 panzzer802 chore(backend): crear solución .NET 10 con GoGroup.Api y GoGroup.Tests
+c707b0e 2026-11-27 panzzer802 merge: integrar feature/semana2-mobile en develop
+47f9165 2026-11-27 panzzer802 feat(mobile): agregar Perfil con avatares y Explorar como placeholder
+082d342 2026-11-27 panzzer802 feat(mobile): agregar detalle del viaje con encabezado parallax e integrantes
+365a3a6 2026-11-27 panzzer802 feat(mobile): agregar formulario de crear y editar viaje por pasos
+3211ef4 2026-11-27 panzzer802 feat(mobile): agregar Inicio con Mis viajes y hoja Unirme con código
+836ccf1 2026-11-27 panzzer802 feat(mobile): agregar pantallas Splash, Login y Registro con validación y Google
+308a002 2026-11-27 panzzer802 feat(mobile): configurar navegación AuthStack, MainTabs y TripStack según la sesión
+135aec2 2026-11-27 panzzer802 feat(mobile): agregar pull-to-refresh con animación propia
+08df102 2026-11-27 panzzer802 feat(mobile): agregar pestañas y tab bar con indicador deslizante
+bd8e74f 2026-11-27 panzzer802 feat(mobile): agregar hoja inferior arrastrable y celebración con confeti
+48c968c 2026-11-27 panzzer802 feat(mobile): agregar planeta animado con continentes, halo y avión en órbita
+8905d19 2026-11-27 panzzer802 feat(mobile): agregar componentes base animados (botón, campo con temblor, skeleton, estados vacíos)
+4f88920 2026-11-27 panzzer802 feat(mobile): agregar cliente Axios con JWT, authStore con SecureStore y servicios de la API
+95fe1a4 2026-11-27 panzzer802 feat(mobile): configurar NativeWind, Reanimated y tema visual de GO-GROUP
+a1e8e00 2026-11-27 panzzer802 chore(mobile): crear proyecto Expo SDK 58 con TypeScript y dependencias
+ce9fc06 2026-11-27 panzzer802 chore: inicializar repositorio con documentación de la semana 1 y .gitignore

@@ -1,0 +1,6 @@
+d3a1622 2026-11-30 panzzer802 docs: resumen de la semana 3
+d9194fc 2026-11-30 panzzer802 chore: conservar CRLF en los archivos editados y guardar commits de la semana 3
+c75362f 2026-11-30 panzzer802 merge: integrar feature/semana3 en develop
+d124670 2026-11-30 panzzer802 test: script de verificación de itinerario y notas contra la API
+f727f3f 2026-11-30 panzzer802 feat(mobile): pestaña Itinerario con tira de días, actividades y hoja de notas
+3dd49c5 2026-11-30 panzzer802 feat(backend): itinerario y notas (RF-07, RF-08) con 3 capas y 4 pruebas
