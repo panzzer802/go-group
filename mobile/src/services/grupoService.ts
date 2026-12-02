@@ -30,6 +30,11 @@ export const grupoService = {
 
   confirmarAportacion: async (id: number) => desenvolver(await api.patch<ApiResponse<Aportacion>>(`/aportaciones/${id}/confirmar`)),
 
+  /** Solo quien la registró y mientras siga pendiente; el servidor borra también el comprobante. */
+  eliminarAportacion: async (id: number) => {
+    await api.delete(`/aportaciones/${id}`);
+  },
+
   paseActivo: async (viajeId: number) => desenvolver(await api.get<ApiResponse<PaseLista | null>>(`/viajes/${viajeId}/pases-lista/activo`)),
 
   lanzarPase: async (viajeId: number, mensaje: string | null) =>
