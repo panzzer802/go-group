@@ -77,7 +77,7 @@ function FilaDato({ icono: Icono, etiqueta, valor, ultima = false }: { icono: Lu
 function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void }) {
   return (
     <View className="flex-row items-center gap-3 py-2.5">
-      <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} tamano={40} />
+      <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} accesorios={miembro.avatarAccesorios} tamano={40} />
       <View className="min-w-0 flex-1">
         <Texto numberOfLines={1}>
           {miembro.nombre}
@@ -398,7 +398,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               <View className="flex-row">
                 {v.miembros.slice(0, 5).map((m, i) => (
                   <View key={m.usuarioId} style={{ marginLeft: i === 0 ? 0 : -10 }}>
-                    <Avatar animal={m.avatarAnimal} fotoUrl={m.fotoUrl} tamano={32} />
+                    <Avatar animal={m.avatarAnimal} fotoUrl={m.fotoUrl} accesorios={m.avatarAccesorios} tamano={32} />
                   </View>
                 ))}
               </View>

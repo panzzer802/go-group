@@ -148,7 +148,12 @@ export function PaseListaScreen({ navigation, route }: PantallaViaje<'PaseLista'
               </Texto>
             ) : (
               <View className="flex-row items-center gap-3 py-2.5">
-                <Avatar animal={item.p.avatarAnimal} fotoUrl={item.p.fotoUrl} tamano={36} />
+                <Avatar
+                  animal={item.p.avatarAnimal}
+                  fotoUrl={item.p.fotoUrl}
+                  accesorios={viaje.data?.miembros.find((m) => m.usuarioId === item.p.usuarioId)?.avatarAccesorios}
+                  tamano={36}
+                />
                 <Texto className={`flex-1 ${item.presente ? '' : 'text-texto-2'}`} numberOfLines={1}>
                   {item.p.usuarioId === usuario?.id ? 'Tú' : item.p.nombre}
                 </Texto>

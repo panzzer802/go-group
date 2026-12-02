@@ -23,11 +23,11 @@ function describirSaldo(saldo: number): { texto: string; clase: string } {
   return { texto: 'a mano', clase: 'text-texto-3' };
 }
 
-function FilaSaldo({ saldo, esYo }: { saldo: Saldo; esYo: boolean }) {
+function FilaSaldo({ saldo, esYo, accesorios }: { saldo: Saldo; esYo: boolean; accesorios?: string[] }) {
   const { texto, clase } = describirSaldo(saldo.saldo);
   return (
     <View className="flex-row items-center gap-3 py-2.5">
-      <Avatar animal={saldo.avatarAnimal} fotoUrl={saldo.fotoUrl} tamano={32} />
+      <Avatar animal={saldo.avatarAnimal} fotoUrl={saldo.fotoUrl} accesorios={accesorios} tamano={32} />
       <View className="min-w-0 flex-1">
         <Texto numberOfLines={1}>
           {esYo ? 'Tú' : saldo.nombre}
@@ -85,7 +85,7 @@ function Separador() {
 }
 
 /** Encabezado de la lista: totales y saldo de cada integrante. */
-function Resumen({ balance, miId }: { balance: Balance; miId: number }) {
+function Resumen({ balance, miId, accesoriosDe }: { balance: Balance; miId: number; accesoriosDe: (id: number) => string[] | undefined }) {
   return (
     <View className="gap-6 pb-4">
       <View className="flex-row rounded-xl border border-borde bg-superficie">
@@ -108,7 +108,7 @@ function Resumen({ balance, miId }: { balance: Balance; miId: number }) {
           Saldos
         </Texto>
         {balance.saldos.map((s) => (
-          <FilaSaldo key={s.usuarioId} saldo={s} esYo={s.usuarioId === miId} />
+          <FilaSaldo key={s.usuarioId} saldo={s} esYo={s.usuarioId === miId} accesorios={accesoriosDe(s.usuarioId)} />
         ))}
       </View>
 
@@ -241,7 +241,7 @@ export function BalanceScreen({ navigation, route }: PantallaViaje<'Balance'>) {
         keyExtractor={clave}
         renderItem={renderItem}
         ItemSeparatorComponent={Separador}
-        ListHeaderComponent={<Resumen balance={b} miId={miId} />}
+        ListHeaderComponent={<Resumen balance={b} miId={miId} accesoriosDe={(id) => viaje.data?.miembros.find((m) => m.usuarioId === id)?.avatarAccesorios} />}
         ListEmptyComponent={
           <View className="items-center gap-2 rounded-xl border border-borde bg-superficie p-6">
             <CircleCheck size={28} color={colores.exito} strokeWidth={TRAZO_ICONO} />

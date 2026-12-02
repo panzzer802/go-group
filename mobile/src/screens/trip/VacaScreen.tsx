@@ -18,6 +18,7 @@ import { pesos } from '../../utils/formato';
 const FilaAportacion = memo(function FilaAportacion({
   a,
   esMia,
+  accesorios,
   puedeConfirmar,
   confirmando,
   onConfirmar,
@@ -25,6 +26,7 @@ const FilaAportacion = memo(function FilaAportacion({
 }: {
   a: Aportacion;
   esMia: boolean;
+  accesorios?: string[];
   puedeConfirmar: boolean;
   confirmando: boolean;
   onConfirmar: (a: Aportacion) => void;
@@ -34,7 +36,7 @@ const FilaAportacion = memo(function FilaAportacion({
   return (
     <View className="gap-3 py-3.5">
       <View className="flex-row items-center gap-3">
-        <Avatar animal={a.avatarAnimal} tamano={36} />
+        <Avatar animal={a.avatarAnimal} accesorios={accesorios} tamano={36} />
         <View className="min-w-0 flex-1">
           <Texto numberOfLines={1}>{esMia ? 'Tú' : a.usuarioNombre}</Texto>
           <Texto variante="secundario">{format(parseISO(a.fecha), "d MMM, HH:mm", { locale: es })}</Texto>
@@ -135,13 +137,14 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
       <FilaAportacion
         a={item}
         esMia={item.usuarioId === miId}
+        accesorios={viaje.data?.miembros.find((m) => m.usuarioId === item.usuarioId)?.avatarAccesorios}
         puedeConfirmar={soyOrganizador}
         confirmando={confirmar.isPending && confirmar.variables === item.id}
         onConfirmar={pedirConfirmacion}
         onComprobante={verComprobante}
       />
     ),
-    [miId, soyOrganizador, confirmar.isPending, confirmar.variables, pedirConfirmacion, verComprobante],
+    [miId, viaje.data, soyOrganizador, confirmar.isPending, confirmar.variables, pedirConfirmacion, verComprobante],
   );
 
   const refrescar = async () => {
