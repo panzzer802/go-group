@@ -114,15 +114,16 @@ public sealed class ViajeService(
 
     public async Task<IReadOnlyList<MiembroResponse>> ListarMiembrosAsync(int viajeId, int usuarioId, CancellationToken ct = default)
     {
-        _ = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
+        var viaje = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
         _ = await miembros.ObtenerAsync(viajeId, usuarioId, ct) ?? throw NoEsMiembro();
+        ReglasViaje.ExigirGrupal(viaje, "La lista de integrantes");
         var lista = await miembros.ListarAsync(viajeId, ct);
         return lista.Select(m => m.ARespuesta()).ToList();
     }
 
     public async Task QuitarMiembroAsync(int viajeId, int usuarioIdAQuitar, int solicitanteId, CancellationToken ct = default)
     {
-        _ = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
+        var viaje = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
         var solicitante = await miembros.ObtenerAsync(viajeId, solicitanteId, ct) ?? throw NoEsMiembro();
 
         if (usuarioIdAQuitar == solicitanteId)
@@ -135,7 +136,8 @@ public sealed class ViajeService(
             return;
         }
 
-        // Quitar a otra persona: solo el organizador.
+        // Quitar a otra persona: solo en viajes grupales y solo el organizador.
+        ReglasViaje.ExigirGrupal(viaje, "Quitar integrantes");
         if (solicitante.RolEnViaje != RolEnViaje.Organizador)
             throw new ProhibidoException(CodigosError.SoloOrganizador, "Solo el organizador puede quitar integrantes.");
 

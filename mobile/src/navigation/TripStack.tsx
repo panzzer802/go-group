@@ -4,7 +4,7 @@ import { BalanceScreen } from '../screens/trip/BalanceScreen';
 import { DetalleViajeScreen } from '../screens/trip/DetalleViajeScreen';
 import { FormularioGastoScreen } from '../screens/trip/FormularioGastoScreen';
 import { GastosScreen } from '../screens/trip/GastosScreen';
-import { NotasActividadScreen } from '../screens/trip/NotasActividadScreen';
+import { NotasScreen } from '../screens/trip/NotasScreen';
 import type { TripStackParamList } from './tipos';
 
 const Stack = createNativeStackNavigator<TripStackParamList>();
@@ -18,8 +18,8 @@ export function TripStack() {
       <Stack.Screen name="FormularioGasto" component={FormularioGastoScreen} options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="Balance" component={BalanceScreen} />
       <Stack.Screen
-        name="NotasActividad"
-        component={NotasActividadScreen}
+        name="Notas"
+        component={NotasScreen}
         options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }}
       />
     </Stack.Navigator>

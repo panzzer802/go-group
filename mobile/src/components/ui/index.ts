@@ -5,6 +5,7 @@ export { AvatarAnimal } from './AvatarAnimal';
 export { BotonAnimado } from './BotonAnimado';
 export { BotonIcono } from './BotonIcono';
 export { CampoFecha } from './CampoFecha';
+export { CampoHora } from './CampoHora';
 export { CampoTexto } from './CampoTexto';
 export { Encabezado } from './Encabezado';
 export { EstadoVacio } from './EstadoVacio';

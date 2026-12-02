@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { itinerarioService } from '../services/itinerarioService';
-import type { ActividadPeticion, NotaPeticion } from '../types/dtos';
+import type { ActividadPeticion, FiltroNotas, NotaPeticion } from '../types/dtos';
 
 export const clavesItinerario = {
   actividades: (viajeId: number) => ['viajes', viajeId, 'actividades'] as const,
-  notas: (viajeId: number, actividadId: number) => ['viajes', viajeId, 'notas', actividadId] as const,
+  notasActividad: (viajeId: number, actividadId: number) => ['viajes', viajeId, 'notas', 'actividad', actividadId] as const,
+  notasDia: (viajeId: number, fecha: string) => ['viajes', viajeId, 'notas', 'dia', fecha] as const,
 };
 
 export function useActividades(viajeId: number) {
@@ -34,32 +35,47 @@ export function useEliminarActividad(viajeId: number) {
   });
 }
 
-export function useNotas(viajeId: number, actividadId: number) {
+/** Clave de caché de unas notas: por actividad o por día. */
+function claveNotas(viajeId: number, filtro: FiltroNotas) {
+  return filtro.actividadId !== undefined
+    ? clavesItinerario.notasActividad(viajeId, filtro.actividadId)
+    : clavesItinerario.notasDia(viajeId, filtro.fecha);
+}
+
+export function useNotas(viajeId: number, filtro: FiltroNotas) {
   return useQuery({
-    queryKey: clavesItinerario.notas(viajeId, actividadId),
-    queryFn: () => itinerarioService.notas(viajeId, actividadId),
+    queryKey: claveNotas(viajeId, filtro),
+    queryFn: () => itinerarioService.notas(viajeId, filtro),
   });
 }
 
-export function useCrearNota(viajeId: number, actividadId: number) {
+/** Al agregar o borrar una nota de una actividad cambia también su contador en la lista. */
+function useInvalidarNotas(viajeId: number, filtro: FiltroNotas) {
   const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: claveNotas(viajeId, filtro) }),
+      filtro.actividadId !== undefined ? qc.invalidateQueries({ queryKey: clavesItinerario.actividades(viajeId) }) : null,
+    ]);
+}
+
+export function useCrearNota(viajeId: number, filtro: FiltroNotas) {
+  const invalidar = useInvalidarNotas(viajeId, filtro);
   return useMutation({
     mutationFn: (contenido: string) =>
-      itinerarioService.crearNota(viajeId, { contenido, actividadId, fecha: null } satisfies NotaPeticion),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: clavesItinerario.notas(viajeId, actividadId) });
-      qc.invalidateQueries({ queryKey: clavesItinerario.actividades(viajeId) });
-    },
+      itinerarioService.crearNota(viajeId, {
+        contenido,
+        actividadId: filtro.actividadId ?? null,
+        fecha: filtro.fecha ?? null,
+      } satisfies NotaPeticion),
+    onSuccess: invalidar,
   });
 }
 
-export function useEliminarNota(viajeId: number, actividadId: number) {
-  const qc = useQueryClient();
+export function useEliminarNota(viajeId: number, filtro: FiltroNotas) {
+  const invalidar = useInvalidarNotas(viajeId, filtro);
   return useMutation({
     mutationFn: (id: number) => itinerarioService.eliminarNota(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: clavesItinerario.notas(viajeId, actividadId) });
-      qc.invalidateQueries({ queryKey: clavesItinerario.actividades(viajeId) });
-    },
+    onSuccess: invalidar,
   });
 }

@@ -330,7 +330,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
           <FilaDato icono={Clock} etiqueta="Duración" valor={`${duracionDias(v.fechaInicio, v.fechaFin)} días`} />
           <FilaDato
             icono={Wallet}
-            etiqueta="Presupuesto por persona"
+            etiqueta={grupal ? 'Presupuesto por persona' : 'Presupuesto'}
             valor={v.presupuestoPorPersona === null ? 'Sin presupuesto' : pesos(v.presupuestoPorPersona)}
             ultima={!v.vaca}
           />

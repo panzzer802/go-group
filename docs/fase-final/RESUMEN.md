@@ -6,11 +6,13 @@ Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendie
 | Bloque | Requerimientos | Rama | Estado |
 |---|---|---|---|
 | 1. Gastos y balance | RF-09, RF-10 (CU-02, CU-03, OE-4) | `feature/gastos` | Completo |
-| 2. Vaca | RF-11 | `feature/vaca` | Pendiente |
-| 3. Votaciones | RF-12 | `feature/votaciones` | Pendiente |
-| 4. Pase de lista y ruleta | RF-13, RF-16 | `feature/pase-lista-ruleta` | Pendiente |
-| 5. Catálogo y administración | RF-14, RF-15 | `feature/catalogo-admin` | Pendiente |
-| 6. Modo individual y cierre | RF-17 | `feature/modo-individual` | Pendiente |
+| 2. Pendientes rápidos | Notas por día (RF-08), hora nativa (RF-07) y modo individual (RF-17) | `feature/pendientes-rapidos` | Completo |
+| 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | — | Pendiente |
+| 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | — | Pendiente |
+| 5. Pulido visual | Login con el planeta, accesorios del avatar | — | Pendiente |
+| 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | — | Pendiente |
+
+Orden acordado después del bloque 1. Los comprobantes de la vaca se guardarán en `wwwroot/uploads/comprobantes` con nombre aleatorio, detrás de `IAlmacenamientoArchivos` (implementación local, intercambiable por Azure Blob Storage) y servidos solo a los integrantes.
 
 **Herramientas compartidas por todos los bloques**
 
@@ -228,3 +230,152 @@ const montoDe = (id: number) => {
 | 6 | Cuentas del viaje con transferencias y el botón "Marcar como pagado". |
 | 7 | Cuentas del viaje en "Están a mano" con el historial de pagos. |
 | 8 | Postman Runner con la carpeta "1. Gastos y balance" en verde. |
+
+---
+
+## Bloque 2 · Pendientes rápidos: notas por día, hora nativa y modo individual (RF-07, RF-08, RF-17)
+
+**Verificación:**
+
+- `dotnet build`: sin errores ni advertencias.
+- `dotnet test`: 53/53 (3 nuevas).
+- `npx tsc --noEmit`: sin errores.
+- `verificar-pendientes.py`: 19/19.
+- `verificar-gastos.py`: 20/20 (regresión).
+- Colección de Postman con el ejecutor en Python: 34/34.
+
+Sin cambios de esquema: `Notas.Fecha` ya existía y el tipo del viaje ya estaba en `Viajes.Tipo`.
+
+### Qué se hizo
+
+**Backend**
+
+| Archivo | Cambio |
+|---|---|
+| `Services/ReglasViaje.cs` | `ExigirGrupal(viaje, funcion)`: 400 `SOLO_VIAJE_GRUPAL` en un viaje individual. La usarán también la vaca, las votaciones y el pase de lista. |
+| `Services/ViajeService.cs` | Listar integrantes y quitar a otra persona exigen un viaje grupal. Salirse sigue igual: el dueño de un viaje individual recibe `ORGANIZADOR_NO_PUEDE_SALIR`. |
+| `Services/BalanceService.cs` | Registrar pagos entre integrantes exige un viaje grupal. El balance sí funciona en un viaje individual (gastos personales, sin transferencias). |
+| `Common/CodigosError.cs` | `SOLO_VIAJE_GRUPAL`. |
+| `GoGroup.Tests/ModoIndividualTests.cs` | 3 pruebas (ver Pruebas). |
+
+**App**
+
+| Archivo | Cambio |
+|---|---|
+| `screens/trip/NotasScreen.tsx` (antes `NotasActividadScreen.tsx`) | La hoja recibe `actividadId` **o** `fecha`. Ahora usa `FlatList` con estados de carga, error con reintento y vacío. En un viaje individual no muestra el autor. |
+| `hooks/useItinerario.ts`, `services/itinerarioService.ts`, `types/dtos.ts` | `FiltroNotas` (actividad o día) y una clave de caché por cada uno. Solo las notas de actividad invalidan el contador de la lista. |
+| `components/ui/CampoHora.tsx` | Selector de hora nativo: reloj de 24 h en Android y rueda en iOS, con el estilo de `CampoTexto`. La hora es opcional y se quita con la X. |
+| `schemas/itinerarioSchemas.ts` | `actividadSchema` (Zod) con las mismas reglas que `ActividadRequest`. |
+| `components/trip/PestanaItinerario.tsx` | Formulario de actividad con React Hook Form, Zod y `CampoHora` (antes, validación manual y la hora como texto HH:mm). Fila "Notas del día · N". En un viaje individual no se muestra "por Jesús". |
+| `screens/home/FormularioViajeScreen.tsx`, `screens/trip/DetalleViajeScreen.tsx` | En un viaje individual el campo es "Presupuesto", no "Presupuesto por persona". |
+| `screens/trip/GastosScreen.tsx` | En un viaje individual cada gasto muestra solo la fecha. |
+
+**RF-17 en la app, pantalla por pantalla:**
+
+| Pantalla | Viaje individual |
+|---|---|
+| Inicio (tarjeta) | "Individual" en lugar del número de personas; sin barra de la vaca. |
+| Detalle | Sin código de invitación, sin integrantes, sin vaca y sin pestaña Votos; "Más" solo tiene Editar y Eliminar. |
+| Itinerario y notas | Sin autor ni "por …". |
+| Gastos | Sin "quién pagó", sin participantes y sin "Cuentas del viaje"; solo el total. |
+| Crear o editar viaje | "Presupuesto (MXN)" y el subtítulo "Lo que piensas gastar". |
+
+### Endpoints
+
+No hay endpoints nuevos. Cambia la respuesta de:
+
+| Método | Ruta | Nuevo caso |
+|---|---|---|
+| GET | `/api/viajes/{id}/miembros` | 400 `SOLO_VIAJE_GRUPAL` en un viaje individual. |
+| DELETE | `/api/viajes/{id}/miembros/{usuarioId}` | 400 `SOLO_VIAJE_GRUPAL` al quitar a otra persona en un viaje individual. |
+| POST | `/api/viajes/{id}/liquidaciones` | 400 `SOLO_VIAJE_GRUPAL` en un viaje individual. |
+| GET | `/api/viajes/{id}/notas?fecha=yyyy-MM-dd` | Ya existía; ahora lo usa la app para las notas del día. |
+
+### Pantallas
+
+- **Itinerario:** debajo de la tira de días aparece la fila "Notas del día · 2 notas", que abre la hoja con el título "Día 1 · sábado 12 de diciembre".
+- **Hoja de notas:** "Notas" (de una actividad) o "Notas del día". Lista virtualizada, autor solo en viajes grupales y un mensaje vacío propio para el día.
+- **Formulario de actividad:** el campo Hora abre el reloj nativo y muestra "Sin hora" o "09:30" con una X para quitarla. Los errores aparecen debajo de cada campo y el campo tiembla.
+
+### Fragmentos de código
+
+**a) Regla común del modo individual** (`ReglasViaje.cs`):
+
+```csharp
+public static void ExigirGrupal(Viaje viaje, string funcion)
+{
+    if (viaje.Tipo != TipoViaje.Grupal)
+        throw new ValidacionException(CodigosError.SoloViajeGrupal, $"{funcion} solo está disponible en viajes grupales.");
+}
+```
+
+**b) Notas de una actividad o de un día con una sola hoja** (`useItinerario.ts`):
+
+```ts
+export type FiltroNotas = { actividadId: number; fecha?: undefined } | { fecha: string; actividadId?: undefined };
+
+function claveNotas(viajeId: number, filtro: FiltroNotas) {
+  return filtro.actividadId !== undefined
+    ? clavesItinerario.notasActividad(viajeId, filtro.actividadId)
+    : clavesItinerario.notasDia(viajeId, filtro.fecha);
+}
+```
+
+**c) Hora nativa con valor opcional** (`CampoHora.tsx`):
+
+```tsx
+const abrir = () => {
+  if (Platform.OS === 'android') {
+    DateTimePickerAndroid.open({ value: aFecha(valor), mode: 'time', is24Hour: true, onChange: alCambiar });
+  } else {
+    setMostrarIOS((m) => !m);
+  }
+};
+```
+
+### Pruebas
+
+**xUnit (`ModoIndividualTests`):**
+
+- `ListarIntegrantes_ViajeIndividual_LanzaSoloViajeGrupal`
+- `RegistrarPago_ViajeIndividual_LanzaSoloViajeGrupal`
+- `GastosPersonales_ViajeIndividual_SeRegistranSinTransferencias`
+
+**Contra la API real** (`verificar-pendientes.py`): notas de actividad y de día, día fuera del viaje (400), el listado del día solo trae notas generales, integrantes en un viaje grupal (200) e individual (400 `SOLO_VIAJE_GRUPAL`), el dueño no puede salirse, gasto personal (201), gasto con otra persona (400), balance sin transferencias y pago en un viaje individual (400).
+
+### Problemas y soluciones
+
+| Problema | Solución |
+|---|---|
+| La hoja de notas solo servía para actividades | Se generalizó con `FiltroNotas` y se renombró a `Notas`. |
+| Dos cuerpos JSON del generador de Postman quedaron con saltos de línea reales dentro de una cadena | Se reescribieron con el ayudante `cuerpo_gasto` y una cadena de una línea. |
+| Commits de la app | El renombre de la hoja y la pestaña quedaron en commits distintos: la app compila al final de la rama, no en el commit intermedio. |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.3 Errores | Nuevo código `SOLO_VIAJE_GRUPAL` (400) para las funciones de grupo en un viaje individual. | RF-17 también se cumple en el servidor, no solo ocultando botones. |
+| 2 | 2.4 API | `GET /viajes/{id}/miembros`, quitar a otra persona y `POST /liquidaciones` responden 400 en viajes individuales. | Mismo motivo. |
+| 3 | 1.7 RF-17 | Un viaje individual **sí** tiene gastos y balance (gastos personales, sin transferencias); el presupuesto se llama "Presupuesto". | El alcance (1.5) incluye "gastos personales" en el modo individual. |
+| 4 | 2.2 Pantallas | `NotasActividad` pasa a ser `Notas` (actividad o día). La hora de una actividad se elige con el selector nativo. | RF-08 pide notas por día; mejor experiencia al capturar la hora. |
+
+### Qué probar en el celular
+
+1. Itinerario → "Notas del día" → agregar dos notas; cambiar de día (contador en "Ninguna") y regresar.
+2. Notas de una actividad: el contador de la actividad sube y "Notas del día" no cambia.
+3. Nueva actividad → Hora: se abre el reloj nativo de 24 h; elegir 09:30, quitarla con la X y guardar sin título (los campos tiemblan).
+4. Crear un viaje individual: el paso 3 dice "Presupuesto (MXN)"; en el detalle no hay código, integrantes, vaca ni pestaña Votos.
+5. En el viaje individual: un gasto sin "quién pagó" ni participantes, la pestaña Gastos sin "Cuentas del viaje" y las notas sin autor.
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Itinerario con la fila "Notas del día · 2 notas". |
+| 2 | Hoja "Notas del día" con dos notas. |
+| 3 | Selector de hora nativo abierto sobre el formulario de actividad. |
+| 4 | Formulario de actividad con errores de validación. |
+| 5 | Detalle de un viaje individual (sin código, integrantes ni Votos). |
+| 6 | Formulario de gasto en un viaje individual (solo concepto, monto y categoría). |
+| 7 | Terminal con `dotnet test` en 53/53 y `verificar-pendientes.py` en 19/19. |

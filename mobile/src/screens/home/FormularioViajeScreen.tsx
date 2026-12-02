@@ -205,7 +205,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
               <View>
                 <Texto variante="titulo">{PASOS[paso].titulo}</Texto>
                 <Texto variante="secundario" className="mt-1">
-                  {PASOS[paso].subtitulo}
+                  {paso === 2 && valores.tipo === 'Individual' ? 'Lo que piensas gastar (opcional).' : PASOS[paso].subtitulo}
                 </Texto>
               </View>
 
@@ -303,7 +303,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     name="presupuesto"
                     render={({ field }) => (
                       <CampoTexto
-                        etiqueta="Presupuesto por persona (MXN)"
+                        etiqueta={valores.tipo === 'Grupal' ? 'Presupuesto por persona (MXN)' : 'Presupuesto (MXN)'}
                         placeholder="Ej. 3500"
                         keyboardType="decimal-pad"
                         value={field.value}
@@ -325,7 +325,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     <FilaResumen etiqueta="Regreso" valor={valores.fechaFin ? fechaLarga(valores.fechaFin) : '—'} />
                     <FilaResumen etiqueta="Tipo" valor={valores.tipo === 'Grupal' ? 'Grupal' : 'Individual'} />
                     <FilaResumen
-                      etiqueta="Por persona"
+                      etiqueta={valores.tipo === 'Grupal' ? 'Por persona' : 'Presupuesto'}
                       valor={presupuestoValido ? pesos(Number(valores.presupuesto)) : 'Sin presupuesto'}
                     />
                   </View>
