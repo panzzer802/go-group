@@ -276,6 +276,23 @@ vaca_pase_admin = {
     ],
 }
 
+accesorios = {
+    "name": "5. Accesorios del avatar (RF-06)",
+    "item": [
+        peticion("Poner gorra, lentes y bufanda", "PUT", "api/usuarios/me", "tokenAna",
+                 {"nombre": "Ana", "avatarAnimal": "ajolote", "avatarAccesorios": ["gorra", "lentes", "bufanda"]},
+                 [status(200), 'pm.test("Tres accesorios", () => pm.expect(pm.response.json().data.avatarAccesorios).to.eql(["gorra", "lentes", "bufanda"]));']),
+        peticion("Dos accesorios en la cabeza (400)", "PUT", "api/usuarios/me", "tokenAna",
+                 {"nombre": "Ana", "avatarAnimal": "ajolote", "avatarAccesorios": ["gorra", "sombrero"]},
+                 [status(400), codigo_error("ACCESORIO_INVALIDO")]),
+        peticion("Los integrantes traen sus accesorios", "GET", "api/viajes/{{viajeId}}", "tokenOrganizador",
+                 pruebas=[status(200), 'pm.test("Ana con gorra", () => pm.expect(pm.response.json().data.miembros.find(m => m.usuarioId == pm.collectionVariables.get("anaId")).avatarAccesorios).to.include("gorra"));']),
+        peticion("Quitar todos los accesorios", "PUT", "api/usuarios/me", "tokenAna",
+                 {"nombre": "Ana", "avatarAnimal": "ajolote", "avatarAccesorios": []},
+                 [status(200), 'pm.test("Sin accesorios", () => pm.expect(pm.response.json().data.avatarAccesorios).to.have.length(0));']),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
     "item": [
@@ -293,11 +310,11 @@ coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 
