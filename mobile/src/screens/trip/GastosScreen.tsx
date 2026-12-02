@@ -18,12 +18,14 @@ import { pesos } from '../../utils/formato';
 const FilaGasto = memo(function FilaGasto({
   gasto,
   miId,
+  grupal,
   puedeModificar,
   onAbrir,
   onEliminar,
 }: {
   gasto: Gasto;
   miId: number;
+  grupal: boolean;
   puedeModificar: boolean;
   onAbrir: (g: Gasto) => void;
   onEliminar: (g: Gasto) => void;
@@ -31,12 +33,15 @@ const FilaGasto = memo(function FilaGasto({
   const Icono = iconoCategoria[gasto.categoria];
   const pago = gasto.pagadoPorId === miId ? 'Pagaste tú' : `Pagó ${gasto.pagadoPorNombre.split(' ')[0]}`;
   const entre = gasto.participantes.length === 1 ? 'solo 1' : `entre ${gasto.participantes.length}`;
+  const dia = format(parseISO(gasto.fecha), 'd MMM', { locale: es });
+  // En un viaje individual no hay "quién pagó" ni "entre cuántos" (RF-17).
+  const detalle = grupal ? `${pago} · ${entre} · ${dia}` : dia;
   return (
     <Presionable
       onPress={() => onAbrir(gasto)}
       disabled={!puedeModificar}
       accessibilityRole="button"
-      accessibilityLabel={`${gasto.concepto}, ${pesos(gasto.monto)}. ${pago}, ${entre}.${puedeModificar ? ' Toca para editar.' : ''}`}
+      accessibilityLabel={`${gasto.concepto}, ${pesos(gasto.monto)}. ${detalle}.${puedeModificar ? ' Toca para editar.' : ''}`}
       className="flex-row items-center gap-3 py-3.5"
     >
       <View className="h-10 w-10 items-center justify-center rounded-full border border-borde bg-superficie">
@@ -47,7 +52,7 @@ const FilaGasto = memo(function FilaGasto({
           {gasto.concepto}
         </Texto>
         <Texto variante="secundario" numberOfLines={1}>
-          {pago} · {entre} · {format(parseISO(gasto.fecha), 'd MMM', { locale: es })}
+          {detalle}
         </Texto>
       </View>
       <Texto peso="semibold">{pesos(gasto.monto)}</Texto>
@@ -76,6 +81,7 @@ export function GastosScreen({ navigation, route }: PantallaViaje<'Gastos'>) {
   const [refrescando, setRefrescando] = useState(false);
   const miId = usuario?.id ?? 0;
   const soyOrganizador = viaje.data?.miRol === 'Organizador';
+  const grupal = viaje.data?.tipo === 'Grupal';
 
   const nuevo = useCallback(() => navigation.navigate('FormularioGasto', { viajeId }), [navigation, viajeId]);
   const abrir = useCallback((g: Gasto) => navigation.navigate('FormularioGasto', { viajeId, gastoId: g.id }), [navigation, viajeId]);
@@ -109,12 +115,13 @@ export function GastosScreen({ navigation, route }: PantallaViaje<'Gastos'>) {
       <FilaGasto
         gasto={item}
         miId={miId}
+        grupal={grupal}
         puedeModificar={soyOrganizador || item.pagadoPorId === miId}
         onAbrir={abrir}
         onEliminar={confirmarEliminar}
       />
     ),
-    [miId, soyOrganizador, abrir, confirmarEliminar],
+    [miId, grupal, soyOrganizador, abrir, confirmarEliminar],
   );
 
   const total = (gastos.data ?? []).reduce((s, g) => s + g.monto, 0);
