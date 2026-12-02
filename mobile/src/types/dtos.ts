@@ -13,6 +13,8 @@ export interface Usuario {
   avatarAnimal: string | null;
   rol: RolGlobal;
   proveedorAuth: ProveedorAuth;
+  /** Accesorios del avatar (opcional: una sesión guardada antes de esta versión no los trae). */
+  avatarAccesorios?: string[];
 }
 
 export interface AuthRespuesta {
@@ -36,6 +38,8 @@ export interface ActualizarPerfilPeticion {
   nombre: string;
   fotoUrl?: string | null;
   avatarAnimal?: string | null;
+  /** null o ausente = no cambiar; [] = quitar todos. */
+  avatarAccesorios?: string[] | null;
 }
 
 export interface ViajeResumen {
@@ -65,6 +69,7 @@ export interface Miembro {
   fotoUrl: string | null;
   rolEnViaje: RolEnViaje;
   fechaUnion: string;
+  avatarAccesorios?: string[];
 }
 
 export interface ViajeDetalle extends ViajeResumen {
