@@ -36,4 +36,12 @@ public static class CodigosError
     public const string NotaNoEncontrada = "NOTA_NO_ENCONTRADA";
     public const string FechaFueraDelViaje = "FECHA_FUERA_DEL_VIAJE";
     public const string SoloCreadorUOrganizador = "SOLO_CREADOR_U_ORGANIZADOR";
+
+    // Gastos, balance y liquidaciones
+    public const string GastoNoEncontrado = "GASTO_NO_ENCONTRADO";
+    public const string ParticipanteNoEsMiembro = "PARTICIPANTE_NO_ES_MIEMBRO";
+    public const string SinParticipantes = "SIN_PARTICIPANTES";
+    public const string SoloPagadorUOrganizador = "SOLO_PAGADOR_U_ORGANIZADOR";
+    public const string PagoInvalido = "PAGO_INVALIDO";
+    public const string MontoExcedeDeuda = "MONTO_EXCEDE_DEUDA";
 }
