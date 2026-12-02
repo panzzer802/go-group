@@ -8,8 +8,10 @@ import {
   EllipsisVertical,
   Lock,
   LogOut,
+  Megaphone,
   MapPin,
   Pencil,
+  PiggyBank,
   Share2,
   Trash2,
   UserMinus,
@@ -27,6 +29,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
+import { AvisoPaseLista } from '../../components/trip/AvisoPaseLista';
 import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
 import { PestanaVotos } from '../../components/trip/PestanaVotos';
@@ -92,7 +95,7 @@ function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembr
 }
 
 /** Contenido de la pestaña "Más": integrantes y acciones del viaje. */
-function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, ocupado }: {
+function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, onVaca, onPaseLista, ocupado }: {
   viaje: ViajeDetalle;
   miId: number;
   onEditar: () => void;
@@ -100,6 +103,8 @@ function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRu
   onSalir: () => void;
   onQuitar: (m: Miembro) => void;
   onRuleta: () => void;
+  onVaca: () => void;
+  onPaseLista: () => void;
   ocupado: boolean;
 }) {
   const soyOrganizador = viaje.miRol === 'Organizador';
@@ -122,7 +127,15 @@ function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRu
         </View>
       ) : null}
 
-      <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
+      <View className="gap-3">
+        {viaje.tipo === 'Grupal' ? (
+          <>
+            <BotonAnimado titulo="Vaca" icono={PiggyBank} variante="secundario" onPress={onVaca} />
+            <BotonAnimado titulo="Pase de lista" icono={Megaphone} variante="secundario" onPress={onPaseLista} />
+          </>
+        ) : null}
+        <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
+      </View>
 
       {soyOrganizador ? (
         <View className="gap-3">
@@ -286,6 +299,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   };
 
   const editarViaje = () => navigation.navigate('FormularioViaje', { id: v.id });
+  const irVaca = () => navigation.navigate('Vaca', { viajeId: v.id });
 
   // Menú de la barra superior (antes había botones de editar y eliminar flotando sobre el encabezado).
   const abrirMenu = () => {
@@ -339,9 +353,12 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             ultima={!v.vaca}
           />
           {v.vaca ? (
-            <View className="py-3.5">
-              <ProgresoVaca vaca={v.vaca} />
-            </View>
+            <Presionable onPress={irVaca} accessibilityRole="button" accessibilityLabel="Abrir la vaca" className="flex-row items-center gap-3 py-3.5">
+              <View className="flex-1">
+                <ProgresoVaca vaca={v.vaca} />
+              </View>
+              <ChevronRight size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
+            </Presionable>
           ) : null}
         </Animated.View>
 
@@ -365,6 +382,9 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             <BotonAnimado titulo="Compartir código" icono={Share2} variante="secundario" compacto onPress={compartir} className="mt-4" />
           </Animated.View>
         ) : null}
+
+        {/* Pase de lista vigente sin confirmar (RF-13) */}
+        {grupal ? <AvisoPaseLista viajeId={v.id} /> : null}
 
         {/* Integrantes (vista rápida) */}
         {grupal ? (
@@ -414,6 +434,8 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onSalir={confirmarSalir}
               onQuitar={confirmarQuitar}
               onRuleta={() => navigation.navigate('Ruleta')}
+              onVaca={irVaca}
+              onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
               ocupado={eliminar.isPending || quitar.isPending}
             />
           )}

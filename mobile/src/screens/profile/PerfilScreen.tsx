@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, LogOut, User } from '../../components/ui/iconos';
+import { Check, LogOut, ShieldCheck, User } from '../../components/ui/iconos';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
@@ -8,6 +8,7 @@ import Animated from 'react-native-reanimated';
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Fondo, Presionable, Texto } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
 import { useActualizarPerfil } from '../../hooks/useAuth';
+import type { PantallaTab } from '../../navigation/tipos';
 import { perfilSchema, type PerfilForm } from '../../schemas/authSchemas';
 import { useAuthStore } from '../../store/authStore';
 import { AVATARES, CLAVES_AVATAR, entrada, type ClaveAvatar } from '../../theme';
@@ -35,7 +36,7 @@ function Chip({ texto }: { texto: string }) {
   );
 }
 
-export function PerfilScreen() {
+export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
   const usuario = useAuthStore((s) => s.usuario);
   const cerrarSesion = useAuthStore((s) => s.cerrarSesion);
   const actualizar = useActualizarPerfil();
@@ -145,11 +146,14 @@ export function PerfilScreen() {
               cargando={actualizar.isPending}
               deshabilitado={!hayCambios && !guardado}
             />
+            {usuario.rol === 'Admin' ? (
+              <BotonAnimado titulo="Panel de administración" icono={ShieldCheck} variante="secundario" onPress={() => navigation.navigate('Admin')} />
+            ) : null}
             <BotonAnimado titulo="Cerrar sesión" icono={LogOut} variante="peligro" onPress={confirmarCerrarSesion} />
           </View>
 
           <Texto variante="secundario" className="mt-8 text-center text-texto-3">
-            GO-GROUP v1.0.0 · Semana 2
+            GO-GROUP v1.0.0
           </Texto>
         </ScrollView>
       </KeyboardAvoidingView>
