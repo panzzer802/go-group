@@ -139,23 +139,57 @@ gastos = {
     ],
 }
 
+def nota_dia(nombre, token, fecha, pruebas):
+    return peticion(nombre, "POST", "api/viajes/{{viajeId}}/notas", token,
+                    {"contenido": "Check-out del hotel a las 12", "fecha": fecha}, pruebas)
+
+
+pendientes = {
+    "name": "2. Notas por día y modo individual (RF-08, RF-17)",
+    "item": [
+        nota_dia("Nota del día (sin actividad)", "tokenParticipante", "2026-12-12", [status(201)]),
+        nota_dia("Nota de un día fuera del viaje (400)", "tokenParticipante", "2026-12-30",
+                 [status(400), codigo_error("FECHA_FUERA_DEL_VIAJE")]),
+        peticion("Notas del día", "GET", "api/viajes/{{viajeId}}/notas?fecha=2026-12-12", "tokenOrganizador",
+                 pruebas=[status(200), 'pm.test("Solo notas generales del día", () => pm.response.json().data.forEach(n => pm.expect(n.actividadId).to.eql(null)));']),
+        peticion("Crear viaje individual", "POST", "api/viajes", "tokenAna",
+                 {"nombre": "Mochilazo", "destino": "Oaxaca, Oaxaca", "tipo": "Individual",
+                  "fechaInicio": "2026-12-12", "fechaFin": "2026-12-15", "presupuestoPorPersona": 5000},
+                 [status(201), "const d = pm.response.json().data;",
+                  'pm.collectionVariables.set("viajeIndividualId", d.id);',
+                  'pm.test("Sin código ni vaca", () => { pm.expect(d.codigoInvitacion).to.eql(null); pm.expect(d.vaca).to.eql(null); });']),
+        peticion("Integrantes de un viaje individual (400)", "GET", "api/viajes/{{viajeIndividualId}}/miembros", "tokenAna",
+                 pruebas=[status(400), codigo_error("SOLO_VIAJE_GRUPAL")]),
+        con_cuerpo_crudo(peticion("Gasto personal", "POST", "api/viajes/{{viajeIndividualId}}/gastos", "tokenAna", {}, [status(201)]),
+                         cuerpo_gasto(450, "{{anaId}}", ["{{anaId}}"]).replace("Cena en el malecón", "Hostal")),
+        peticion("Balance individual sin transferencias", "GET", "api/viajes/{{viajeIndividualId}}/balance", "tokenAna",
+                 pruebas=[status(200), 'pm.test("Sin transferencias", () => pm.expect(pm.response.json().data.transferencias).to.have.length(0));']),
+        con_cuerpo_crudo(peticion("Pago en viaje individual (400)", "POST", "api/viajes/{{viajeIndividualId}}/liquidaciones", "tokenAna", {},
+                                  [status(400), codigo_error("SOLO_VIAJE_GRUPAL")]),
+                         '{"deUsuarioId": {{anaId}}, "aUsuarioId": {{organizadorId}}, "monto": 10}'),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
-    "item": [peticion("Eliminar el viaje", "DELETE", "api/viajes/{{viajeId}}", "tokenOrganizador", pruebas=[status(204)])],
+    "item": [
+        peticion("Eliminar el viaje grupal", "DELETE", "api/viajes/{{viajeId}}", "tokenOrganizador", pruebas=[status(204)]),
+        peticion("Eliminar el viaje individual", "DELETE", "api/viajes/{{viajeIndividualId}}", "tokenAna", pruebas=[status(204)]),
+    ],
 }
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
-             "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId"]
+             "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, limpieza],
+    "item": [preparacion, gastos, pendientes, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 
