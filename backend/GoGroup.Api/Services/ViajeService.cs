@@ -34,7 +34,17 @@ public sealed class ViajeService(
         return viaje.ADetalle(miMembresia.RolEnViaje);
     }
 
-    public async Task<ViajeDetalleResponse> CrearAsync(int usuarioId, CrearViajeRequest req, CancellationToken ct = default)
+    public Task<ViajeDetalleResponse> CrearAsync(int usuarioId, CrearViajeRequest req, CancellationToken ct = default) =>
+        CrearInternoAsync(usuarioId, req, null, ct);
+
+    /// <summary>
+    /// RF-14: crea el viaje con las actividades de la plantilla. La actividad del día N queda en
+    /// FechaInicio + (N − 1). Viaje, organizador y actividades se guardan en un solo SaveChanges.
+    /// </summary>
+    public Task<ViajeDetalleResponse> CrearDesdePlantillaAsync(int usuarioId, CrearViajeRequest req, PlantillaCatalogo plantilla, CancellationToken ct = default) =>
+        CrearInternoAsync(usuarioId, req, plantilla, ct);
+
+    private async Task<ViajeDetalleResponse> CrearInternoAsync(int usuarioId, CrearViajeRequest req, PlantillaCatalogo? plantilla, CancellationToken ct)
     {
         ValidarFechasYPresupuesto(req.FechaInicio!.Value, req.FechaFin!.Value, req.PresupuestoPorPersona);
         var tipo = req.Tipo!.Value;
@@ -52,7 +62,21 @@ public sealed class ViajeService(
             CodigoInvitacion = tipo == TipoViaje.Grupal ? await GenerarCodigoUnicoAsync(ct) : null,
             CreadoPorId = usuarioId,
             FechaCreacion = ahora,
+            PlantillaId = plantilla?.Id,
         };
+        foreach (var a in plantilla?.Actividades ?? [])
+        {
+            var fecha = req.FechaInicio.Value.AddDays(a.Dia - 1);
+            if (fecha > req.FechaFin.Value) continue; // por si la plantilla trae un día de más
+            viaje.Actividades.Add(new Actividad
+            {
+                Titulo = a.Titulo,
+                Fecha = fecha,
+                HoraInicio = a.Hora,
+                CostoEstimado = a.CostoEstimado,
+                CreadoPorId = usuarioId,
+            });
+        }
         // Quien crea el viaje queda como Organizador (en uno individual es el único integrante).
         viaje.Miembros.Add(new MiembroViaje { UsuarioId = usuarioId, RolEnViaje = RolEnViaje.Organizador, FechaUnion = ahora });
 
