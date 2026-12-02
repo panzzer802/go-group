@@ -17,6 +17,17 @@ public sealed class UsuarioService(IUsuarioRepository usuarios) : IUsuarioServic
         "panda", "zorro", "koala", "leon", "rana", "pinguino", "gato", "perro", "buho", "tigre", "conejo", "ajolote",
     };
 
+    /// <summary>
+    /// Accesorios del avatar por zona (deben coincidir con mobile/src/theme/avatares.ts). Máximo uno
+    /// por zona: no se puede llevar gorra y sombrero a la vez.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> ZonaDeAccesorio = new Dictionary<string, string>
+    {
+        ["gorra"] = "cabeza", ["sombrero"] = "cabeza", ["audifonos"] = "cabeza",
+        ["lentes"] = "ojos",
+        ["bufanda"] = "cuello", ["mono"] = "cuello",
+    };
+
     public async Task<UsuarioResponse> ObtenerPerfilAsync(int usuarioId, CancellationToken ct = default)
     {
         var usuario = await usuarios.ObtenerPorIdAsync(usuarioId, ct) ?? throw UsuarioNoEncontrado();
@@ -35,11 +46,24 @@ public sealed class UsuarioService(IUsuarioRepository usuarios) : IUsuarioServic
         if (foto is not null && !(Uri.TryCreate(foto, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http"))
             throw new ValidacionException(CodigosError.Validacion, "La URL de la foto no es válida.");
 
+        if (req.AvatarAccesorios is not null) usuario.AvatarAccesorios = ValidarAccesorios(req.AvatarAccesorios);
+
         usuario.Nombre = req.Nombre.Trim();
         usuario.AvatarAnimal = avatar;
         usuario.FotoUrl = foto;
         await usuarios.GuardarCambiosAsync(ct);
         return usuario.ARespuesta();
+    }
+
+    /// <summary>Normaliza y valida: claves conocidas, sin repetir y una por zona. Null si no lleva ninguno.</summary>
+    internal static string? ValidarAccesorios(IReadOnlyList<string> accesorios)
+    {
+        var claves = accesorios.Select(a => (a ?? string.Empty).Trim().ToLowerInvariant()).Where(a => a.Length > 0).Distinct().ToList();
+        if (claves.Any(c => !ZonaDeAccesorio.ContainsKey(c)))
+            throw new ValidacionException(CodigosError.AccesorioInvalido, "Ese accesorio no existe.");
+        if (claves.GroupBy(c => ZonaDeAccesorio[c]).Any(g => g.Count() > 1))
+            throw new ValidacionException(CodigosError.AccesorioInvalido, "Solo puedes usar un accesorio por zona (cabeza, ojos y cuello).");
+        return claves.Count == 0 ? null : string.Join(',', claves);
     }
 
     private static NoEncontradoException UsuarioNoEncontrado() =>

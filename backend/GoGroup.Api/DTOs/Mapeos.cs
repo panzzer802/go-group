@@ -8,10 +8,15 @@ namespace GoGroup.Api.DTOs;
 public static class Mapeos
 {
     public static UsuarioResponse ARespuesta(this Usuario u) =>
-        new(u.Id, u.Nombre, u.Correo, u.FotoUrl, u.AvatarAnimal, u.Rol, u.ProveedorAuth);
+        new(u.Id, u.Nombre, u.Correo, u.FotoUrl, u.AvatarAnimal, u.Rol, u.ProveedorAuth, Accesorios(u.AvatarAccesorios));
 
     public static MiembroResponse ARespuesta(this MiembroViaje m) =>
-        new(m.UsuarioId, m.Usuario.Nombre, m.Usuario.AvatarAnimal, m.Usuario.FotoUrl, m.RolEnViaje, m.FechaUnion);
+        new(m.UsuarioId, m.Usuario.Nombre, m.Usuario.AvatarAnimal, m.Usuario.FotoUrl, m.RolEnViaje, m.FechaUnion,
+            Accesorios(m.Usuario.AvatarAccesorios));
+
+    /// <summary>Usuarios.AvatarAccesorios se guarda como texto separado por comas ("gorra,lentes").</summary>
+    public static IReadOnlyList<string> Accesorios(string? guardado) =>
+        string.IsNullOrWhiteSpace(guardado) ? [] : guardado.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public static ViajeResumenResponse AResumen(this Viaje v, int totalMiembros, RolEnViaje miRol, int aportaron) =>
         new(v.Id, v.Nombre, v.Destino, v.Tipo, v.FechaInicio, v.FechaFin, v.PresupuestoPorPersona, v.CodigoInvitacion,
