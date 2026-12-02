@@ -1,3 +1,4 @@
+using GoGroup.Api.Almacenamiento;
 using GoGroup.Api.Data;
 using GoGroup.Api.Models.Entities;
 using GoGroup.Api.Models.Enums;
@@ -19,8 +20,9 @@ public static class Fabrica
             .UseInMemoryDatabase($"gogroup-{Guid.NewGuid()}")
             .Options);
 
-    public static ViajeService CrearViajeService(GoGroupDbContext db) =>
-        new(new ViajeRepository(db), new MiembroViajeRepository(db), new CodigoInvitacionGenerador(), TimeProvider.System);
+    public static ViajeService CrearViajeService(GoGroupDbContext db, IAlmacenamientoArchivos? almacenamiento = null) =>
+        new(new ViajeRepository(db), new MiembroViajeRepository(db), new CodigoInvitacionGenerador(), TimeProvider.System,
+            new AportacionRepository(db), almacenamiento ?? new AlmacenamientoFalso());
 
     public static AuthService CrearAuthService(GoGroupDbContext db, IGoogleTokenValidator? google = null) =>
         new(new UsuarioRepository(db),
