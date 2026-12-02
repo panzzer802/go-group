@@ -47,7 +47,8 @@ public sealed class BalanceService(
 
     public async Task<LiquidacionResponse> RegistrarPagoAsync(int viajeId, int usuarioId, LiquidacionRequest req, CancellationToken ct = default)
     {
-        var (_, miembro) = await ReglasViaje.ExigirIntegranteAsync(viajes, miembros, viajeId, usuarioId, ct);
+        var (viaje, miembro) = await ReglasViaje.ExigirIntegranteAsync(viajes, miembros, viajeId, usuarioId, ct);
+        ReglasViaje.ExigirGrupal(viaje, "Registrar pagos entre integrantes");
         int de = req.DeUsuarioId!.Value, a = req.AUsuarioId!.Value;
         var monto = decimal.Round(req.Monto!.Value, 2, MidpointRounding.AwayFromZero);
 

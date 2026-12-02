@@ -20,5 +20,15 @@ internal static class ReglasViaje
         return (viaje, miembro);
     }
 
+    /// <summary>
+    /// RF-17: las funciones de grupo (integrantes, pagos entre integrantes, vaca, votaciones y
+    /// pase de lista) solo existen en viajes grupales. 400 SOLO_VIAJE_GRUPAL en un viaje individual.
+    /// </summary>
+    public static void ExigirGrupal(Viaje viaje, string funcion)
+    {
+        if (viaje.Tipo != TipoViaje.Grupal)
+            throw new ValidacionException(CodigosError.SoloViajeGrupal, $"{funcion} solo está disponible en viajes grupales.");
+    }
+
     public static bool EsOrganizador(this MiembroViaje miembro) => miembro.RolEnViaje == RolEnViaje.Organizador;
 }

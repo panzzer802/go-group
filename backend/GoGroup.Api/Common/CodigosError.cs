@@ -44,4 +44,7 @@ public static class CodigosError
     public const string SoloPagadorUOrganizador = "SOLO_PAGADOR_U_ORGANIZADOR";
     public const string PagoInvalido = "PAGO_INVALIDO";
     public const string MontoExcedeDeuda = "MONTO_EXCEDE_DEUDA";
+
+    // Modo individual (RF-17)
+    public const string SoloViajeGrupal = "SOLO_VIAJE_GRUPAL";
 }
