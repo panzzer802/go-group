@@ -10,7 +10,7 @@ Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendie
 | 3. Catálogo, votaciones y ruleta | RF-14, RF-12, RF-16 | `feature/catalogo-votaciones-ruleta` | Completo |
 | 4. Vaca, pase de lista y administración | RF-11, RF-13, RF-15 | `feature/vaca-pase-lista-admin` | Completo |
 | 5. Pulido visual | Login con el planeta, accesorios del avatar (RF-06) | `feature/pulido-visual` | Completo |
-| 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | — | Pendiente |
+| 6. Cierre | Datos de demo, limpieza, verificación y merge a `main` | `feature/cierre` | Completo |
 
 Orden acordado después del bloque 1. Los comprobantes de la vaca se guardarán en `wwwroot/uploads/comprobantes` con nombre aleatorio, detrás de `IAlmacenamientoArchivos` (implementación local, intercambiable por Azure Blob Storage) y servidos solo a los integrantes.
 
@@ -856,3 +856,82 @@ export function alternarAccesorio(actuales: readonly string[], clave: ClaveAcces
 | 4 | Perfil con la fila de accesorios y el avatar grande con gorra, lentes y bufanda. |
 | 5 | Lista de integrantes del viaje con avatares con accesorios. |
 | 6 | Una cuadrícula con varios animales y accesorios distintos. |
+
+---
+
+## Bloque 6 · Cierre: demo, limpieza, verificación completa y `main`
+
+### Qué se hizo
+
+| Tarea | Detalle |
+|---|---|
+| Comprobantes huérfanos | `ViajeService.EliminarAsync` anota las claves de los comprobantes, elimina el viaje (cascada en la BD) y después borra los archivos con `IAlmacenamientoArchivos`. Un archivo bloqueado no impide eliminar el viaje. Prueba nueva: `EliminarViaje_BorraTambienLosArchivosDeLosComprobantes`. Se borraron a mano 2 archivos huérfanos de las corridas anteriores, después de comprobar que ninguna aportación los referenciaba. |
+| Datos de demo | `docs/fase-final/cargar-demo.py`: todo por la API (respeta las reglas), sin tocar el esquema. 4 usuarios con avatar y accesorios; "Mazatlán con la banda" desde la plantilla 1, con 3 notas, 5 gastos (2 opcionales), un pago, la vaca (una aportación confirmada y otra pendiente, con comprobantes **PNG reales** generados con `zlib`), 2 votaciones (cerrada y abierta) y un pase de lista activo; "Mochilazo a Oaxaca" individual. Las fechas son relativas a hoy (+14 días). **Idempotente:** si los viajes ya existen, los elimina y los vuelve a crear. |
+| Limpieza de datos de prueba | `docs/fase-final/limpiar-pruebas.sql` borra los usuarios `@prueba.mx` y lo que dependa de ellos, en una transacción. **No se ejecutó**; se probó con `ROLLBACK`: borraría 81 usuarios y 1 viaje, y al deshacerse siguen ahí. |
+| README | Estado del proyecto, las pruebas actuales (78), los 5 scripts de la fase final, la colección nueva, los datos de demo, la limpieza, dónde viven los comprobantes, las ramas y la documentación. Se quitó el emoji del título. |
+| Textos viejos | Se revisó el código: ya no quedan textos tipo "Llega en la semana N". |
+
+### Verificación completa (sobre `develop` antes del merge a `main`)
+
+| Verificación | Resultado |
+|---|---|
+| `dotnet build` | 0 advertencias, 0 errores |
+| `dotnet test` | **78/78** |
+| `npx tsc --noEmit` | sin errores |
+| `npx expo-doctor` | 20/20 |
+| `npx expo export --platform android` | el bundle compila (7.1 MB) |
+| `verificar-gastos.py` | 20/20 |
+| `verificar-pendientes.py` | 19/19 |
+| `verificar-catalogo-votaciones.py` | 37/37 |
+| `verificar-vaca-pase-admin.py` | 51/51 |
+| `verificar-accesorios.py` | 11/11 |
+| `docs/semana3/verificar-itinerario.py` | 13/13 |
+| `docs/semana2/verificar-flujo.sh` | "Flujo completo verificado sin fallas" |
+| Colección de la fase final (ejecutor en Python: código HTTP y `error.code`) | 75/75 |
+| `cargar-demo.py` (2 veces seguidas) | correcto; el PNG del comprobante se descarga y se valida (240 × 320) |
+
+**No verificado:** las aserciones en JS de Postman (Newman no se pudo instalar; hay que correr la colección en Postman) y la app en un celular real.
+
+### Totales contra los objetivos del documento
+
+| Objetivo | Meta | Resultado |
+|---|---|---|
+| OE-1 Endpoints documentados y probados | 30 o más | **47** (Auth 3, Usuarios 2, Viajes 8, Itinerario 7, Gastos 7, Catálogo 6, Votaciones 4, Aportaciones 4, Pases de lista 3, Admin 3) |
+| OE-2 Tablas en 3FN con migraciones | 16 | 16, **sin migraciones nuevas** en la fase final |
+| OE-3 Pantallas funcionales conectadas a la API | 15 o más | **23** |
+| OE-4 Liquidación con n − 1 transferencias como máximo, con pruebas | Sí | `CalcularTransferencias` con pruebas de 2 a 8 personas |
+| RF-01 a RF-17 | 17 | 17 implementados en API y app |
+
+### Cambios respecto al documento general v1.2
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | Eliminar un viaje también borra los archivos de sus comprobantes. | Evitar archivos huérfanos en el servidor. |
+| 2 | 2.5 Datos | Datos de demostración por script (usuarios `demo.*@gogroup.mx`) en lugar de semilla en la migración. | No tocar el esquema y que los datos pasen por las reglas de negocio. |
+
+### Pendientes para después de la entrega
+
+- Correr la colección en Postman o Newman y probar en el celular con las listas de cada bloque.
+- Ejecutar `limpiar-pruebas.sql` y `cargar-demo.py` antes de la exposición, y reiniciar la API del puerto 5080.
+- Cambiar la contraseña del administrador semilla antes de publicar.
+- Notificaciones push para el pase de lista; rechazar o borrar una aportación equivocada; montos personalizados por persona en un gasto.
+- Escribir el correo real de Jesús en el trailer `Co-authored-by` (los commits del bloque de gastos llevan el marcador `<CORREO_DE_JESUS>`; los siguientes no llevan la línea).
+
+### Qué probar en el celular (guion de la exposición)
+
+1. `cargar-demo.py` y entrar como `demo.jose@gogroup.mx`: Login con el planeta → Inicio con los 2 viajes y la barra de la vaca.
+2. "Mazatlán con la banda": aviso del pase de lista (ya confirmado como organizador), itinerario con notas del día, pestaña Gastos con "Te deben…", Cuentas del viaje y "Marcar como pagado".
+3. Votos: la votación cerrada con el trofeo y la abierta para votar. Vaca: confirmar la aportación pendiente de Ana y ver su comprobante.
+4. Entrar en otro celular como `demo.luis@gogroup.mx`: aviso del pase → "Estoy aquí"; el organizador lo ve llegar.
+5. Explorar → usar otra plantilla; "Mochilazo a Oaxaca" para mostrar el modo individual; Ruleta.
+6. Perfil con accesorios; `admin@gogroup.mx` → Panel de administración.
+
+### Capturas sugeridas
+
+| # | Captura |
+|---|---|
+| 1 | Terminal con `dotnet test` 78/78, `expo-doctor` 20/20 y la salida de `cargar-demo.py`. |
+| 2 | La tabla de verificación (los 5 scripts en verde). |
+| 3 | GitHub: el merge de `develop` a `main` y la lista de ramas `feature/*`. |
+| 4 | Swagger con los 10 grupos de endpoints. |
+| 5 | Las capturas de cada bloque, ya con los datos de demo. |
