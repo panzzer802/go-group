@@ -1,3 +1,4 @@
+using GoGroup.Api.Almacenamiento;
 using GoGroup.Api.Common;
 using GoGroup.Api.Common.Exceptions;
 using GoGroup.Api.DTOs;
@@ -15,7 +16,9 @@ public sealed class ViajeService(
     IViajeRepository viajes,
     IMiembroViajeRepository miembros,
     ICodigoInvitacionGenerador generadorCodigo,
-    TimeProvider reloj) : IViajeService
+    TimeProvider reloj,
+    IAportacionRepository aportaciones,
+    IAlmacenamientoArchivos almacenamiento) : IViajeService
 {
     /// <summary>Máximo de integrantes por viaje (RF-05).</summary>
     public const int MaxIntegrantes = 8;
@@ -104,7 +107,19 @@ public sealed class ViajeService(
     {
         var viaje = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
         await ExigirOrganizadorAsync(viajeId, usuarioId, "eliminar el viaje", ct);
+
+        // La BD borra las aportaciones en cascada, pero los archivos de los comprobantes viven
+        // fuera de la BD: se anotan antes y se borran después de eliminar el viaje.
+        var comprobantes = (await aportaciones.ListarAsync(viajeId, ct))
+            .Select(a => a.ComprobanteUrl).OfType<string>().ToList();
         await viajes.EliminarAsync(viaje, ct);
+
+        foreach (var clave in comprobantes)
+        {
+            try { await almacenamiento.EliminarAsync(clave, CancellationToken.None); }
+            catch (IOException) { /* un archivo bloqueado no debe impedir eliminar el viaje */ }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     public async Task<ViajeResumenResponse> UnirseAsync(int usuarioId, string codigo, CancellationToken ct = default)

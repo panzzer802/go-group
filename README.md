@@ -1,4 +1,4 @@
-# GO-GROUP ✈️
+# GO-GROUP
 
 Aplicación móvil para organizar viajes individuales o en grupo (2 a 8 personas): itinerario, notas,
 gastos compartidos con gastos opcionales, vaca, votaciones, pase de lista y catálogo de viajes recomendados.
@@ -10,7 +10,10 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 |---|---|
 | `backend/` | API REST en ASP.NET Core (.NET 10), 3 capas, EF Core + SQL Server, pruebas xUnit |
 | `mobile/` | App en React Native con Expo (SDK 58) + TypeScript, NativeWind, Reanimated y lucide (íconos) |
-| `docs/` | Documentación por semana, prototipos, colección de Postman |
+| `docs/` | Documentación general v1.2, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
+
+**Estado:** los 17 requerimientos funcionales (RF-01 a RF-17) implementados en API y app: 47 endpoints,
+23 pantallas y 78 casos de prueba xUnit. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -76,22 +79,50 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 - Swagger: <http://localhost:5080/swagger>. Para probar los endpoints protegidos, haz login, copia el `token`,
   presiona **Authorize** y pégalo, sin escribir "Bearer".
 - CORS está abierto **solo** en el entorno Development. En producción se fuerzan HTTPS y HSTS.
+- Los comprobantes de la vaca se guardan en `backend/GoGroup.Api/wwwroot/uploads/comprobantes` (fuera de Git)
+  y solo se descargan desde `GET /api/aportaciones/{id}/comprobante` con sesión de un integrante del viaje.
+  La carpeta se puede cambiar con `Almacenamiento:RutaLocal`.
 
 ### 2.4 Pruebas y verificación
 
 ```powershell
 cd backend
-dotnet test                                   # 28 pruebas unitarias (xUnit + EF Core InMemory)
+dotnet test                                   # 78 casos xUnit (EF Core InMemory)
 ```
 
-Con la API encendida:
+Con la API encendida (Python 3 y Git Bash):
 
 ```bash
-bash docs/semana2/verificar-flujo.sh http://localhost:5080   # flujo completo con curl (Git Bash)
-npx newman run docs/postman/GO-GROUP_Semana2.postman_collection.json   # misma colección que Postman
+python docs/fase-final/verificar-gastos.py http://localhost:5080              # 20 casos
+python docs/fase-final/verificar-pendientes.py http://localhost:5080          # 19 casos
+python docs/fase-final/verificar-catalogo-votaciones.py http://localhost:5080 # 37 casos
+python docs/fase-final/verificar-vaca-pase-admin.py http://localhost:5080     # 51 casos (subidas multipart reales)
+python docs/fase-final/verificar-accesorios.py http://localhost:5080          # 11 casos
+python docs/semana3/verificar-itinerario.py http://localhost:5080             # 13 casos
+bash docs/semana2/verificar-flujo.sh http://localhost:5080                    # flujo de la semana 2 con curl
 ```
 
-En Postman: **Import** → `docs/postman/GO-GROUP_Semana2.postman_collection.json` → *Run collection*.
+En Postman: **Import** → `docs/postman/GO-GROUP_FaseFinal.postman_collection.json` → *Run collection*
+(75 peticiones; se regenera con `python docs/postman/generar_fase_final.py`). La petición "Registrar
+aportación con foto" pide elegir una imagen a mano. La colección de la semana 2 sigue en `docs/postman/`.
+
+### 2.5 Datos de demostración
+
+```bash
+python docs/fase-final/cargar-demo.py http://localhost:5080
+```
+
+Crea 4 usuarios (`demo.jose`, `demo.jesus`, `demo.ana` y `demo.luis` `@gogroup.mx`, contraseña `DemoGoGroup2026`)
+con avatares y accesorios; el viaje grupal "Mazatlán con la banda" (desde la plantilla del catálogo) con gastos,
+un pago, la vaca con comprobantes, votaciones, notas y un pase de lista activo; y el viaje individual
+"Mochilazo a Oaxaca". Se puede volver a ejecutar: reemplaza los viajes de demo.
+
+Antes de la exposición, para quitar los usuarios `@prueba.mx` que dejan los scripts de verificación
+(**solo en la base de desarrollo**):
+
+```powershell
+sqlcmd -S localhost\SQLEXPRESS -d GoGroup -E -f 65001 -i docs\fase-final\limpiar-pruebas.sql
+```
 
 ---
 
@@ -155,9 +186,10 @@ El botón "Continuar con Google" aparece **deshabilitado** mientras no haya clie
 
 ## 4. Ramas de Git
 
-- `main`: versión estable (se actualiza al cerrar cada semana).
+- `main`: versión estable (entrega final).
 - `develop`: integración.
-- `feature/<módulo>`: una por funcionalidad (por ejemplo, `feature/semana2-backend` y `feature/semana2-mobile`).
+- `feature/<bloque>`: una por bloque, integrada en `develop` sin squash (por ejemplo, `feature/gastos`,
+  `feature/catalogo-votaciones-ruleta` o `feature/vaca-pase-lista-admin`).
 
 Los commits usan el formato convencional en español: `feat(mobile): …`, `fix(backend): …`, `docs: …`.
 
@@ -165,10 +197,14 @@ Los commits usan el formato convencional en español: `feat(mobile): …`, `fix(
 
 ## 5. Documentación
 
-- `docs/Semana1_GO-GROUP.pdf`: requerimientos, arquitectura, endpoints, BD y plan de trabajo.
-- `docs/semana2/RESUMEN_SEMANA2.md`: qué se hizo en la semana 2 y cómo funciona, más evidencias y control de cambios.
+- `docs/Documentacion_General_GO-GROUP_v1.2.pdf`: documento general vigente (requerimientos, arquitectura, API, BD).
+- `docs/Semana1_GO-GROUP.pdf`: versión 1.0 del documento.
+- `docs/semana2/RESUMEN_SEMANA2.md` y `docs/semana3/RESUMEN_SEMANA3.md`: resúmenes de las semanas 2 y 3.
+- `docs/fase-final/RESUMEN.md`: bloques de la fase final (gastos, modo individual, catálogo, votaciones, ruleta,
+  vaca, pase de lista, administración, pulido visual y cierre), con endpoints, pantallas, pruebas, qué probar en
+  el celular, capturas y los cambios respecto al documento v1.2.
 - `docs/prototipos/GoGroupInicio.jsx`: prototipo web de la pantalla de Inicio (guía visual).
-- `docs/postman/`: colección con el flujo completo.
+- `docs/postman/`: colecciones de la semana 2 y de la fase final.
 
 ---
 
@@ -180,4 +216,5 @@ Los commits usan el formato convencional en español: `feat(mobile): …`, `fix(
   y se redujo a 1024 × 512 en WebP (58 KB). Imágenes de la NASA: <https://visibleearth.nasa.gov/>.
 - **Íconos:** [Lucide](https://lucide.dev) (licencia ISC).
 - **Tipografía:** Plus Jakarta Sans (SIL Open Font License), vía `@expo-google-fonts/plus-jakarta-sans`.
-- **Avatares de animales:** ilustraciones SVG propias del proyecto (`mobile/src/components/ui/AvatarAnimal.tsx`).
+- **Avatares de animales y accesorios:** ilustraciones SVG propias del proyecto (`mobile/src/components/ui/AvatarAnimal.tsx`
+  y `AccesoriosAvatar.tsx`).

@@ -122,6 +122,21 @@ public class VacaPaseAdminTests
     }
 
     [Fact]
+    public async Task EliminarViaje_BorraTambienLosArchivosDeLosComprobantes()
+    {
+        await using var db = Fabrica.CrearDb();
+        var almacen = new AlmacenamientoFalso();
+        var (viajeId, org, part) = await ViajeAsync(db);
+        await Vaca(db, almacen).RegistrarAsync(viajeId, part, 300m, Archivo(Jpg));
+        await Vaca(db, almacen).RegistrarAsync(viajeId, org, 300m, Archivo(Jpg));
+        Assert.Equal(2, almacen.Archivos.Count);
+
+        await Fabrica.CrearViajeService(db, almacen).EliminarAsync(viajeId, org);
+
+        Assert.Empty(almacen.Archivos);
+    }
+
+    [Fact]
     public async Task Vaca_ViajeIndividual_LanzaSoloViajeGrupal()
     {
         await using var db = Fabrica.CrearDb();
