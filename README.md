@@ -12,8 +12,9 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 | `mobile/` | App en React Native con Expo (SDK 58) + TypeScript, NativeWind, Reanimated y lucide (íconos) |
 | `docs/` | Documentación general v1.2, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
 
-**Estado:** los 17 requerimientos funcionales (RF-01 a RF-17) implementados en API y app: 47 endpoints,
-23 pantallas y 78 casos de prueba xUnit. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
+**Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
+varios organizadores y vista de calendario): 48 endpoints, 23 pantallas y 88 casos de prueba xUnit. Pendientes y
+hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -126,7 +127,7 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 82 casos xUnit (EF Core InMemory)
+dotnet test                                   # 88 casos xUnit (uno usa SQL Server real y se omite si no está)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -204,6 +205,9 @@ necesitando la IP local, así que el celular debe estar en la misma red Wi-Fi.
 Otros comandos: `npm run typecheck` (TypeScript), `npx expo-doctor` (diagnóstico de dependencias).
 
 ### 3.4 Inicio de sesión con Google
+
+> **BLOQUEADO: no configures los client IDs todavía.** Falta corregir el hallazgo S-01 de `docs/auditoria/AUDITORIA.md`
+> (alguien puede registrar el correo de otra persona y conservar el acceso cuando ella entre con Google).
 
 El botón "Continuar con Google" aparece **deshabilitado** mientras no haya client IDs en `.env`.
 

@@ -2,6 +2,30 @@
 
 **Fecha:** 4 de diciembre de 2026 · **Versión revisada:** `develop` en `dac701c` · **No se modificó código.**
 
+## 0. Estado de las correcciones (4 de diciembre de 2026)
+
+Rama `feature/correcciones-feria`. En las tablas, cada hallazgo atendido lleva su marca: **[CORREGIDO]**, **[PARCIAL]** o **[BLOQUEANTE]**. El resto del documento describe el estado **antes** de corregir; los números de línea también.
+
+| Hallazgo | Qué se hizo | Comprobación |
+|---|---|---|
+| R-01 | `AUTO_CLOSE` apagado y SQL Server limitado a 1 GB; `iniciar.ps1` lo aplica en cada computadora | Consultado en SQL Server |
+| E-01 | Los pagos de un viaje se atienden uno por uno (bloqueo en SQL Server). En la app, un segundo toque se ignora y los demás botones se bloquean durante el envío | 3 pagos a la vez: antes 3 registrados, ahora 1 |
+| E-02 | La deuda de quien salió **se puede saldar**; la marca la otra persona o el organizador. También se puede corregir el gasto | En vivo y con xUnit |
+| E-04 | Si el viaje se mueve completo, su itinerario se mueve con él. Si al acortarlo algo queda fuera, se avisa (409). Ahora se puede cambiar de día una actividad | En vivo y con xUnit |
+| E-06 | Máximo 60 días por viaje | En vivo y con xUnit |
+| E-08, E-11 | Los datos se quedan en pantalla con el aviso "Sin conexión · Reintentar", que reintenta solo cada 8 s. Se distinguen viaje eliminado (404), sin acceso (403) y falla de red | `tsc`; **falta probarlo en un celular** |
+| T-01 | Ícono, ícono adaptable, monocromo y splash con el planeta (`mobile/assets/fuente/`) | Vista previa de los recortes |
+| U-01, U-02 | Vista previa del comprobante y ancho de los botones | `tsc`; **falta verlo en un celular** |
+
+**Críticos que se dejan para Play Store** (ninguno afecta la feria, porque la demo corre en la laptop con Expo Go):
+
+| Hallazgo | Por qué espera |
+|---|---|
+| **S-01** Correo ajeno con Google | **BLOQUEANTE: Google no se activa hasta corregirlo.** Hoy está apagado porque no hay client IDs |
+| T-02 EAS | Solo se necesita para generar el APK o AAB |
+| T-03 Backend en la nube | En la feria la API corre en la laptop |
+| T-04 Política de privacidad y T-05 Eliminar cuenta | Son requisitos de la tienda |
+
 ## 1. Resumen ejecutivo
 
 1. La base es sólida: 3 capas, 48 endpoints con permisos por viaje y 82 casos xUnit. No encontré forma de leer ni modificar datos de un viaje ajeno.
@@ -70,17 +94,17 @@ Rutas: `api/` = `backend/GoGroup.Api/` · `app/` = `mobile/src/`.
 
 | ID | Área | Descripción | Archivo y línea | Severidad | Esf. | Solución propuesta |
 |---|---|---|---|---|---|---|
-| E-01 | Pagos | **P** Doble toque o dos celulares a la vez: 3 pagos iguales de $300 se aceptaron (201 × 3) y el saldo pasó de −300 a +600. El tope de la deuda solo funciona si los pagos llegan uno por uno | `api/Services/BalanceService.cs:67` | **Crítica** | S | Transacción `SERIALIZABLE` como en "unirse", y poder eliminar un pago registrado por error |
-| E-02 | Pagos | **P** Un integrante salió debiendo $300: la deuda sigue en el balance, pero marcarla como pagada responde 400. Corregir el concepto de ese gasto también falla | `api/Services/BalanceService.cs:61`, `api/Services/GastoService.cs:103` | **Crítica** | M | Aceptar a exintegrantes con saldo; avisar o impedir salir con deudas |
-| E-03 | Duplicados | **P** Tres envíos simultáneos crearon 3 gastos iguales. El botón se deshabilita hasta el siguiente render, así que la ventana es corta pero existe | `app/components/ui/BotonAnimado.tsx:50` | Media | M | Bloqueo inmediato en el botón y clave de idempotencia en la API |
-| E-04 | Fechas | **P** Al acortar un viaje, las actividades fuera del rango se conservan pero ya no se ven en la app | `api/Services/ViajeService.cs:99` | Alta | S | Responder 409 con la lista, o moverlas con confirmación |
+| E-01 | Pagos | **[CORREGIDO]** **P** Doble toque o dos celulares a la vez: 3 pagos iguales de $300 se aceptaron (201 × 3) y el saldo pasó de −300 a +600. El tope de la deuda solo funciona si los pagos llegan uno por uno | `api/Services/BalanceService.cs:67` | **Crítica** | S | Transacción `SERIALIZABLE` como en "unirse", y poder eliminar un pago registrado por error |
+| E-02 | Pagos | **[CORREGIDO]** **P** Un integrante salió debiendo $300: la deuda sigue en el balance, pero marcarla como pagada responde 400. Corregir el concepto de ese gasto también falla | `api/Services/BalanceService.cs:61`, `api/Services/GastoService.cs:103` | **Crítica** | M | Aceptar a exintegrantes con saldo; avisar o impedir salir con deudas |
+| E-03 | Duplicados | **[PARCIAL: solo en la app]** **P** Tres envíos simultáneos crearon 3 gastos iguales. El botón se deshabilita hasta el siguiente render, así que la ventana es corta pero existe | `app/components/ui/BotonAnimado.tsx:50` | Media | M | Bloqueo inmediato en el botón y clave de idempotencia en la API |
+| E-04 | Fechas | **[CORREGIDO]** **P** Al acortar un viaje, las actividades fuera del rango se conservan pero ya no se ven en la app | `api/Services/ViajeService.cs:99` | Alta | S | Responder 409 con la lista, o moverlas con confirmación |
 | E-05 | Vaca | **P** Quien ya aportó, sale y regresa deja de contar: pasó de "1 de 3" a "0 de 3", aunque su dinero sigue confirmado | `api/Services/ViajeService.cs:174` | Media | S | Calcular el avance desde las aportaciones confirmadas |
-| E-06 | Fechas | **P** Se acepta un viaje que termina en el año 9999. **D** La app intentaría dibujar casi 3 millones de días y se congelaría para todo el grupo | `api/Services/ViajeService.cs:193`, `app/components/trip/PestanaItinerario.tsx:22` | Alta | S | Duración máxima (por ejemplo, 60 días) en API y app |
-| E-07 | Validación | **P** Responden 500 en lugar de 400: categoría `99`, tipo de viaje `7` y plantilla con fecha 9999-12-31. Dos registros simultáneos con el mismo correo también dan 500 | `api/Program.cs:81`, `api/Services/CatalogoService.cs:40`, `api/Services/AuthService.cs:29` | Media | S | `allowIntegerValues: false`, validar el rango y traducir el índice único a 409 |
-| E-08 | Sin internet | **P** Cuando falla una actualización, React Query conserva los datos, pero 6 vistas revisan `isError` primero y los ocultan. En el detalle aparece un candado con "No puedes ver este viaje" | `app/screens/trip/DetalleViajeScreen.tsx:212`, `BalanceScreen.tsx:220`, `VacaScreen.tsx:196`, `PaseListaScreen.tsx:132`, `app/components/trip/PestanaGastos.tsx:49`, `PestanaVotos.tsx:28` | Alta | S | Mostrar el error solo si no hay datos; si los hay, un aviso de "Sin conexión" |
-| E-09 | Datos viejos | **L** No están conectados `focusManager` ni `onlineManager`: la app no se actualiza al volver a abrirla ni al recuperar la red. El comentario de `useGrupo.ts` que dice que la consulta se detiene en segundo plano es incorrecto | `app/services/queryClient.ts:6`, `app/hooks/useGrupo.ts:55` | Media | S | Conectarlos con `AppState` y NetInfo |
+| E-06 | Fechas | **[CORREGIDO]** **P** Se acepta un viaje que termina en el año 9999. **D** La app intentaría dibujar casi 3 millones de días y se congelaría para todo el grupo | `api/Services/ViajeService.cs:193`, `app/components/trip/PestanaItinerario.tsx:22` | Alta | S | Duración máxima (por ejemplo, 60 días) en API y app |
+| E-07 | Validación | **[PARCIAL: solo la plantilla]** **P** Responden 500 en lugar de 400: categoría `99`, tipo de viaje `7` y plantilla con fecha 9999-12-31. Dos registros simultáneos con el mismo correo también dan 500 | `api/Program.cs:81`, `api/Services/CatalogoService.cs:40`, `api/Services/AuthService.cs:29` | Media | S | `allowIntegerValues: false`, validar el rango y traducir el índice único a 409 |
+| E-08 | Sin internet | **[CORREGIDO]** **P** Cuando falla una actualización, React Query conserva los datos, pero 6 vistas revisan `isError` primero y los ocultan. En el detalle aparece un candado con "No puedes ver este viaje" | `app/screens/trip/DetalleViajeScreen.tsx:212`, `BalanceScreen.tsx:220`, `VacaScreen.tsx:196`, `PaseListaScreen.tsx:132`, `app/components/trip/PestanaGastos.tsx:49`, `PestanaVotos.tsx:28` | Alta | S | Mostrar el error solo si no hay datos; si los hay, un aviso de "Sin conexión" |
+| E-09 | Datos viejos | **[PARCIAL: falta NetInfo]** **L** No están conectados `focusManager` ni `onlineManager`: la app no se actualiza al volver a abrirla ni al recuperar la red. El comentario de `useGrupo.ts` que dice que la consulta se detiene en segundo plano es incorrecto | `app/services/queryClient.ts:6`, `app/hooks/useGrupo.ts:55` | Media | S | Conectarlos con `AppState` y NetInfo |
 | E-10 | Sesión | **L** El token dura 24 h y no se renueva: hay que iniciar sesión cada día y se pierde lo que se estaba escribiendo | `app/store/authStore.ts:43` | Media | M | Token de renovación con rotación |
-| E-11 | Viaje eliminado | **P** Quien lo estaba viendo recibe 404 con un mensaje claro, pero el viaje sigue en "Mis viajes" hasta refrescar | `app/screens/trip/DetalleViajeScreen.tsx:212` | Baja | S | Quitarlo de la caché al recibir 404 |
+| E-11 | Viaje eliminado | **[CORREGIDO]** **P** Quien lo estaba viendo recibe 404 con un mensaje claro, pero el viaje sigue en "Mis viajes" hasta refrescar | `app/screens/trip/DetalleViajeScreen.tsx:212` | Baja | S | Quitarlo de la caché al recibir 404 |
 
 Sin problema: nombres con emojis, dos gastos de $99,999,999.99, contraseña de 1 MB (400), JSON roto (400) y unirse dos veces.
 
@@ -88,7 +112,7 @@ Sin problema: nombres con emojis, dos gastos de $99,999,999.99, contraseña de 1
 
 | ID | Área | Descripción | Archivo y línea | Severidad | Esf. | Solución propuesta |
 |---|---|---|---|---|---|---|
-| S-01 | Cuentas | **L** Alguien puede registrarse con el correo de otra persona. Cuando ella entra con Google, se usa esa misma cuenta y la contraseña del atacante sigue sirviendo | `api/Services/AuthService.cs:29`, `:98` | **Crítica** si se activa Google | S | Al vincular con Google por primera vez, borrar la contraseña no verificada; después, verificar el correo |
+| S-01 | Cuentas | **[BLOQUEANTE: Google no se activa hasta corregirlo]** **L** Alguien puede registrarse con el correo de otra persona. Cuando ella entra con Google, se usa esa misma cuenta y la contraseña del atacante sigue sirviendo | `api/Services/AuthService.cs:29`, `:98` | **Crítica** si se activa Google | S | Al vincular con Google por primera vez, borrar la contraseña no verificada; después, verificar el correo |
 | S-02 | Límites | **P** 15 contraseñas incorrectas seguidas sin ningún bloqueo. Tampoco hay límite en registro, códigos ni subidas | `api/Program.cs:148` | Alta | S | `AddRateLimiter` por IP y por cuenta |
 | S-03 | Archivos | **P** Se aceptó un "JPG" con 3 bytes correctos y texto después. Las fotos conservan su EXIF, que puede incluir ubicación. Falta `X-Content-Type-Options: nosniff` | `api/Services/AportacionService.cs:147`, `api/Controllers/AportacionesController.cs:83` | Media | M | Decodificar y volver a guardar la imagen sin metadatos; agregar el encabezado |
 | S-04 | Privacidad | **P** El perfil acepta cualquier URL de foto, incluso `http`. Los celulares del grupo la abren y revelan su IP | `api/Services/UsuarioService.cs:46` | Media | S | Aceptar solo fotos propias o de Google |
@@ -104,7 +128,7 @@ Correcto: todos los endpoints exigen sesión salvo los de acceso; el permiso se 
 
 | ID | Área | Descripción | Archivo y línea | Severidad | Esf. | Solución propuesta |
 |---|---|---|---|---|---|---|
-| R-01 | Base de datos | **P** `AUTO_CLOSE` está activo: SQL Server cierra y reabre la base. Con 0.8 GB de RAM libres falló por falta de memoria y la API dio 500 | Configuración de la base `GoGroup` | **Crítica** para la feria | S | `ALTER DATABASE GoGroup SET AUTO_CLOSE OFF`; cerrar programas antes de exponer |
+| R-01 | Base de datos | **[CORREGIDO]** **P** `AUTO_CLOSE` está activo: SQL Server cierra y reabre la base. Con 0.8 GB de RAM libres falló por falta de memoria y la API dio 500 | Configuración de la base `GoGroup` | **Crítica** para la feria | S | `ALTER DATABASE GoGroup SET AUTO_CLOSE OFF`; cerrar programas antes de exponer |
 | R-02 | Conexión | **L** No se reintentan los fallos pasajeros de SQL, comunes en Azure | `api/Program.cs:42` | Alta en la nube | S | `EnableRetryOnFailure`, adaptando la transacción de "unirse" |
 | R-03 | Listas | **L** Gastos, notas y votaciones no tienen paginación. Con 8 personas es aceptable | `api/Repositories/GastoRepository.cs:10` | Baja | M | Paginar si un viaje pasa de unos 200 gastos |
 | R-04 | Consultas | **L** Cada petición hace una consulta extra para revisar si la cuenta está activa | `api/Program.cs:126` | Baja | S | Caché de 1 minuto |
@@ -116,8 +140,8 @@ Correcto: no encontré consultas N+1 y las llaves foráneas tienen índice. El b
 
 | ID | Área | Descripción | Archivo y línea | Severidad | Esf. | Solución propuesta |
 |---|---|---|---|---|---|---|
-| U-01 | Vaca | **D** La vista previa del comprobante probablemente no se ve: la altura se aplica a un contenedor y la imagen está en otro sin altura | `app/screens/trip/FormularioAportacionScreen.tsx:100`, `app/components/ui/Presionable.tsx:65` | Alta | S | Dar altura fija a la imagen |
-| U-02 | Botones | **D** Por la misma causa, "Cancelar/Guardar" de actividad y "Girar" de la ruleta no se estiran a lo ancho | `app/components/trip/PestanaItinerario.tsx:172`, `app/screens/home/RuletaScreen.tsx:173` | Media | S | Pasar las clases de tamaño al contenedor exterior |
+| U-01 | Vaca | **[CORREGIDO, falta verlo en un celular]** **D** La vista previa del comprobante probablemente no se ve: la altura se aplica a un contenedor y la imagen está en otro sin altura | `app/screens/trip/FormularioAportacionScreen.tsx:100`, `app/components/ui/Presionable.tsx:65` | Alta | S | Dar altura fija a la imagen |
+| U-02 | Botones | **[CORREGIDO, falta verlo en un celular]** **D** Por la misma causa, "Cancelar/Guardar" de actividad y "Girar" de la ruleta no se estiran a lo ancho | `app/components/trip/PestanaItinerario.tsx:172`, `app/screens/home/RuletaScreen.tsx:173` | Media | S | Pasar las clases de tamaño al contenedor exterior |
 | U-03 | Notas | **D** Arrastrar la lista de notas puede mover la hoja en lugar de hacer scroll | `app/components/ui/HojaInferior.tsx:68` | Media | S | Activar el arrastre solo en la barra superior |
 | U-04 | Navegación | **D** En 360 dp, las pestañas del viaje quedan debajo de datos, código e integrantes: hay que bajar cada vez | `app/screens/trip/DetalleViajeScreen.tsx:415` | Alta | M | Pestañas arriba; lo demás, a "Más" |
 | U-05 | Itinerario | **L** Siempre abre en el Día 1, aunque el viaje esté en curso | `app/components/trip/PestanaItinerario.tsx:272` | Media | S | Abrir en el día de hoy |
@@ -130,7 +154,7 @@ Correcto: no encontré consultas N+1 y las llaves foráneas tienen índice. El b
 
 | ID | Área | Descripción | Archivo y línea | Severidad | Esf. | Solución propuesta |
 |---|---|---|---|---|---|---|
-| C-01 | Pruebas | **L** Las 82 pruebas usan una base en memoria, que no aplica restricciones ni transacciones: por eso no detectaron E-01 ni E-07 | `backend/GoGroup.Tests/Utilidades/Fabrica.cs` | Alta | M | Pruebas de integración con SQL Server |
+| C-01 | Pruebas | **[PARCIAL: primera prueba con SQL Server]** **L** Las 82 pruebas usan una base en memoria, que no aplica restricciones ni transacciones: por eso no detectaron E-01 ni E-07 | `backend/GoGroup.Tests/Utilidades/Fabrica.cs` | Alta | M | Pruebas de integración con SQL Server |
 | C-02 | Pruebas | **L** La app no tiene pruebas automáticas y no hay integración continua | `mobile/`, `.github/` (no existe) | Media | M | Jest para esquemas y dinero; GitHub Actions |
 | C-03 | Duplicación | **L** El permiso de integrante está repetido en el itinerario, la regla del monto en 3 esquemas y el refresco en 7 listas | `api/Services/ItinerarioService.cs:113`, `app/schemas/*.ts` | Baja | S | Reutilizar `ReglasViaje` y crear utilidades comunes |
 | C-04 | Tamaño | **L** `DetalleViajeScreen` tiene 446 líneas | `app/screens/trip/DetalleViajeScreen.tsx` | Baja | M | Separar encabezado y "Más" |
@@ -143,7 +167,7 @@ Las dependencias están casi al día: solo hay actualizaciones menores. No subas
 
 | ID | Área | Descripción | Archivo y línea | Severidad | Esf. | Solución propuesta |
 |---|---|---|---|---|---|---|
-| T-01 | Marca | **P** El ícono es la "A" de ejemplo de Expo y la splash es una cuadrícula de ejemplo | `mobile/app.json:8`, `:37` | **Crítica** | S | Diseñar ícono, ícono adaptable y splash |
+| T-01 | Marca | **[CORREGIDO]** **P** El ícono es la "A" de ejemplo de Expo y la splash es una cuadrícula de ejemplo | `mobile/app.json:8`, `:37` | **Crítica** | S | Diseñar ícono, ícono adaptable y splash |
 | T-02 | Compilación | **L** No existe `eas.json` ni `versionCode`. `.env` no se sube a Git, así que EAS podría compilar sin URL de API | `mobile/eas.json` (no existe) | **Crítica** | S | Perfiles de EAS, variables por entorno y `autoIncrement` |
 | T-03 | Backend | **L** La API solo vive en tu computadora. Faltan hosting con HTTPS, Azure SQL, almacenamiento en la nube, respaldos, monitoreo y `UseForwardedHeaders` | `api/Program.cs:226`, `api/Almacenamiento/AlmacenamientoLocal.cs` | **Crítica** | L | Azure App Service, Azure SQL y Blob Storage |
 | T-04 | Privacidad | **L** No hay política de privacidad ni formulario de seguridad de datos | No existe | **Crítica** | M | Publicarla en una URL y enlazarla desde Perfil |
