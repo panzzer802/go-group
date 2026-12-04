@@ -284,7 +284,8 @@ function FilaNotasDia({ viajeId, dia, onAbrir }: { viajeId: number; dia: string;
 export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: number }) {
   const navigation = useNavigation();
   const dias = useMemo(() => diasDelViaje(viaje.fechaInicio, viaje.fechaFin), [viaje.fechaInicio, viaje.fechaFin]);
-  const [diaElegido, setDia] = useState(dias[0]);
+  // Con el viaje en curso se abre en el día de hoy.
+  const [diaElegido, setDia] = useState(() => fechaParaApi(new Date()));
   // Si cambian las fechas del viaje, el día elegido puede ya no existir.
   const dia = dias.includes(diaElegido) ? diaElegido : dias[0];
   const [formulario, setFormulario] = useState<{ actividad: Actividad | null } | null>(null);
