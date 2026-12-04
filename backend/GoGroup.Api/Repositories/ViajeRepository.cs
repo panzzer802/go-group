@@ -1,5 +1,6 @@
 using GoGroup.Api.Data;
 using GoGroup.Api.Models.Entities;
+using GoGroup.Api.Models.Enums;
 using GoGroup.Api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,7 @@ public sealed class ViajeRepository(GoGroupDbContext db) : IViajeRepository
         db.Viajes
             .Include(v => v.Miembros.OrderBy(m => m.FechaUnion))
             .ThenInclude(m => m.Usuario)
+            .Include(v => v.Aportaciones.Where(a => a.Estado == EstadoAportacion.Confirmada))
             .FirstOrDefaultAsync(v => v.Id == id, ct);
 
     public async Task<Viaje?> ObtenerConItinerarioAsync(int id, CancellationToken ct = default)
@@ -40,7 +42,7 @@ public sealed class ViajeRepository(GoGroupDbContext db) : IViajeRepository
                 m.Viaje,
                 Total = m.Viaje.Miembros.Count,
                 m.RolEnViaje,
-                Aportaron = m.Viaje.Miembros.Count(x => x.Confirmado),
+                Aportaron = m.Viaje.Miembros.Count(x => m.Viaje.Aportaciones.Any(a => a.UsuarioId == x.UsuarioId && a.Estado == EstadoAportacion.Confirmada)),
             })
             .AsNoTracking()
             .ToListAsync(ct);
@@ -49,7 +51,8 @@ public sealed class ViajeRepository(GoGroupDbContext db) : IViajeRepository
     }
 
     public Task<int> ContarAportaronAsync(int viajeId, CancellationToken ct = default) =>
-        db.MiembrosViaje.CountAsync(m => m.ViajeId == viajeId && m.Confirmado, ct);
+        db.MiembrosViaje.CountAsync(m => m.ViajeId == viajeId
+            && m.Viaje.Aportaciones.Any(a => a.UsuarioId == m.UsuarioId && a.Estado == EstadoAportacion.Confirmada), ct);
 
     public async Task AgregarAsync(Viaje viaje, CancellationToken ct = default)
     {

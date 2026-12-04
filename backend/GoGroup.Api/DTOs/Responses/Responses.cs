@@ -12,7 +12,8 @@ public sealed record UsuarioResponse(
     ProveedorAuth ProveedorAuth,
     IReadOnlyList<string> AvatarAccesorios);
 
-public sealed record AuthResponse(string Token, DateTime ExpiraEn, UsuarioResponse Usuario);
+/// <summary>Sesión iniciada. SoloLectura = true en la demo de invitado: el servidor rechaza cualquier cambio.</summary>
+public sealed record AuthResponse(string Token, DateTime ExpiraEn, UsuarioResponse Usuario, bool SoloLectura = false);
 
 public sealed record MiembroResponse(
     int UsuarioId,
@@ -37,7 +38,7 @@ public sealed record ViajeResumenResponse(
     // Progreso de la vaca: cuántos integrantes ya aportaron (null en viajes individuales).
     VacaResponse? Vaca);
 
-/// <summary>Progreso de la vaca: integrantes con su aportación confirmada (MiembrosViaje.Confirmado = 1) de un total.</summary>
+/// <summary>Progreso de la vaca: integrantes con su aportación confirmada (Aportaciones.Estado = 'Confirmada') de un total.</summary>
 public sealed record VacaResponse(int Aportaron, int Total);
 
 public sealed record ViajeDetalleResponse(

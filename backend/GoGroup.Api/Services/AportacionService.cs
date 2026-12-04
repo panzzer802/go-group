@@ -35,7 +35,7 @@ public sealed class AportacionService(
         var integrantes = await miembros.ListarAsync(viajeId, ct);
         var lista = await aportaciones.ListarAsync(viajeId, ct);
         return new VacaDetalleResponse(
-            integrantes.Count(m => m.Confirmado),
+            integrantes.Count(m => lista.Any(a => a.UsuarioId == m.UsuarioId && a.Estado == EstadoAportacion.Confirmada)),
             integrantes.Count,
             lista.Where(a => a.Estado == EstadoAportacion.Confirmada).Sum(a => a.Monto),
             lista.Where(a => a.Estado == EstadoAportacion.Pendiente).Sum(a => a.Monto),
@@ -83,7 +83,7 @@ public sealed class AportacionService(
             throw new ConflictoException(CodigosError.AportacionYaConfirmada, "Esa aportación ya estaba confirmada.");
 
         aportacion.Estado = EstadoAportacion.Confirmada;
-        // El progreso de la vaca cuenta integrantes con MiembrosViaje.Confirmado = 1.
+        // El avance de la vaca se calcula desde las aportaciones; Confirmado se conserva por el diccionario de datos.
         var aportante = await miembros.ObtenerAsync(aportacion.ViajeId, aportacion.UsuarioId, ct);
         if (aportante is not null) aportante.Confirmado = true;
         await aportaciones.GuardarCambiosAsync(ct);
