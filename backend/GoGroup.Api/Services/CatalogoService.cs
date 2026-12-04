@@ -34,6 +34,8 @@ public sealed class CatalogoService(ICatalogoRepository catalogo, IViajeService 
     {
         var p = await ObtenerActivaAsync(plantillaId, ct);
         var inicio = req.FechaInicio!.Value;
+        if (inicio > ViajeService.FechaMaxima)
+            throw new ValidacionException(CodigosError.FechasInvalidas, "Revisa el año de la fecha de salida.");
         var nombre = string.IsNullOrWhiteSpace(req.Nombre) ? p.Titulo : req.Nombre.Trim();
         if (nombre.Length > 80) nombre = nombre[..80];
 

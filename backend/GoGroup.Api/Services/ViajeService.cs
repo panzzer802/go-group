@@ -89,9 +89,10 @@ public sealed class ViajeService(
 
     public async Task<ViajeDetalleResponse> EditarAsync(int viajeId, int usuarioId, EditarViajeRequest req, CancellationToken ct = default)
     {
-        var viaje = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
+        var viaje = await viajes.ObtenerConItinerarioAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
         await ExigirOrganizadorAsync(viajeId, usuarioId, "editar el viaje", ct);
         ValidarFechasYPresupuesto(req.FechaInicio!.Value, req.FechaFin!.Value, req.PresupuestoPorPersona);
+        AjustarItinerario(viaje, req.FechaInicio.Value, req.FechaFin.Value);
 
         viaje.Nombre = req.Nombre.Trim();
         viaje.Destino = req.Destino.Trim();
@@ -190,10 +191,42 @@ public sealed class ViajeService(
 
     // ---------- Reglas auxiliares ----------
 
+    /// <summary>Duración máxima de un viaje (la app dibuja un botón por día).</summary>
+    public const int MaxDias = 60;
+    public static readonly DateOnly FechaMaxima = new(2100, 12, 31);
+
+    /// <summary>
+    /// Al cambiar las fechas nada del itinerario puede quedar escondido:
+    /// - Si el viaje se mueve completo (misma duración), sus actividades y notas se mueven con él.
+    /// - Si se acorta o se alarga, conservan su fecha; si alguna quedara fuera, se rechaza (409).
+    /// </summary>
+    private static void AjustarItinerario(Viaje viaje, DateOnly inicio, DateOnly fin)
+    {
+        var dias = inicio.DayNumber - viaje.FechaInicio.DayNumber;
+        if (dias != 0 && fin.DayNumber - viaje.FechaFin.DayNumber == dias)
+        {
+            foreach (var a in viaje.Actividades) a.Fecha = a.Fecha.AddDays(dias);
+            foreach (var n in viaje.Notas) n.Fecha = n.Fecha?.AddDays(dias);
+            return;
+        }
+
+        bool Fuera(DateOnly f) => f < inicio || f > fin;
+        var actividades = viaje.Actividades.Count(a => Fuera(a.Fecha));
+        var notas = viaje.Notas.Count(n => n.Fecha is { } f && Fuera(f));
+        if (actividades + notas > 0)
+            throw new ConflictoException(CodigosError.ItinerarioFueraDeFechas,
+                $"Con esas fechas quedarían fuera del viaje: {actividades} actividad(es) y {notas} nota(s) del día. " +
+                "Cámbialas de día o elimínalas antes de acortar el viaje.");
+    }
+
     private static void ValidarFechasYPresupuesto(DateOnly inicio, DateOnly fin, decimal? presupuesto)
     {
         if (fin < inicio)
             throw new ValidacionException(CodigosError.FechasInvalidas, "La fecha de fin no puede ser anterior a la de inicio.");
+        if (fin > FechaMaxima)
+            throw new ValidacionException(CodigosError.FechasInvalidas, "Revisa el año de las fechas.");
+        if (fin.DayNumber - inicio.DayNumber + 1 > MaxDias)
+            throw new ValidacionException(CodigosError.FechasInvalidas, $"Un viaje puede durar como máximo {MaxDias} días.");
         if (presupuesto is < 0)
             throw new ValidacionException(CodigosError.PresupuestoInvalido, "El presupuesto no puede ser negativo.");
         if (presupuesto is > 99_999_999.99m)
