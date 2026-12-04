@@ -13,6 +13,7 @@ import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Balance, Saldo, Transferencia } from '../../types/dtos';
 import { pesos } from '../../utils/formato';
+import { fallaDePantalla } from '../../utils/errores';
 
 const primerNombre = (nombre: string) => nombre.split(' ')[0];
 
@@ -49,12 +50,15 @@ const FilaTransferencia = memo(function FilaTransferencia({
   miId,
   puedeMarcar,
   ocupado,
+  bloqueado,
   onMarcar,
 }: {
   t: Transferencia;
   miId: number;
   puedeMarcar: boolean;
   ocupado: boolean;
+  /** Hay otro pago enviándose: no se puede marcar ninguno hasta que termine. */
+  bloqueado: boolean;
   onMarcar: (t: Transferencia) => void;
 }) {
   const de = t.deUsuarioId === miId ? 'Tú' : primerNombre(t.deNombre);
@@ -74,7 +78,7 @@ const FilaTransferencia = memo(function FilaTransferencia({
         </Texto>
       </View>
       {puedeMarcar ? (
-        <BotonAnimado titulo="Marcar como pagado" icono={CircleCheck} variante="secundario" compacto cargando={ocupado} onPress={() => onMarcar(t)} />
+        <BotonAnimado titulo="Marcar como pagado" icono={CircleCheck} variante="secundario" compacto cargando={ocupado} deshabilitado={bloqueado} onPress={() => onMarcar(t)} />
       ) : null}
     </View>
   );
@@ -193,6 +197,7 @@ export function BalanceScreen({ navigation, route }: PantallaViaje<'Balance'>) {
         miId={miId}
         puedeMarcar={soyOrganizador || item.deUsuarioId === miId || item.aUsuarioId === miId}
         ocupado={marcando === clave(item)}
+        bloqueado={marcando !== null && marcando !== clave(item)}
         onMarcar={marcar}
       />
     ),
@@ -217,7 +222,7 @@ export function BalanceScreen({ navigation, route }: PantallaViaje<'Balance'>) {
         <Skeleton alto={96} redondeo={12} />
       </View>
     );
-  } else if (balance.isError) {
+  } else if (fallaDePantalla(balance)) {
     contenido = (
       <View className="flex-1 justify-center px-5">
         <EstadoVacio icono={WifiOff} titulo="No se pudo calcular el balance" descripcion={balance.error.message} accion={{ titulo: 'Reintentar', onPress: () => balance.refetch() }} />

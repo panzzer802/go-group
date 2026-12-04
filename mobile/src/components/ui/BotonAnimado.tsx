@@ -1,5 +1,5 @@
 import type { LucideIcon } from './iconos';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { colores, TRAZO_ICONO } from '../../theme';
@@ -7,6 +7,8 @@ import { Presionable } from './Presionable';
 import { Texto } from './Texto';
 
 type Variante = 'principal' | 'secundario' | 'fantasma' | 'peligro';
+
+const PAUSA_ENTRE_TOQUES_MS = 600;
 
 interface Props {
   titulo: string;
@@ -49,9 +51,18 @@ export function BotonAnimado({
   const estilo = ESTILO[variante];
   const inactivo = deshabilitado || cargando;
 
+  // `cargando` llega un render después del toque: este candado ignora de inmediato un segundo toque.
+  const ultimoToque = useRef(0);
+  const alPresionar = () => {
+    const ahora = Date.now();
+    if (ahora - ultimoToque.current < PAUSA_ENTRE_TOQUES_MS) return;
+    ultimoToque.current = ahora;
+    onPress?.();
+  };
+
   return (
     <Presionable
-      onPress={onPress}
+      onPress={alPresionar}
       disabled={inactivo}
       vibrar={!inactivo}
       accessibilityRole="button"

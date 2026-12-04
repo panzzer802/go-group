@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosResponse } from 'axios';
 
 import { useAuthStore } from '../store/authStore';
+import { useConexionStore } from '../store/conexionStore';
 import type { ApiResponse } from '../types/api';
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
@@ -33,8 +34,13 @@ api.interceptors.request.use((config) => {
 
 // 2) Interceptor de respuesta: convierte cualquier error en ApiError y cierra la sesión ante un 401.
 api.interceptors.response.use(
-  (respuesta) => respuesta,
+  (respuesta) => {
+    useConexionStore.getState().marcar(false);
+    return respuesta;
+  },
   async (error: AxiosError<ApiResponse<unknown>>) => {
+    // Sin respuesta = problema de red. Con respuesta (aunque sea un error) sí hay conexión.
+    if (!axios.isCancel(error)) useConexionStore.getState().marcar(!error.response);
     const status = error.response?.status;
     const cuerpo = error.response?.data;
 

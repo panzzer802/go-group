@@ -23,6 +23,8 @@ public interface IViajeRepository
     Task<Viaje?> ObtenerPorIdAsync(int id, CancellationToken ct = default);
     /// <summary>Viaje con sus miembros y el usuario de cada miembro.</summary>
     Task<Viaje?> ObtenerConMiembrosAsync(int id, CancellationToken ct = default);
+    /// <summary>Viaje con sus actividades y notas, con seguimiento (para moverlas al cambiar las fechas).</summary>
+    Task<Viaje?> ObtenerConItinerarioAsync(int id, CancellationToken ct = default);
     Task<Viaje?> ObtenerPorCodigoAsync(string codigo, CancellationToken ct = default);
     Task<bool> ExisteCodigoAsync(string codigo, CancellationToken ct = default);
     Task<IReadOnlyList<ViajeConResumen>> ListarPorUsuarioAsync(int usuarioId, CancellationToken ct = default);

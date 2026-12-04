@@ -38,6 +38,7 @@ $ReglaFirewall = 'GO-GROUP (API y Metro)'
 $PuertoApi = 5080
 $PuertoMetro = 8081
 $SegundosMaximosApi = 150
+$MemoriaSqlMb = 1024
 
 # ---------------------------------------------------------------------------------------------
 # Mensajes
@@ -335,6 +336,43 @@ try {
 }
 finally {
     Pop-Location
+}
+
+# ---------------------------------------------------------------------------------------------
+# f2. Ajustes de SQL Server (memoria)
+# ---------------------------------------------------------------------------------------------
+
+Write-Paso 'f2' "Ajustando SQL Server: AUTO_CLOSE apagado y máximo $MemoriaSqlMb MB de memoria"
+# Va después de las migraciones porque la primera vez la base todavía no existe.
+$conexionSql = New-Object System.Data.SqlClient.SqlConnection 'Server=localhost\SQLEXPRESS;Database=master;Integrated Security=True;Connect Timeout=30'
+try {
+    $conexionSql.Open()
+    $orden = $conexionSql.CreateCommand()
+    $orden.CommandTimeout = 60
+    $cambios = 0
+    $orden.CommandText = "SELECT CAST(is_auto_close_on AS int) FROM sys.databases WHERE name = 'GoGroup'"
+    if ([int]$orden.ExecuteScalar() -eq 1) {
+        # Con AUTO_CLOSE, SQL Server cierra la base entre peticiones y reabrirla es lento o falla con poca RAM.
+        $orden.CommandText = 'ALTER DATABASE GoGroup SET AUTO_CLOSE OFF'
+        [void]$orden.ExecuteNonQuery()
+        $cambios++
+    }
+    $orden.CommandText = "SELECT CAST(value_in_use AS int) FROM sys.configurations WHERE name = 'max server memory (MB)'"
+    if ([int]$orden.ExecuteScalar() -ne $MemoriaSqlMb) {
+        $orden.CommandText = "EXEC sp_configure 'show advanced options', 1; RECONFIGURE; EXEC sp_configure 'max server memory (MB)', $MemoriaSqlMb; RECONFIGURE; EXEC sp_configure 'show advanced options', 0; RECONFIGURE;"
+        [void]$orden.ExecuteNonQuery()
+        $cambios++
+    }
+    if ($cambios -gt 0) { Write-Ok 'SQL Server ajustado (no hizo falta reiniciarlo).' } else { Write-Ok 'SQL Server ya estaba ajustado.' }
+}
+catch {
+    # No es indispensable para arrancar: se avisa y se sigue.
+    Write-Aviso "No se pudo ajustar SQL Server: $($_.Exception.GetBaseException().Message)"
+    Write-Detalle 'Necesita un usuario administrador (sysadmin) de SQL Server. Abre SSMS con el usuario que lo instaló y ejecuta:'
+    Write-Detalle "  ALTER DATABASE GoGroup SET AUTO_CLOSE OFF; EXEC sp_configure 'show advanced options', 1; RECONFIGURE; EXEC sp_configure 'max server memory (MB)', $MemoriaSqlMb; RECONFIGURE;"
+}
+finally {
+    $conexionSql.Dispose()
 }
 
 # ---------------------------------------------------------------------------------------------

@@ -14,6 +14,7 @@ import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Aportacion, VacaDetalle } from '../../types/dtos';
 import { pesos } from '../../utils/formato';
+import { fallaDePantalla } from '../../utils/errores';
 
 const FilaAportacion = memo(function FilaAportacion({
   a,
@@ -193,7 +194,7 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
         <Skeleton alto={60} />
       </View>
     );
-  } else if (vaca.isError) {
+  } else if (fallaDePantalla(vaca)) {
     cuerpo = (
       <View className="flex-1 justify-center px-5">
         <EstadoVacio icono={WifiOff} titulo="No se pudo cargar la vaca" descripcion={vaca.error.message} accion={{ titulo: 'Reintentar', onPress: () => vaca.refetch() }} />

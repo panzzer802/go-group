@@ -170,7 +170,9 @@ export function RuletaScreen({ navigation, route }: PantallaRaiz<'Ruleta'>) {
             )}
           </View>
 
-          <BotonAnimado titulo={girando ? 'Girando…' : 'Girar'} icono={Dices} onPress={girar} deshabilitado={opciones.length < MIN || girando} className="w-full" />
+          <View className="w-full">
+            <BotonAnimado titulo={girando ? 'Girando…' : 'Girar'} icono={Dices} onPress={girar} deshabilitado={opciones.length < MIN || girando} />
+          </View>
 
           <View className="w-full gap-3">
             <Texto variante="etiqueta">

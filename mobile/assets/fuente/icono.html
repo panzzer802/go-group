@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>GO-GROUP · fuente de los íconos</title>
+<!--
+  Genera el ícono, el ícono adaptable y la splash con el planeta de la app.
+  Se usa con mobile/assets/fuente/generar.py (abre esta página en Edge o Chrome sin ventana).
+  ?modo=icono | frente | mono | splash
+-->
+<style>html,body{margin:0;background:transparent}canvas{display:block;width:1024px;height:1024px}</style>
+<canvas id="c" width="2048" height="2048"></canvas>
+<script src="textura.js"></script>
+<script>
+const modo = new URLSearchParams(location.search).get('modo') || 'icono';
+// Radio del planeta sobre 1024. En el ícono adaptable todo debe caber en el círculo seguro (radio 313).
+const R = { icono: 318, frente: 196, mono: 196, splash: 330 }[modo] * 2;
+const ctx = document.getElementById('c').getContext('2d'), C = 1024, ACENTO = '#3B82F6', FONDO = '#0B0B0D';
+const mono = modo === 'mono';
+const RX = R * 1.46, RY = R * 0.40, GIRO = -24 * Math.PI / 180;
+const AVION = new Path2D('M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z');
+
+function orbita(desde, hasta, borrar) {
+  ctx.save(); ctx.translate(C, C); ctx.rotate(GIRO);
+  ctx.beginPath(); ctx.ellipse(0, 0, RX, RY, 0, desde, hasta);
+  ctx.lineCap = 'round';
+  if (borrar) { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = R * 0.13; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.lineWidth = R * 0.052; ctx.strokeStyle = mono ? '#fff' : ACENTO; ctx.stroke(); ctx.restore();
+}
+
+const img = new Image();
+img.onload = () => {
+  const t = document.createElement('canvas'); t.width = img.width; t.height = img.height;
+  const tx = t.getContext('2d'); tx.drawImage(img, 0, 0);
+  const T = tx.getImageData(0, 0, t.width, t.height).data;
+  const tam = Math.ceil(R * 2) + 4, p = document.createElement('canvas'); p.width = p.height = tam;
+  const px = p.getContext('2d'), D = px.createImageData(tam, tam), lat0 = 22 * Math.PI / 180, lon0 = -98 * Math.PI / 180;
+  const leer = (u, v) => { // bilineal
+    const x = ((u % 1) + 1) % 1 * t.width - .5, y = Math.min(Math.max(v, 0), .9999) * t.height - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, s = [0, 0, 0];
+    for (const [i, j, w] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
+      const k = (Math.min(Math.max(y0 + j, 0), t.height - 1) * t.width + (x0 + i + t.width) % t.width) * 4; for (let c = 0; c < 3; c++) s[c] += T[k + c] * w;
+    } return s; };
+  for (let j = 0; j < tam; j++) for (let i = 0; i < tam; i++) {
+    const x = (i - tam / 2) / R, y = (tam / 2 - j) / R, d2 = x * x + y * y; if (d2 > 1.01) continue;
+    const z = Math.sqrt(Math.max(0, 1 - d2)), yy = y * Math.cos(lat0) + z * Math.sin(lat0), zz = z * Math.cos(lat0) - y * Math.sin(lat0);
+    const lat = Math.asin(Math.max(-1, Math.min(1, yy))), lon = Math.atan2(x, zz) + lon0;
+    const [r, g, b] = leer(lon / (2 * Math.PI) + .5, .5 - lat / Math.PI), k = (j * tam + i) * 4;
+    const borde = Math.min(1, Math.max(0, (1 - Math.sqrt(d2)) * R + .5));
+    if (mono) { // tierra = relleno, océano = vacío, más un aro
+      const tierra = r + g > b * 1.75 ? 1 : 0, aro = Math.sqrt(d2) > .93 ? 1 : 0;
+      D.data.set([255, 255, 255, 255 * Math.max(tierra, aro) * borde], k);
+    } else {
+      const luz = Math.max(0, -.5 * x + .5 * y + .72 * z), s = .2 + 1.6 * luz, atm = Math.pow(1 - z, 3) * (.25 + luz);
+      D.data.set([Math.min(255, r * s + 40 * atm), Math.min(255, g * s + 110 * atm), Math.min(255, b * s * 1.08 + 230 * atm), 255 * borde], k);
+    }
+  }
+  px.putImageData(D, 0, 0);
+  if (modo === 'icono') { ctx.fillStyle = FONDO; ctx.fillRect(0, 0, 2048, 2048); }
+  orbita(Math.PI, 2 * Math.PI);                // mitad de atrás
+  if (mono) { ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(C, C, R * 1.03, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.drawImage(p, C - tam / 2, C - tam / 2);
+  orbita(0, Math.PI, mono);                    // mitad de adelante
+  // Avión sobre la órbita, orientado según la tangente (el ícono apunta arriba a la derecha).
+  const a = .23 * Math.PI, ex = RX * Math.cos(a), ey = RY * Math.sin(a), ang = Math.atan2(-RY * Math.cos(a), RX * Math.sin(a)) + GIRO, E = R * .025;
+  ctx.save(); ctx.translate(C, C); ctx.rotate(GIRO); ctx.translate(ex, ey); ctx.rotate(-GIRO); ctx.rotate(ang + Math.PI / 4); ctx.scale(E, E); ctx.translate(-12, -12);
+  ctx.lineJoin = 'round'; ctx.lineWidth = 4.2; ctx.strokeStyle = FONDO;
+  if (mono) ctx.globalCompositeOperation = 'destination-out'; ctx.stroke(AVION); ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#fff'; ctx.fill(AVION); ctx.restore();
+  document.title = 'listo';
+};
+img.src = TEXTURA;
+</script>
