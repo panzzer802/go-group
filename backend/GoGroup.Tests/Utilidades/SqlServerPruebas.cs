@@ -1,0 +1,60 @@
+using GoGroup.Api.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace GoGroup.Tests.Utilidades;
+
+/// <summary>
+/// Prueba que necesita SQL Server real (bloqueos, transacciones y restricciones, que EF InMemory no
+/// aplica). Se omite si no hay servidor. Otra instancia: variable de entorno GOGROUP_TEST_SQL.
+/// </summary>
+public sealed class FactSqlServerAttribute : FactAttribute
+{
+    private static readonly Lazy<bool> Disponible = new(() =>
+    {
+        try
+        {
+            using var c = new SqlConnection(SqlServerPruebas.Cadena("master"));
+            c.Open();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    });
+
+    public FactSqlServerAttribute()
+    {
+        if (!Disponible.Value) Skip = "SQL Server no está disponible en esta computadora.";
+    }
+}
+
+/// <summary>Base de datos temporal con el esquema real; se elimina al terminar la prueba.</summary>
+public sealed class SqlServerPruebas : IAsyncDisposable
+{
+    private readonly string _nombre = $"GoGroup_Pruebas_{Guid.NewGuid():N}";
+
+    public static string Cadena(string baseDatos) =>
+        new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("GOGROUP_TEST_SQL")
+            ?? @"Server=localhost\SQLEXPRESS;Integrated Security=True;TrustServerCertificate=True")
+        { InitialCatalog = baseDatos, ConnectTimeout = 10 }.ConnectionString;
+
+    public static async Task<SqlServerPruebas> CrearAsync()
+    {
+        var p = new SqlServerPruebas();
+        await using var db = p.Contexto();
+        await db.Database.EnsureCreatedAsync();
+        return p;
+    }
+
+    /// <summary>Un DbContext nuevo, como el que recibe cada petición HTTP.</summary>
+    public GoGroupDbContext Contexto() =>
+        new(new DbContextOptionsBuilder<GoGroupDbContext>().UseSqlServer(Cadena(_nombre)).Options);
+
+    public async ValueTask DisposeAsync()
+    {
+        await using var db = Contexto();
+        await db.Database.EnsureDeletedAsync();
+    }
+}

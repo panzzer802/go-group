@@ -57,10 +57,18 @@ public sealed class BalanceService(
         if (usuarioId != de && usuarioId != a && !miembro.EsOrganizador())
             throw new ProhibidoException(CodigosError.SinPermiso, "Solo quien paga, quien recibe o el organizador pueden registrar este pago.");
 
+        // El saldo se lee y el pago se guarda dentro del mismo bloqueo: tres toques seguidos no
+        // pueden registrar tres veces el mismo pago.
+        return await gastos.EnExclusivaAsync(viajeId, () => GuardarPagoAsync(viajeId, de, a, monto, ct), ct);
+    }
+
+    private async Task<LiquidacionResponse> GuardarPagoAsync(int viajeId, int de, int a, decimal monto, CancellationToken ct)
+    {
+        // Se aceptan integrantes actuales y también quien ya salió del viaje pero dejó cuentas
+        // pendientes: su deuda se puede saldar (la marca la otra persona o el organizador).
         var datos = await CargarAsync(viajeId, ct);
-        if (!datos.Personas.TryGetValue(de, out var deudor) || !deudor.EsIntegrante
-            || !datos.Personas.TryGetValue(a, out var acreedor) || !acreedor.EsIntegrante)
-            throw new ValidacionException(CodigosError.ParticipanteNoEsMiembro, "Quien paga y quien recibe deben ser integrantes del viaje.");
+        if (!datos.Personas.TryGetValue(de, out var deudor) || !datos.Personas.TryGetValue(a, out var acreedor))
+            throw new ValidacionException(CodigosError.ParticipanteNoEsMiembro, "Quien paga y quien recibe deben tener cuentas en este viaje.");
 
         // Un pago no puede dejar a nadie "al revés": no se paga más de lo que uno debe
         // ni más de lo que al otro le deben.
