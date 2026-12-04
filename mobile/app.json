@@ -17,7 +17,6 @@
       "adaptiveIcon": {
         "backgroundColor": "#0B0B0D",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -35,7 +34,7 @@
         {
           "backgroundColor": "#0B0B0D",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 120
+          "imageWidth": 220
         }
       ],
       "@react-native-community/datetimepicker",
