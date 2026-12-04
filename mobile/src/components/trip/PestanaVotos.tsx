@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { useVotaciones } from '../../hooks/useVotaciones';
 import type { ViajeDetalle } from '../../types/dtos';
+import { fallaDePantalla } from '../../utils/errores';
 import { BotonAnimado, EstadoVacio, Skeleton, Texto } from '../ui';
 import { ChevronRight, Plus, Vote, WifiOff } from '../ui/iconos';
 import { TarjetaVotacion } from './TarjetaVotacion';
@@ -25,7 +26,7 @@ export function PestanaVotos({ viaje }: { viaje: ViajeDetalle }) {
       </View>
     );
   }
-  if (votaciones.isError) {
+  if (fallaDePantalla(votaciones)) {
     return <EstadoVacio icono={WifiOff} titulo="No se pudieron cargar las votaciones" descripcion={votaciones.error.message} accion={{ titulo: 'Reintentar', onPress: () => votaciones.refetch() }} />;
   }
 

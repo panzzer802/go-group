@@ -12,6 +12,7 @@ import type { PantallaViaje } from '../../navigation/tipos';
 import { useAuthStore } from '../../store/authStore';
 import { colores, familias, MAX_ESCALA_LETRA, TRAZO_ICONO } from '../../theme';
 import type { FiltroNotas, Nota } from '../../types/dtos';
+import { fallaDePantalla } from '../../utils/errores';
 
 const clave = (n: Nota) => String(n.id);
 
@@ -96,7 +97,7 @@ export function NotasScreen({ navigation, route }: PantallaViaje<'Notas'>) {
           <Skeleton alto={48} redondeo={12} />
           <Skeleton alto={48} redondeo={12} />
         </View>
-      ) : notas.isError ? (
+      ) : fallaDePantalla(notas) ? (
         <View className="gap-2">
           <Texto variante="secundario" className="text-peligro">
             {notas.error.message}

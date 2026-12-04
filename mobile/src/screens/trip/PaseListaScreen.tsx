@@ -14,6 +14,7 @@ import { paseSchema, type PaseForm } from '../../schemas/grupoSchemas';
 import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { PaseLista, PersonaPase } from '../../types/dtos';
+import { fallaDePantalla } from '../../utils/errores';
 
 type Fila = { tipo: 'titulo'; texto: string } | { tipo: 'persona'; p: PersonaPase; presente: boolean };
 
@@ -129,7 +130,7 @@ export function PaseListaScreen({ navigation, route }: PantallaViaje<'PaseLista'
         <Skeleton alto={48} />
       </View>
     );
-  } else if (pase.isError) {
+  } else if (fallaDePantalla(pase)) {
     cuerpo = (
       <View className="flex-1 justify-center px-5">
         <EstadoVacio icono={WifiOff} titulo="No se pudo cargar el pase de lista" descripcion={pase.error.message} accion={{ titulo: 'Reintentar', onPress: () => pase.refetch() }} />

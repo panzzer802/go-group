@@ -1,4 +1,5 @@
-import { QueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient } from '@tanstack/react-query';
+import { AppState } from 'react-native';
 
 import { registrarAlCerrarSesion } from '../store/authStore';
 import { ApiError } from './api';
@@ -15,6 +16,9 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Al volver a abrir la app se actualiza lo que está a la vista; en segundo plano no se consulta nada.
+AppState.addEventListener('change', (estado) => focusManager.setFocused(estado === 'active'));
 
 // Al cerrar sesión se borra la caché para no mostrar datos de otra cuenta.
 registrarAlCerrarSesion(() => queryClient.clear());
