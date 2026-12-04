@@ -50,7 +50,7 @@ function FilaParticipante({ miembro, elegido, monto, onCambiar }: { miembro: Mie
       className="flex-row items-center gap-3 py-2.5"
     >
       <View
-        className={`h-6 w-6 items-center justify-center rounded-md border ${elegido ? 'border-acento bg-acento' : 'border-borde'}`}
+        className={`h-6 w-6 items-center justify-center rounded-md border ${elegido ? 'border-acento bg-acento-boton' : 'border-borde'}`}
       >
         {elegido ? <Check size={16} color={colores.sobreAcento} strokeWidth={2.25} /> : null}
       </View>

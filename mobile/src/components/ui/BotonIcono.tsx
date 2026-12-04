@@ -11,7 +11,7 @@ interface Props {
   conBorde?: boolean;
 }
 
-/** Botón redondo de 40 dp que solo muestra un ícono (área táctil de 48 dp con hitSlop). */
+/** Botón redondo de 44 dp que solo muestra un ícono. */
 export function BotonIcono({ children, onPress, etiqueta, conBorde = false }: Props) {
   return (
     <Presionable
@@ -19,8 +19,7 @@ export function BotonIcono({ children, onPress, etiqueta, conBorde = false }: Pr
       escala={0.94}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      hitSlop={4}
-      className={`h-10 w-10 items-center justify-center rounded-full ${conBorde ? 'border border-borde bg-superficie' : ''}`}
+      className={`h-11 w-11 items-center justify-center rounded-full ${conBorde ? 'border border-borde bg-superficie' : ''}`}
     >
       {children}
     </Presionable>
