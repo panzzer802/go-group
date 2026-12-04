@@ -13,7 +13,8 @@ import { actividadSchema, type ActividadForm } from '../../schemas/itinerarioSch
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Actividad, ActividadPeticion, ViajeDetalle } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaParaApi, pesos } from '../../utils/formato';
-import { BotonAnimado, CampoHora, CampoTexto, EstadoVacio, Presionable, Skeleton, Texto } from '../ui';
+import { fallaDePantalla } from '../../utils/errores';
+import { BotonAnimado, CampoFecha, CampoHora, CampoTexto, EstadoVacio, Presionable, Skeleton, Texto } from '../ui';
 import { ChevronRight, Map as IconoMapa, MapPin, MessageSquare, Pencil, Plus, Trash2 } from '../ui/iconos';
 
 /** Días del viaje como 'yyyy-MM-dd'. */
@@ -54,10 +55,11 @@ function TiraDias({ dias, seleccion, onCambiar }: { dias: string[]; seleccion: s
   );
 }
 
-const formularioVacio: ActividadForm = { titulo: '', hora: '', lugar: '', costo: '', descripcion: '' };
+const formularioVacio: Omit<ActividadForm, 'fecha'> = { titulo: '', hora: '', lugar: '', costo: '', descripcion: '' };
 
 function desdeActividad(a: Actividad): ActividadForm {
   return {
+    fecha: fechaDesdeApi(a.fecha),
     titulo: a.titulo,
     hora: a.horaInicio ? a.horaInicio.slice(0, 5) : '',
     lugar: a.lugar ?? '',
@@ -68,17 +70,17 @@ function desdeActividad(a: Actividad): ActividadForm {
 
 /** Formulario para crear o editar una actividad del día seleccionado (React Hook Form + Zod). */
 function FormularioActividad({
-  viajeId,
+  viaje,
   fecha,
   actividad,
   onListo,
 }: {
-  viajeId: number;
+  viaje: ViajeDetalle;
   fecha: string;
   actividad: Actividad | null;
   onListo: () => void;
 }) {
-  const guardar = useGuardarActividad(viajeId);
+  const guardar = useGuardarActividad(viaje.id);
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [intentos, setIntentos] = useState(0);
   const {
@@ -87,7 +89,7 @@ function FormularioActividad({
     formState: { errors },
   } = useForm<ActividadForm>({
     resolver: zodResolver(actividadSchema),
-    defaultValues: actividad ? desdeActividad(actividad) : formularioVacio,
+    defaultValues: actividad ? desdeActividad(actividad) : { ...formularioVacio, fecha: fechaDesdeApi(fecha) },
   });
 
   const enviar = handleSubmit(
@@ -96,7 +98,7 @@ function FormularioActividad({
       const datos: ActividadPeticion = {
         titulo: d.titulo.trim(),
         descripcion: d.descripcion.trim() || null,
-        fecha: actividad?.fecha ?? fecha,
+        fecha: fechaParaApi(d.fecha),
         horaInicio: d.hora ? `${d.hora}:00` : null,
         lugar: d.lugar.trim() || null,
         costoEstimado: d.costo.trim() ? Number(d.costo.trim().replace(',', '.')) : null,
@@ -131,6 +133,15 @@ function FormularioActividad({
           <CampoTexto etiqueta="Título" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} placeholder="Playa Olas Altas" maxLength={100} error={errors.titulo?.message} sacudir={intentos} />
         )}
       />
+      {actividad ? (
+        <Controller
+          control={control}
+          name="fecha"
+          render={({ field }) => (
+            <CampoFecha etiqueta="Día" valor={field.value} onCambiar={field.onChange} minimo={fechaDesdeApi(viaje.fechaInicio)} maximo={fechaDesdeApi(viaje.fechaFin)} />
+          )}
+        />
+      ) : null}
       <View className="flex-row gap-3">
         <View className="flex-1">
           <Controller
@@ -169,8 +180,12 @@ function FormularioActividad({
         </Texto>
       ) : null}
       <View className="flex-row gap-3">
-        <BotonAnimado titulo="Cancelar" variante="secundario" onPress={onListo} className="flex-1" />
-        <BotonAnimado titulo="Guardar" onPress={enviar} cargando={guardar.isPending} className="flex-1" />
+        <View className="flex-1">
+          <BotonAnimado titulo="Cancelar" variante="secundario" onPress={onListo} />
+        </View>
+        <View className="flex-1">
+          <BotonAnimado titulo="Guardar" onPress={enviar} cargando={guardar.isPending} />
+        </View>
       </View>
     </Animated.View>
   );
@@ -269,7 +284,9 @@ function FilaNotasDia({ viajeId, dia, onAbrir }: { viajeId: number; dia: string;
 export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: number }) {
   const navigation = useNavigation();
   const dias = useMemo(() => diasDelViaje(viaje.fechaInicio, viaje.fechaFin), [viaje.fechaInicio, viaje.fechaFin]);
-  const [dia, setDia] = useState(dias[0]);
+  const [diaElegido, setDia] = useState(dias[0]);
+  // Si cambian las fechas del viaje, el día elegido puede ya no existir.
+  const dia = dias.includes(diaElegido) ? diaElegido : dias[0];
   const [formulario, setFormulario] = useState<{ actividad: Actividad | null } | null>(null);
   const actividades = useActividades(viaje.id);
   const eliminar = useEliminarActividad(viaje.id);
@@ -321,7 +338,7 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
             <Skeleton alto={64} redondeo={12} />
             <Skeleton alto={64} redondeo={12} />
           </View>
-        ) : actividades.isError ? (
+        ) : fallaDePantalla(actividades) ? (
           <EstadoVacio icono={IconoMapa} titulo="No se pudo cargar el itinerario" descripcion={actividades.error.message} accion={{ titulo: 'Reintentar', onPress: () => actividades.refetch() }} />
         ) : delDia.length === 0 && !formulario ? (
           <EstadoVacio icono={IconoMapa} titulo="Sin actividades este día" descripcion={grupal ? 'Agrega la primera para que todos sepan el plan.' : 'Agrega la primera actividad de tu día.'} />
@@ -344,7 +361,7 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
         {formulario ? (
           <FormularioActividad
             key={formulario.actividad?.id ?? `nueva-${dia}`}
-            viajeId={viaje.id}
+            viaje={viaje}
             fecha={dia}
             actividad={formulario.actividad}
             onListo={() => setFormulario(null)}

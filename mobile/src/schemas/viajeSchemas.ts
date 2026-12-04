@@ -1,4 +1,8 @@
+import { differenceInCalendarDays } from 'date-fns';
 import { z } from 'zod';
+
+/** Duración máxima de un viaje (igual que ViajeService.MaxDias en el backend). */
+export const MAX_DIAS_VIAJE = 60;
 
 /** Caracteres permitidos en el código: sin 0/O ni 1/I (igual que el backend). */
 export const ALFABETO_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -24,6 +28,10 @@ export const viajeSchema = z
   })
   .refine((d) => d.fechaFin >= d.fechaInicio, {
     message: 'La fecha de fin no puede ser anterior a la de inicio.',
+    path: ['fechaFin'],
+  })
+  .refine((d) => differenceInCalendarDays(d.fechaFin, d.fechaInicio) < MAX_DIAS_VIAJE, {
+    message: `Un viaje puede durar como máximo ${MAX_DIAS_VIAJE} días.`,
     path: ['fechaFin'],
   });
 
