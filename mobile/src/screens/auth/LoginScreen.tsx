@@ -6,9 +6,9 @@ import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, TextInput, useWi
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { AvisoError, BotonAnimado, CampoTexto, Fondo, Planeta, Texto } from '../../components/ui';
-import { Lock, Mail } from '../../components/ui/iconos';
+import { Eye, Lock, Mail } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
-import { useLogin } from '../../hooks/useAuth';
+import { useLogin, useProbarDemo } from '../../hooks/useAuth';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { loginSchema, type LoginForm } from '../../schemas/authSchemas';
 import { entrada } from '../../theme';
@@ -37,6 +37,7 @@ function useTecladoAbierto() {
  */
 export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   const login = useLogin();
+  const demo = useProbarDemo();
   const enFoco = useIsFocused();
   const teclado = useTecladoAbierto();
   const { width } = useWindowDimensions();
@@ -160,9 +161,28 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
             />
           </Animated.View>
 
-          <View className="mt-5 flex-row justify-center">
+          <BotonAnimado
+            titulo="Probar la demo"
+            icono={Eye}
+            variante="secundario"
+            className="mt-4"
+            cargando={demo.isPending}
+            onPress={() => {
+              setErrorApi(null);
+              demo.mutate(undefined, {
+                onSuccess: () => haptica.exito(),
+                onError: (e) => {
+                  haptica.error();
+                  setErrorApi(e.message);
+                  setIntentos((n) => n + 1);
+                },
+              });
+            }}
+          />
+
+          <View className="mt-3 flex-row items-center justify-center">
             <Texto variante="secundario">¿No tienes cuenta? </Texto>
-            <Pressable onPress={() => navigation.navigate('Registro')} hitSlop={10} accessibilityRole="link">
+            <Pressable onPress={() => navigation.navigate('Registro')} style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="link">
               <Texto variante="secundario" peso="semibold" className="text-acento">
                 Regístrate
               </Texto>

@@ -1,26 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  CalendarDays,
-  ChevronRight,
-  Clock,
-  Dices,
   EllipsisVertical,
   Lock,
-  LogOut,
-  Megaphone,
   MapPin,
-  Pencil,
-  PiggyBank,
-  Share2,
-  Trash2,
-  UserMinus,
-  Wallet,
   WifiOff,
-  type LucideIcon,
 } from '../../components/ui/iconos';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Share, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Alert, View } from 'react-native';
 import Animated, {
   Extrapolation,
   FadeIn,
@@ -33,16 +20,14 @@ import Animated, {
 import { AvisoPaseLista } from '../../components/trip/AvisoPaseLista';
 import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
+import { PestanaMas } from '../../components/trip/PestanaMas';
 import { PestanaVotos } from '../../components/trip/PestanaVotos';
-import { ProgresoVaca } from '../../components/trip/TarjetaViaje';
 import {
-  Avatar,
-  BotonAnimado,
+  AvisoDemo,
   BotonIcono,
   EstadoVacio,
   Fondo,
   PestanasAnimadas,
-  Presionable,
   Skeleton,
   Texto,
   type OpcionPestana,
@@ -53,103 +38,11 @@ import type { PantallaViaje } from '../../navigation/tipos';
 import { mensajeDeError, type ApiError } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { colores, entrada, TRAZO_ICONO } from '../../theme';
-import type { Miembro, ViajeDetalle } from '../../types/dtos';
+import type { Miembro } from '../../types/dtos';
 import { accesoPerdido, fallaDePantalla } from '../../utils/errores';
-import { duracionDias, pesos, rangoFechas } from '../../utils/formato';
-
-const MAX_INTEGRANTES = 8;
+import { rangoFechas } from '../../utils/formato';
 
 type Pestana = 'itinerario' | 'gastos' | 'votos' | 'mas';
-
-/** Fila "ícono · etiqueta · valor" de la lista de datos del viaje. */
-function FilaDato({ icono: Icono, etiqueta, valor, ultima = false }: { icono: LucideIcon; etiqueta: string; valor: string; ultima?: boolean }) {
-  return (
-    <View className={`flex-row items-center gap-3 py-3.5 ${ultima ? '' : 'border-b border-borde'}`}>
-      <Icono size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
-      <Texto variante="secundario" className="flex-1">
-        {etiqueta}
-      </Texto>
-      <Texto className="max-w-[60%] text-right" numberOfLines={1}>
-        {valor}
-      </Texto>
-    </View>
-  );
-}
-
-function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void }) {
-  return (
-    <View className="flex-row items-center gap-3 py-2.5">
-      <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} accesorios={miembro.avatarAccesorios} tamano={40} />
-      <View className="min-w-0 flex-1">
-        <Texto numberOfLines={1}>
-          {miembro.nombre}
-          {esYo ? <Texto className="text-texto-2"> (tú)</Texto> : null}
-        </Texto>
-        <Texto variante="secundario">{miembro.rolEnViaje === 'Organizador' ? 'Organizador' : 'Participante'}</Texto>
-      </View>
-      {puedeQuitar ? (
-        <BotonIcono onPress={onQuitar} etiqueta={`Quitar a ${miembro.nombre}`}>
-          <UserMinus size={18} color={colores.peligro} strokeWidth={TRAZO_ICONO} />
-        </BotonIcono>
-      ) : null}
-    </View>
-  );
-}
-
-/** Contenido de la pestaña "Más": integrantes y acciones del viaje. */
-function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, onVaca, onPaseLista, ocupado }: {
-  viaje: ViajeDetalle;
-  miId: number;
-  onEditar: () => void;
-  onEliminar: () => void;
-  onSalir: () => void;
-  onQuitar: (m: Miembro) => void;
-  onRuleta: () => void;
-  onVaca: () => void;
-  onPaseLista: () => void;
-  ocupado: boolean;
-}) {
-  const soyOrganizador = viaje.miRol === 'Organizador';
-  return (
-    <View className="gap-6">
-      {viaje.tipo === 'Grupal' ? (
-        <View>
-          <Texto variante="etiqueta" className="mb-1">
-            Integrantes · {viaje.miembros.length}/{MAX_INTEGRANTES}
-          </Texto>
-          {viaje.miembros.map((m) => (
-            <FilaMiembro
-              key={m.usuarioId}
-              miembro={m}
-              esYo={m.usuarioId === miId}
-              puedeQuitar={soyOrganizador && m.usuarioId !== miId}
-              onQuitar={() => onQuitar(m)}
-            />
-          ))}
-        </View>
-      ) : null}
-
-      <View className="gap-3">
-        {viaje.tipo === 'Grupal' ? (
-          <>
-            <BotonAnimado titulo="Vaca" icono={PiggyBank} variante="secundario" onPress={onVaca} />
-            <BotonAnimado titulo="Pase de lista" icono={Megaphone} variante="secundario" onPress={onPaseLista} />
-          </>
-        ) : null}
-        <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
-      </View>
-
-      {soyOrganizador ? (
-        <View className="gap-3">
-          <BotonAnimado titulo="Editar viaje" icono={Pencil} variante="secundario" onPress={onEditar} />
-          <BotonAnimado titulo="Eliminar viaje" icono={Trash2} variante="peligro" onPress={onEliminar} cargando={ocupado} />
-        </View>
-      ) : (
-        <BotonAnimado titulo="Salir del viaje" icono={LogOut} variante="peligro" onPress={onSalir} cargando={ocupado} />
-      )}
-    </View>
-  );
-}
 
 /**
  * Detalle del viaje. La barra superior es FIJA (no flota sobre el contenido): el título
@@ -159,16 +52,13 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   const { id } = route.params;
   const viaje = useViaje(id);
   const usuario = useAuthStore((s) => s.usuario);
+  const invitado = useAuthStore((s) => s.soloLectura);
   const eliminar = useEliminarViaje();
   const quitar = useQuitarMiembro(id);
   const qc = useQueryClient();
   const [pestana, setPestana] = useState<Pestana>('itinerario');
 
-  // Si el viaje se eliminó o ya no eres integrante, también se quita de "Mis viajes".
   const perdido = accesoPerdido(viaje.error);
-  useEffect(() => {
-    if (perdido) qc.invalidateQueries({ queryKey: clavesViajes.todos, exact: true });
-  }, [perdido, qc]);
 
   const scrollY = useSharedValue(0);
   const alDesplazar = useAnimatedScrollHandler((e) => {
@@ -246,12 +136,6 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
     { valor: 'mas', etiqueta: 'Más' },
   ];
 
-  const compartir = async () => {
-    await Share.share({
-      message: `Únete a mi viaje "${v.nombre}" a ${v.destino} en GO-GROUP.\nAbre la app, toca "Unirme con código" y escribe: ${v.codigoInvitacion}`,
-    });
-  };
-
   const confirmarEliminar = () => {
     haptica.aviso();
     Alert.alert('Eliminar viaje', `Se borrará "${v.nombre}" con toda su información para todos los integrantes. Esta acción no se puede deshacer.`, [
@@ -293,7 +177,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
 
   const confirmarQuitar = (m: Miembro) => {
     haptica.aviso();
-    Alert.alert('Quitar integrante', `¿Quitar a ${m.nombre} del viaje?`, [
+    Alert.alert('Quitar integrante', `¿Quitar a ${m.nombre} del viaje? El código de invitación cambiará para que no pueda volver a entrar.`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Quitar',
@@ -346,81 +230,22 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
           <View className="mt-2 flex-row items-center gap-1.5">
             <MapPin size={16} color={colores.texto2} strokeWidth={TRAZO_ICONO} />
             <Texto variante="secundario" className="flex-1" numberOfLines={1}>
-              {v.destino}
+              {v.destino} · {rangoFechas(v.fechaInicio, v.fechaFin)}
             </Texto>
           </View>
         </Animated.View>
 
-        {/* Datos: lista vertical (antes eran 3 cajas que se cortaban en pantallas de 360 dp) */}
-        <Animated.View entering={entrada(60)} className="mt-6 rounded-xl border border-borde bg-superficie px-4">
-          <FilaDato icono={CalendarDays} etiqueta="Fechas" valor={rangoFechas(v.fechaInicio, v.fechaFin)} />
-          <FilaDato icono={Clock} etiqueta="Duración" valor={`${duracionDias(v.fechaInicio, v.fechaFin)} días`} />
-          <FilaDato
-            icono={Wallet}
-            etiqueta={grupal ? 'Presupuesto por persona' : 'Presupuesto'}
-            valor={v.presupuestoPorPersona === null ? 'Sin presupuesto' : pesos(v.presupuestoPorPersona)}
-            ultima={!v.vaca}
-          />
-          {v.vaca ? (
-            <Presionable onPress={irVaca} accessibilityRole="button" accessibilityLabel="Abrir la vaca" className="flex-row items-center gap-3 py-3.5">
-              <View className="flex-1">
-                <ProgresoVaca vaca={v.vaca} />
-              </View>
-              <ChevronRight size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
-            </Presionable>
-          ) : null}
-        </Animated.View>
-
-        {/* Código para compartir: el botón va DEBAJO del código (antes se encimaban en 360 dp) */}
-        {grupal && v.codigoInvitacion ? (
-          <Animated.View entering={entrada(120)} className="mt-4 rounded-xl border border-borde bg-superficie p-4">
-            <Texto variante="etiqueta">Código de invitación</Texto>
-            <Texto
-              peso="semibold"
-              className="mt-2"
-              style={{ fontSize: 28, lineHeight: 34, letterSpacing: 4 }}
-              selectable
-              accessibilityLabel={`Código ${v.codigoInvitacion.split('').join(' ')}`}
-            >
-              {v.codigoInvitacion}
-            </Texto>
-            <Texto variante="secundario" className="mt-1">
-              {v.miembros.length}/{MAX_INTEGRANTES} integrantes
-              {v.miembros.length >= MAX_INTEGRANTES ? ' · el viaje está lleno' : ''}
-            </Texto>
-            <BotonAnimado titulo="Compartir código" icono={Share2} variante="secundario" compacto onPress={compartir} className="mt-4" />
-          </Animated.View>
+        {invitado ? (
+          <View className="mt-4">
+            <AvisoDemo />
+          </View>
         ) : null}
 
         {/* Pase de lista vigente sin confirmar (RF-13) */}
-        {grupal ? <AvisoPaseLista viajeId={v.id} /> : null}
+        {grupal && !invitado ? <AvisoPaseLista viajeId={v.id} /> : null}
 
-        {/* Integrantes (vista rápida) */}
-        {grupal ? (
-          <Animated.View entering={entrada(160)} className="mt-4">
-            <Presionable
-              onPress={() => setPestana('mas')}
-              accessibilityRole="button"
-              accessibilityLabel="Ver integrantes"
-              className="flex-row items-center gap-3 rounded-xl border border-borde bg-superficie p-3"
-            >
-              <View className="flex-row">
-                {v.miembros.slice(0, 5).map((m, i) => (
-                  <View key={m.usuarioId} style={{ marginLeft: i === 0 ? 0 : -10 }}>
-                    <Avatar animal={m.avatarAnimal} fotoUrl={m.fotoUrl} accesorios={m.avatarAccesorios} tamano={32} />
-                  </View>
-                ))}
-              </View>
-              <Texto variante="secundario" className="flex-1" numberOfLines={1}>
-                {v.miembros.map((m) => m.nombre.split(' ')[0]).join(', ')}
-              </Texto>
-              <ChevronRight size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
-            </Presionable>
-          </Animated.View>
-        ) : null}
-
-        {/* Pestañas */}
-        <View className="mt-6">
+        {/* Pestañas: lo primero que se ve; los datos, el código y los integrantes están en "Más". */}
+        <View className="mt-4">
           <PestanasAnimadas estilo="subrayado" opciones={opciones} valor={pestana} onCambiar={setPestana} />
         </View>
 

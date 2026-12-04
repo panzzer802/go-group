@@ -36,6 +36,7 @@ var cadenaConexion = builder.Configuration.GetConnectionString("GoGroup")
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.Seccion));
 builder.Services.Configure<GoogleSettings>(builder.Configuration.GetSection(GoogleSettings.Seccion));
 builder.Services.Configure<AlmacenamientoSettings>(builder.Configuration.GetSection(AlmacenamientoSettings.Seccion));
+builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Seccion));
 builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.Seccion));
 
 // ---------- Base de datos ----------
@@ -78,7 +79,8 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 void ConfigurarJson(JsonSerializerOptions o)
 {
     o.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-    o.Converters.Add(new JsonStringEnumConverter()); // "Grupal" en lugar de 1
+    // "Grupal" en lugar de 1. Los números se rechazan (400): un 99 llegaba hasta la BD y daba 500.
+    o.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
 }
 
 builder.Services.ConfigureHttpJsonOptions(o => ConfigurarJson(o.SerializerOptions));
@@ -92,7 +94,9 @@ builder.Services
         {
             var (clave, entrada) = ctx.ModelState.First(e => e.Value?.Errors.Count > 0);
             var mensaje = entrada!.Errors[0].ErrorMessage;
-            if (clave.StartsWith('$') || string.IsNullOrWhiteSpace(mensaje) || mensaje.StartsWith("The "))
+            if (mensaje.Contains("body too large", StringComparison.OrdinalIgnoreCase))
+                return new BadRequestObjectResult(ApiResponse.Fallo(CodigosError.ComprobanteInvalido, "El archivo es demasiado grande. El máximo es 5 MB."));
+            if (clave.StartsWith('$') || mensaje.StartsWith("Failed to read") || string.IsNullOrWhiteSpace(mensaje) || mensaje.StartsWith("The "))
                 mensaje = "El cuerpo de la petición tiene un formato inválido. Revisa los campos enviados.";
             return new BadRequestObjectResult(ApiResponse.Fallo(CodigosError.Validacion, mensaje));
         };
@@ -146,6 +150,7 @@ builder.Services
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AgregarLimites(builder.Configuration);
 
 // ---------- Swagger con botón "Authorize" ----------
 builder.Services.AddEndpointsApiExplorer();
@@ -227,7 +232,9 @@ else
 }
 
 app.UseAuthentication();
+app.UseMiddleware<SoloLecturaMiddleware>(); // demo de invitado: solo consultas
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

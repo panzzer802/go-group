@@ -33,12 +33,15 @@ public sealed class FactSqlServerAttribute : FactAttribute
 /// <summary>Base de datos temporal con el esquema real; se elimina al terminar la prueba.</summary>
 public sealed class SqlServerPruebas : IAsyncDisposable
 {
+    /// <summary>Estas pruebas corren de una en una y sin otras en paralelo: crear bases a la vez satura una laptop.</summary>
+    public const string Coleccion = "SQL Server";
+
     private readonly string _nombre = $"GoGroup_Pruebas_{Guid.NewGuid():N}";
 
     public static string Cadena(string baseDatos) =>
         new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("GOGROUP_TEST_SQL")
             ?? @"Server=localhost\SQLEXPRESS;Integrated Security=True;TrustServerCertificate=True")
-        { InitialCatalog = baseDatos, ConnectTimeout = 10 }.ConnectionString;
+        { InitialCatalog = baseDatos, ConnectTimeout = 30 }.ConnectionString;
 
     public static async Task<SqlServerPruebas> CrearAsync()
     {
@@ -58,3 +61,6 @@ public sealed class SqlServerPruebas : IAsyncDisposable
         await db.Database.EnsureDeletedAsync();
     }
 }
+
+[CollectionDefinition(SqlServerPruebas.Coleccion, DisableParallelization = true)]
+public sealed class ColeccionSqlServer;

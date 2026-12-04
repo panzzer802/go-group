@@ -73,7 +73,7 @@ export function NotasScreen({ navigation, route }: PantallaViaje<'Notas'>) {
             </Texto>
           </View>
           {puedeBorrar ? (
-            <Presionable onPress={() => confirmarEliminar(n.id)} accessibilityRole="button" accessibilityLabel="Eliminar nota" className="p-1">
+            <Presionable onPress={() => confirmarEliminar(n.id)} accessibilityRole="button" accessibilityLabel="Eliminar nota" className="items-center p-1">
               <Trash2 size={18} color={colores.peligro} strokeWidth={TRAZO_ICONO} />
             </Presionable>
           ) : null}

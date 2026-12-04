@@ -14,9 +14,11 @@ const oscuro = {
   texto: {
     DEFAULT: '#F4F4F5', // texto principal
     2: '#A1A1AA', // texto secundario
-    3: '#71717A', // placeholders y deshabilitado
+    3: '#92929C', // placeholders y deshabilitado
   },
-  acento: '#3B82F6', // ÚNICO color de acción
+  // Contraste mínimo 4.5:1 (WCAG AA): `acento` para texto e íconos, `acento-boton` como fondo con texto blanco.
+  acento: '#5594F7', // ÚNICO color de acción
+  'acento-boton': '#2563EB',
   'sobre-acento': '#FFFFFF', // texto sobre el acento
   peligro: '#F87171', // eliminar, salir y errores
   exito: '#4ADE80', // confirmaciones

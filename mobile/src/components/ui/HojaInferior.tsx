@@ -95,15 +95,15 @@ export function HojaInferior({ onCerrada, onAbierta, children }: Props) {
       </Animated.View>
 
       <KeyboardAvoidingView behavior="padding" style={styles.contenedor} pointerEvents="box-none">
-        <GestureDetector gesture={arrastre}>
-          <Animated.View
-            style={[estiloHoja, { paddingBottom: Math.max(bottom, 16) + 8 }]}
-            className="rounded-t-2xl border-t border-borde bg-superficie px-5 pt-3"
-          >
-            <View className="mx-auto mb-5 h-1 w-10 rounded-full bg-borde" />
-            {typeof children === 'function' ? children(cerrar) : children}
-          </Animated.View>
-        </GestureDetector>
+        <Animated.View style={[estiloHoja, { paddingBottom: Math.max(bottom, 16) + 8 }]} className="rounded-t-2xl border-t border-borde bg-superficie px-5">
+          {/* Solo esta franja arrastra la hoja: antes lo hacía todo el contenido y le ganaba el scroll a las listas. */}
+          <GestureDetector gesture={arrastre}>
+            <View collapsable={false} className="-mx-5 h-11 items-center justify-center">
+              <View className="h-1 w-10 rounded-full bg-texto-3" />
+            </View>
+          </GestureDetector>
+          {typeof children === 'function' ? children(cerrar) : children}
+        </Animated.View>
       </KeyboardAvoidingView>
     </View>
   );

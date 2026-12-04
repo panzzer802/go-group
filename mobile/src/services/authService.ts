@@ -9,6 +9,9 @@ export const authService = {
   login: async (datos: LoginPeticion) =>
     desenvolver(await api.post<ApiResponse<AuthRespuesta>>('/auth/login', datos)),
 
+  /** Demo de solo lectura, sin registrarse. */
+  invitado: async () => desenvolver(await api.post<ApiResponse<AuthRespuesta>>('/auth/invitado')),
+
   google: async (idToken: string) =>
     desenvolver(await api.post<ApiResponse<AuthRespuesta>>('/auth/google', { idToken })),
 };

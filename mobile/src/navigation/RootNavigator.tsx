@@ -13,6 +13,8 @@ import { RuletaScreen } from '../screens/home/RuletaScreen';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
 import { colores } from '../theme';
+import { SoloLecturaScreen } from '../screens/home/SoloLecturaScreen';
+import { navegacion, useDestinoPendiente, useEnlaces } from './destinos';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './tipos';
 import { TripStack } from './TripStack';
@@ -35,10 +37,13 @@ const tema: Theme = {
 export function RootNavigator() {
   const estado = useAuthStore((s) => s.estado);
   const splashTerminada = useAppStore((s) => s.splashTerminada);
+  const invitado = useAuthStore((s) => s.soloLectura);
   const autenticado = estado === 'autenticado' && splashTerminada;
+  useEnlaces();
+  useDestinoPendiente(autenticado, splashTerminada);
 
   return (
-    <NavigationContainer theme={tema}>
+    <NavigationContainer ref={navegacion} theme={tema}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
         {!autenticado ? (
           <Stack.Group screenOptions={{ animation: 'fade' }}>
@@ -51,7 +56,7 @@ export function RootNavigator() {
             <Stack.Screen name="Main" component={MainTabs} options={{ animation: 'fade' }} />
             <Stack.Screen name="Viaje" component={TripStack} options={{ animation: 'slide_from_right' }} />
             {/* Formularios y modales: entran "desde abajo". */}
-            <Stack.Screen name="FormularioViaje" component={FormularioViajeScreen} options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="FormularioViaje" component={invitado ? SoloLecturaScreen : FormularioViajeScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="DetallePlantilla" component={DetallePlantillaScreen} options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="Ruleta" component={RuletaScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="Admin" component={AdminScreen} options={{ animation: 'slide_from_right' }} />

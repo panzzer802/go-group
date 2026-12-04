@@ -4,6 +4,7 @@ declare const paleta: {
   borde: string;
   texto: { DEFAULT: string; 2: string; 3: string };
   acento: string;
+  'acento-boton': string;
   'sobre-acento': string;
   peligro: string;
   exito: string;

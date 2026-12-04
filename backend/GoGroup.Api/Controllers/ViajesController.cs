@@ -5,6 +5,7 @@ using GoGroup.Api.Security;
 using GoGroup.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace GoGroup.Api.Controllers;
 
@@ -59,6 +60,7 @@ public sealed class ViajesController(IViajeService viajes) : ControllerBase
 
     /// <summary>Unirse a un viaje grupal con su código de invitación.</summary>
     [HttpPost("unirse")]
+    [EnableRateLimiting(LimitesPeticiones.Unirse)]
     [ProducesResponseType<ApiResponse<ViajeResumenResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]

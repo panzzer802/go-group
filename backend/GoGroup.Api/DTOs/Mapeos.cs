@@ -26,13 +26,13 @@ public static class Mapeos
     public static ViajeDetalleResponse ADetalle(this Viaje v, RolEnViaje miRol)
     {
         var miembros = v.Miembros.OrderBy(m => m.FechaUnion).Select(m => m.ARespuesta()).ToList();
-        var aportaron = v.Miembros.Count(m => m.Confirmado);
+        var aportaron = v.Miembros.Count(m => v.Aportaciones.Any(a => a.UsuarioId == m.UsuarioId && a.Estado == EstadoAportacion.Confirmada));
         return new(v.Id, v.Nombre, v.Destino, v.Tipo, v.FechaInicio, v.FechaFin, v.PresupuestoPorPersona, v.CodigoInvitacion,
             miembros.Count, miRol, CalcularVaca(v, miembros.Count, aportaron), v.CreadoPorId, v.FechaCreacion, miembros);
     }
 
     /// <summary>
-    /// Progreso de la vaca = integrantes que ya aportaron (MiembrosViaje.Confirmado = 1) de un total de integrantes.
+    /// Progreso de la vaca = integrantes que ya aportaron (con una aportación confirmada) de un total de integrantes.
     /// No depende del presupuesto; solo existe en viajes grupales.
     /// </summary>
     public static VacaResponse? CalcularVaca(Viaje v, int totalMiembros, int aportaron)

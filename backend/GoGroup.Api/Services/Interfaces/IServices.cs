@@ -12,6 +12,8 @@ public interface IAuthService
     Task<AuthResponse> RegistrarAsync(RegistroRequest req, CancellationToken ct = default);
     Task<AuthResponse> IniciarSesionAsync(LoginRequest req, CancellationToken ct = default);
     Task<AuthResponse> IniciarSesionConGoogleAsync(string idToken, CancellationToken ct = default);
+    /// <summary>Sesión de solo lectura con una cuenta de la demo (Demo:CorreoInvitado).</summary>
+    Task<AuthResponse> EntrarComoInvitadoAsync(CancellationToken ct = default);
 }
 
 public interface IUsuarioService

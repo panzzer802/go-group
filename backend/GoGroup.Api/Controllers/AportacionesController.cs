@@ -6,6 +6,7 @@ using GoGroup.Api.Services;
 using GoGroup.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace GoGroup.Api.Controllers;
 
@@ -35,6 +36,7 @@ public sealed class AportacionesController(IAportacionService vaca) : Controller
 
     /// <summary>Registrar mi aportación con su comprobante (multipart/form-data).</summary>
     [HttpPost("viajes/{id:int}/aportaciones")]
+    [EnableRateLimiting(LimitesPeticiones.Subidas)]
     [Consumes("multipart/form-data")]
     // 5 MB de imagen + el resto del formulario.
     [RequestSizeLimit(AportacionService.TamanoMaximo + 512 * 1024)]

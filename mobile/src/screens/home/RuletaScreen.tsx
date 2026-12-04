@@ -47,7 +47,7 @@ function Rueda({ opciones, tamano, ganadora }: { opciones: string[]; tamano: num
         const gana = ganadora === i;
         return (
           <G key={`${i}-${texto}`}>
-            <Path d={rebanada(cx, r, i, n)} fill={gana ? colores.acento : TONOS[i % 2]} stroke={colores.fondo} strokeWidth={1.5} />
+            <Path d={rebanada(cx, r, i, n)} fill={gana ? colores.acentoBoton : TONOS[i % 2]} stroke={colores.fondo} strokeWidth={1.5} />
             <SvgText
               x={tx}
               y={ty}
@@ -180,11 +180,11 @@ export function RuletaScreen({ navigation, route }: PantallaRaiz<'Ruleta'>) {
             </Texto>
             <View className="flex-row flex-wrap gap-2">
               {opciones.map((o, i) => (
-                <View key={`${i}-${o}`} className="flex-row items-center gap-1 rounded-full border border-borde py-1 pl-3 pr-1">
+                <View key={`${i}-${o}`} className="flex-row items-center gap-1 rounded-full border border-borde pl-3">
                   <Texto variante="secundario" className="text-texto">
                     {o}
                   </Texto>
-                  <Presionable onPress={() => quitar(i)} disabled={girando} accessibilityRole="button" accessibilityLabel={`Quitar ${o}`} hitSlop={8} className="p-1">
+                  <Presionable onPress={() => quitar(i)} disabled={girando} accessibilityRole="button" accessibilityLabel={`Quitar ${o}`} className="items-center p-1">
                     <X size={14} color={colores.texto2} strokeWidth={TRAZO_ICONO} />
                   </Presionable>
                 </View>

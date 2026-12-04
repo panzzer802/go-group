@@ -27,7 +27,7 @@ interface Props {
 
 const ESTILO: Record<Variante, { caja: string; color: string }> = {
   // Único botón con color: la acción principal de cada pantalla.
-  principal: { caja: 'bg-acento', color: colores.sobreAcento },
+  principal: { caja: 'bg-acento-boton', color: colores.sobreAcento },
   secundario: { caja: 'border border-borde', color: colores.texto },
   fantasma: { caja: '', color: colores.acento },
   peligro: { caja: 'border border-peligro/40', color: colores.peligro },
@@ -70,7 +70,7 @@ export function BotonAnimado({
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       className={`rounded-[10px] ${estilo.caja} ${deshabilitado ? 'opacity-40' : ''} ${className}`}
     >
-      <View className={`flex-row items-center justify-center gap-2 px-4 ${compacto ? 'h-10' : 'h-12'}`}>
+      <View className={`flex-row items-center justify-center gap-2 px-4 ${compacto ? 'h-11' : 'h-12'}`}>
         {cargando ? (
           <ActivityIndicator size="small" color={estilo.color} />
         ) : (

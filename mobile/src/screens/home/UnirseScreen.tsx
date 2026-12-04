@@ -16,9 +16,9 @@ import type { ViajeResumen } from '../../types/dtos';
  * El campo se enfoca cuando la hoja termina de subir (el teclado ya no la empuja a la mitad).
  * Si el código es inválido, el campo tiembla; al unirse se muestra una confirmación sencilla.
  */
-export function UnirseScreen({ navigation }: PantallaRaiz<'Unirse'>) {
+export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
   const unirse = useUnirseViaje();
-  const [codigo, setCodigo] = useState('');
+  const [codigo, setCodigo] = useState(route.params?.codigo ?? '');
   const [error, setError] = useState<string | null>(null);
   const [viaje, setViaje] = useState<ViajeResumen | null>(null);
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
@@ -43,7 +43,7 @@ export function UnirseScreen({ navigation }: PantallaRaiz<'Unirse'>) {
   };
 
   return (
-    <HojaInferior onCerrada={() => navigation.goBack()} onAbierta={() => campo.current?.focus()}>
+    <HojaInferior onCerrada={() => navigation.goBack()} onAbierta={() => { if (!route.params?.codigo) campo.current?.focus(); }}>
       {(cerrar) =>
         viaje ? (
           <Animated.View key="ok" entering={FadeIn.duration(250)} className="items-center">

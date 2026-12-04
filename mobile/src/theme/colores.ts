@@ -12,6 +12,7 @@ export const colores = {
   texto2: paleta.texto[2],
   texto3: paleta.texto[3],
   acento: paleta.acento,
+  acentoBoton: paleta['acento-boton'],
   sobreAcento: paleta['sobre-acento'],
   peligro: paleta.peligro,
   exito: paleta.exito,

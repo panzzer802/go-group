@@ -8,6 +8,9 @@ public static class CodigosError
     public const string NoAutenticado = "NO_AUTENTICADO";
     public const string SinPermiso = "SIN_PERMISO";
     public const string ErrorInterno = "ERROR_INTERNO";
+    public const string DemasiadosIntentos = "DEMASIADOS_INTENTOS";
+    public const string SoloLectura = "SOLO_LECTURA";
+    public const string DemoNoDisponible = "DEMO_NO_DISPONIBLE";
 
     // Autenticación y usuarios
     public const string CorreoDuplicado = "CORREO_DUPLICADO";
@@ -46,6 +49,7 @@ public static class CodigosError
     public const string SoloPagadorUOrganizador = "SOLO_PAGADOR_U_ORGANIZADOR";
     public const string PagoInvalido = "PAGO_INVALIDO";
     public const string MontoExcedeDeuda = "MONTO_EXCEDE_DEUDA";
+    public const string PagoEnProceso = "PAGO_EN_PROCESO";
 
     // Modo individual (RF-17)
     public const string SoloViajeGrupal = "SOLO_VIAJE_GRUPAL";

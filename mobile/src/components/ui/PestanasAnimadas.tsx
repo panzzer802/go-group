@@ -70,7 +70,7 @@ export function PestanasAnimadas<T extends string>({ opciones, valor, onCambiar,
               haptica.seleccion();
               onCambiar(o.valor);
             }}
-            className={`flex-1 flex-row items-center justify-center gap-2 ${segmento ? 'h-10' : 'h-11'}`}
+            className={`flex-1 flex-row items-center justify-center gap-2 ${segmento ? 'h-11' : 'h-12'}`}
             accessibilityRole="tab"
             accessibilityState={{ selected: activa }}
           >

@@ -108,8 +108,8 @@ export function FormularioAportacionScreen({ navigation, route }: PantallaViaje<
               )}
             </Presionable>
             {imagen ? (
-              <Texto variante="secundario" className="text-acento" onPress={elegirFoto}>
-                Cambiar foto
+              <Texto variante="secundario">
+                Toca la foto para cambiarla.
               </Texto>
             ) : null}
             {errors.comprobante ? (
