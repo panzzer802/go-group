@@ -3,6 +3,15 @@
 Cada bloque se trabaja en su rama `feature/<bloque>` desde `develop`, se integra sin squash y se sube al terminar.
 Referencia: `docs/Documentacion_General_GO-GROUP_v1.2.pdf` (RF-09 a RF-17 pendientes al iniciar la fase).
 
+**Estado de los requerimientos: 13 completos y 4 a medias.** Completos: RF-01, RF-04, RF-05 y RF-08 a RF-17.
+
+| A medias | Qué funciona | Qué falta |
+|---|---|---|
+| RF-02 Google | El servidor valida el token y crea la sesión | Crear los client IDs y probarlo. **Bloqueado** hasta corregir S-01 de la auditoría |
+| RF-03 Perfil | Nombre, 12 animales y 6 accesorios | Subir una foto propia y los bigotes que menciona el documento |
+| RF-06 Integrantes | Ver la lista, quitar y salir | Dar el rol de organizador a otra persona, y que el organizador pueda salir |
+| RF-07 Itinerario | Crear, editar, mover de día y eliminar, con tira de días | La vista de calendario |
+
 | Bloque | Requerimientos | Rama | Estado |
 |---|---|---|---|
 | 1. Gastos y balance | RF-09, RF-10 (CU-02, CU-03, OE-4) | `feature/gastos` | Completo |
@@ -1035,3 +1044,33 @@ Rama `feature/correcciones-feria`. El detalle de cada corrección, con su compro
 5. Notas con muchos elementos: confirmar que la lista hace scroll y no mueve la hoja (U-03, sin corregir).
 
 **Capturas:** el aviso "Sin conexión" sobre un viaje con datos, la vista previa del comprobante y la prueba de los 3 pagos simultáneos en verde.
+
+---
+
+## Lote 2 para la feria
+
+Rama `feature/feria-lote2`. Qué se corrigió y cómo se comprobó: `docs/auditoria/AUDITORIA.md`, sección 0.
+
+**Verificación:** `dotnet test` 98/98, `npx tsc --noEmit` sin errores, bundle de Android (7.2 MB), `verificar-feria.py` 29/29 y toda la regresión anterior.
+
+**Endpoint nuevo:** `POST /api/auth/invitado` (404 si no está `Demo:CorreoInvitado`, que solo se define en el perfil `lan`). **Códigos nuevos:** `SOLO_LECTURA` (403), `DEMASIADOS_INTENTOS` (429), `DEMO_NO_DISPONIBLE` (404) y `PAGO_EN_PROCESO` (409). **Dependencias nuevas:** `expo-linking`, `expo-network` y `qrcode-generator`. Sin cambios de esquema.
+
+**Cómo protege la demo el servidor** (`SoloLecturaMiddleware.cs`): cubre también los endpoints que se agreguen después.
+
+```csharp
+if (!consulta && ctx.User.HasClaim(Claims.SoloLectura, "true"))
+    throw new ProhibidoException(CodigosError.SoloLectura, "Estás viendo la demo, que es de solo lectura…");
+```
+
+**Problema y solución:** con la laptop saturada, un pago que esperaba su turno respondía 500. Ahora avisa "Se está registrando otro pago" (409).
+
+**Qué probar en el celular:**
+
+1. Login → "Probar la demo": abre directo el viaje de ejemplo. Intentar agregar un gasto o una nota: no deja y ofrece crear cuenta.
+2. Más → QR del código. Escanearlo **desde Expo Go** en otro celular: abre "Unirme con código" con el código escrito.
+3. Entrar a un viaje: las pestañas se ven sin bajar y el itinerario abre en hoy si el viaje está en curso.
+4. Notas largas: la lista hace scroll y la hoja solo se arrastra desde su barra.
+5. Apagar y prender el Wi-Fi: los datos se actualizan solos.
+6. Revisar que los botones y chips no se vean separados de más (ahora miden 44 dp).
+
+**Capturas:** login con "Probar la demo", viaje en modo demo, QR de invitación, pestañas arriba y `verificar-feria.py` en 29/29.

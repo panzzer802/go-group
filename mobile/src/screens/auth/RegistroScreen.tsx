@@ -150,9 +150,9 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
 
               <BotonAnimado titulo="Crear cuenta" onPress={enviar} cargando={registro.isPending} className="mt-2" />
 
-              <View className="mt-2 flex-row justify-center">
+              <View className="mt-2 flex-row items-center justify-center">
                 <Texto variante="secundario">¿Ya tienes cuenta? </Texto>
-                <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityRole="link">
+                <Pressable onPress={() => navigation.goBack()} style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="link">
                   <Texto variante="secundario" peso="semibold" className="text-acento">
                     Inicia sesión
                   </Texto>

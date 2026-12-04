@@ -1,5 +1,6 @@
 // Componentes de interfaz reutilizables de GO-GROUP (se usan en todas las semanas).
 export { AvisoConexion } from './AvisoConexion';
+export { AvisoDemo, useCrearCuenta } from './AvisoDemo';
 export { AvisoError } from './AvisoError';
 export { Avatar } from './Avatar';
 export { AvatarAnimal } from './AvatarAnimal';
@@ -8,6 +9,7 @@ export { BotonIcono } from './BotonIcono';
 export { CampoFecha } from './CampoFecha';
 export { CampoHora } from './CampoHora';
 export { CampoTexto } from './CampoTexto';
+export { CodigoQr } from './CodigoQr';
 export { Encabezado } from './Encabezado';
 export { EstadoVacio } from './EstadoVacio';
 export { Fondo } from './Fondo';

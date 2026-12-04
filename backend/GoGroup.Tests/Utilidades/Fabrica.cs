@@ -24,12 +24,13 @@ public static class Fabrica
         new(new ViajeRepository(db), new MiembroViajeRepository(db), new CodigoInvitacionGenerador(), TimeProvider.System,
             new AportacionRepository(db), almacenamiento ?? new AlmacenamientoFalso());
 
-    public static AuthService CrearAuthService(GoGroupDbContext db, IGoogleTokenValidator? google = null) =>
+    public static AuthService CrearAuthService(GoGroupDbContext db, IGoogleTokenValidator? google = null, string? correoInvitado = null) =>
         new(new UsuarioRepository(db),
             new PasswordHasher(),
             CrearJwt(),
             google ?? new GoogleFalso(null),
-            TimeProvider.System);
+            TimeProvider.System,
+            Options.Create(new DemoSettings { CorreoInvitado = correoInvitado }));
 
     public static JwtTokenGenerator CrearJwt() =>
         new(Options.Create(new JwtSettings { Key = ClaveJwtPruebas }), TimeProvider.System);

@@ -13,7 +13,7 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 | `docs/` | Documentación general v1.2, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
 
 **Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
-varios organizadores y vista de calendario): 48 endpoints, 23 pantallas y 88 casos de prueba xUnit. Pendientes y
+varios organizadores y vista de calendario): 49 endpoints, 24 pantallas y 98 casos de prueba xUnit. Pendientes y
 hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
@@ -127,7 +127,7 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 88 casos xUnit (uno usa SQL Server real y se omite si no está)
+dotnet test                                   # 98 casos xUnit (dos usan SQL Server real y se omiten si no está)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -140,7 +140,12 @@ python docs/fase-final/verificar-vaca-pase-admin.py http://localhost:5080     # 
 python docs/fase-final/verificar-accesorios.py http://localhost:5080          # 11 casos
 python docs/semana3/verificar-itinerario.py http://localhost:5080             # 13 casos
 bash docs/semana2/verificar-flujo.sh http://localhost:5080                    # flujo de la semana 2 con curl
+python docs/fase-final/verificar-feria.py http://localhost:5080               # 29 casos; córrelo al final y solo
 ```
+
+La API limita los intentos por minuto (login, registro, códigos y subidas). Para correr varios scripts seguidos o
+la colección de Postman, arráncala con límites altos: en PowerShell, antes de `dotnet run`,
+`$env:Limites__Registro=1000; $env:Limites__Login=1000; $env:Limites__Unirse=1000; $env:Limites__Subidas=1000`.
 
 En Postman: **Import** → `docs/postman/GO-GROUP_FaseFinal.postman_collection.json` → *Run collection*
 (75 peticiones; se regenera con `python docs/postman/generar_fase_final.py`). Antes de correrla, llena la
@@ -157,6 +162,9 @@ python docs/fase-final/cargar-demo.py http://localhost:5080
 Crea 4 usuarios de demostración con avatares y accesorios; el viaje grupal "Mazatlán con la banda" (desde la plantilla del catálogo) con gastos,
 un pago, la vaca con comprobantes, votaciones, notas y un pase de lista activo; y el viaje individual
 "Mochilazo a Oaxaca". Se puede volver a ejecutar: reemplaza los viajes de demo.
+
+En el login, **"Probar la demo"** entra a ese viaje sin registrarse y en modo de solo lectura. Solo funciona con la
+API en el perfil `lan` (el de `iniciar.cmd`) y con la demo cargada.
 
 Los correos y contraseñas de las cuentas de demo están en `docs/fase-final/CUENTAS_DEMO.md`, que **no se sube
 al repositorio** (está en `.gitignore`); pásalo por un canal privado.

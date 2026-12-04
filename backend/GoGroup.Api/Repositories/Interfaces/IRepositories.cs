@@ -11,7 +11,8 @@ public interface IUsuarioRepository
     Task<Usuario?> ObtenerPorIdAsync(int id, CancellationToken ct = default);
     Task<Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken ct = default);
     Task<bool> ExisteCorreoAsync(string correo, CancellationToken ct = default);
-    Task AgregarAsync(Usuario usuario, CancellationToken ct = default);
+    /// <summary>Guarda al usuario. Devuelve false si otro registro ganó el mismo correo (índice único).</summary>
+    Task<bool> AgregarAsync(Usuario usuario, CancellationToken ct = default);
     Task GuardarCambiosAsync(CancellationToken ct = default);
 }
 
@@ -28,7 +29,7 @@ public interface IViajeRepository
     Task<Viaje?> ObtenerPorCodigoAsync(string codigo, CancellationToken ct = default);
     Task<bool> ExisteCodigoAsync(string codigo, CancellationToken ct = default);
     Task<IReadOnlyList<ViajeConResumen>> ListarPorUsuarioAsync(int usuarioId, CancellationToken ct = default);
-    /// <summary>Integrantes del viaje con su aportación a la vaca confirmada (Confirmado = 1).</summary>
+    /// <summary>Integrantes actuales con al menos una aportación a la vaca confirmada.</summary>
     Task<int> ContarAportaronAsync(int viajeId, CancellationToken ct = default);
     /// <summary>Inserta el viaje junto con sus miembros (una sola transacción de SaveChanges).</summary>
     Task AgregarAsync(Viaje viaje, CancellationToken ct = default);

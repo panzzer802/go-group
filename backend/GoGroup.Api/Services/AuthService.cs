@@ -8,16 +8,28 @@ using GoGroup.Api.Models.Enums;
 using GoGroup.Api.Repositories.Interfaces;
 using GoGroup.Api.Security;
 using GoGroup.Api.Services.Interfaces;
+using Microsoft.Extensions.Options;
 
 namespace GoGroup.Api.Services;
 
-/// <summary>Registro, inicio de sesión con correo y con Google.</summary>
+/// <summary>
+/// "Probar la demo". CorreoInvitado es la cuenta ficticia con la que entra el invitado. Solo se define
+/// en los perfiles de desarrollo (launchSettings.json); en producción queda vacío y la demo no existe.
+/// </summary>
+public sealed class DemoSettings
+{
+    public const string Seccion = "Demo";
+    public string? CorreoInvitado { get; set; }
+}
+
+/// <summary>Registro, inicio de sesión con correo, con Google y como invitado de la demo.</summary>
 public sealed class AuthService(
     IUsuarioRepository usuarios,
     IPasswordHasher hasher,
     IJwtTokenGenerator jwt,
     IGoogleTokenValidator google,
-    TimeProvider reloj) : IAuthService
+    TimeProvider reloj,
+    IOptions<DemoSettings> demo) : IAuthService
 {
     /// <summary>Mensaje genérico: no revela si falló el correo o la contraseña (sección 2.6).</summary>
     public const string MensajeCredencialesInvalidas = "Correo o contraseña incorrectos.";
@@ -44,7 +56,9 @@ public sealed class AuthService(
             Activo = true,
             FechaRegistro = reloj.GetUtcNow().UtcDateTime,
         };
-        await usuarios.AgregarAsync(usuario, ct);
+        // Dos registros al mismo tiempo pasan la revisión de arriba: el índice único rechaza al segundo.
+        if (!await usuarios.AgregarAsync(usuario, ct))
+            throw new ConflictoException(CodigosError.CorreoDuplicado, "Ya existe una cuenta con ese correo.");
         return CrearRespuesta(usuario);
     }
 
@@ -91,7 +105,8 @@ public sealed class AuthService(
                 Activo = true,
                 FechaRegistro = reloj.GetUtcNow().UtcDateTime,
             };
-            await usuarios.AgregarAsync(usuario, ct);
+            if (!await usuarios.AgregarAsync(usuario, ct))
+                throw new ConflictoException(CodigosError.CorreoDuplicado, "Tu cuenta se estaba creando en otro dispositivo. Intenta de nuevo.");
         }
         else
         {
@@ -106,6 +121,17 @@ public sealed class AuthService(
         }
 
         return CrearRespuesta(usuario);
+    }
+
+    public async Task<AuthResponse> EntrarComoInvitadoAsync(CancellationToken ct = default)
+    {
+        var correo = demo.Value.CorreoInvitado;
+        var usuario = string.IsNullOrWhiteSpace(correo) ? null : await usuarios.ObtenerPorCorreoAsync(NormalizarCorreo(correo), ct);
+        if (usuario is not { Activo: true, Rol: RolGlobal.Usuario })
+            throw new NoEncontradoException(CodigosError.DemoNoDisponible, "La demo no está disponible en este momento.");
+
+        var (token, expira) = jwt.Generar(usuario, soloLectura: true);
+        return new AuthResponse(token, expira, usuario.ARespuesta(), SoloLectura: true);
     }
 
     /// <summary>Regla de contraseña: mínimo 8 caracteres, al menos una letra y un número.</summary>

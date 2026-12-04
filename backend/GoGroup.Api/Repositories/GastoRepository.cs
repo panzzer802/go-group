@@ -1,6 +1,9 @@
+using GoGroup.Api.Common;
+using GoGroup.Api.Common.Exceptions;
 using GoGroup.Api.Data;
 using GoGroup.Api.Models.Entities;
 using GoGroup.Api.Repositories.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GoGroup.Api.Repositories;
@@ -56,11 +59,18 @@ public sealed class GastoRepository(GoGroupDbContext db) : IGastoRepository
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Bloqueo con nombre de SQL Server: se libera solo al terminar la transacción.
         var recurso = $"pagos-viaje-{viajeId}";
-        await db.Database.ExecuteSqlAsync($"""
+        try
+        {
+            await db.Database.ExecuteSqlAsync($"""
             DECLARE @r int;
-            EXEC @r = sp_getapplock @Resource = {recurso}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+            EXEC @r = sp_getapplock @Resource = {recurso}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 20000;
             IF @r < 0 THROW 50001, 'No se pudo obtener el bloqueo de pagos del viaje.', 1;
             """, ct);
+        }
+        catch (SqlException ex) when (ex.Number == 50001) // servidor muy lento: no llegó su turno
+        {
+            throw new ConflictoException(CodigosError.PagoEnProceso, "Se está registrando otro pago de este viaje. Espera un momento y revisa las cuentas.");
+        }
         var resultado = await accion();
         await tx.CommitAsync(ct);
         return resultado;

@@ -6,7 +6,7 @@ import Animated, { useAnimatedScrollHandler, useDerivedValue, useSharedValue } f
 
 import { TarjetaViaje } from '../../components/trip/TarjetaViaje';
 import {
-  Avatar,
+  AvisoDemo, Avatar,
   BotonAnimado,
   EstadoVacio,
   Fondo,
@@ -33,6 +33,7 @@ const clave = (v: ViajeResumen) => String(v.id);
  */
 export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
   const usuario = useAuthStore((s) => s.usuario);
+  const invitado = useAuthStore((s) => s.soloLectura);
   const viajes = useMisViajes();
   const enfocada = useIsFocused();
   const [refrescando, setRefrescando] = useState(false);
@@ -112,8 +113,14 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
       </View>
 
       <Animated.View entering={entrada(120)} className="gap-3">
-        <BotonAnimado titulo="Crear viaje" icono={Plus} onPress={() => navigation.navigate('FormularioViaje')} />
-        <BotonAnimado titulo="Unirme con código" icono={KeyRound} variante="secundario" onPress={() => navigation.navigate('Unirse')} />
+        {invitado ? (
+          <AvisoDemo />
+        ) : (
+          <>
+            <BotonAnimado titulo="Crear viaje" icono={Plus} onPress={() => navigation.navigate('FormularioViaje')} />
+            <BotonAnimado titulo="Unirme con código" icono={KeyRound} variante="secundario" onPress={() => navigation.navigate('Unirse')} />
+          </>
+        )}
       </Animated.View>
 
       <View className="mb-3 mt-10 flex-row items-center justify-between">

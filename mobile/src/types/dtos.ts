@@ -21,6 +21,8 @@ export interface AuthRespuesta {
   token: string;
   expiraEn: string; // ISO 8601 (UTC)
   usuario: Usuario;
+  /** Demo de invitado: el servidor rechaza cualquier cambio. */
+  soloLectura?: boolean;
 }
 
 export interface RegistroPeticion {

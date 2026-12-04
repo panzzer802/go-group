@@ -45,7 +45,8 @@ export type RootStackParamList = {
   /** Panel de administración (RF-15, solo rol Admin). */
   Admin: undefined;
   FormularioPlantilla: { id?: number } | undefined;
-  Unirse: undefined;
+  /** Con código: viene de escanear el QR de una invitación. */
+  Unirse: { codigo?: string } | undefined;
 };
 
 export type PantallaRaiz<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

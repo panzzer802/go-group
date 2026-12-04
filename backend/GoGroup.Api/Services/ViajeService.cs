@@ -186,7 +186,9 @@ public sealed class ViajeService(
         if (objetivo.RolEnViaje == RolEnViaje.Organizador)
             throw new ValidacionException(CodigosError.SoloOrganizador, "No se puede quitar a un organizador del viaje.");
 
-        await miembros.EliminarAsync(objetivo, ct);
+        // Quien fue expulsado conoce el código: se cambia para que no pueda volver a entrar.
+        viaje.CodigoInvitacion = await GenerarCodigoUnicoAsync(ct);
+        await miembros.EliminarAsync(objetivo, ct); // guarda las dos cosas en la misma transacción
     }
 
     // ---------- Reglas auxiliares ----------

@@ -9,8 +9,9 @@ using GoGroup.Tests.Utilidades;
 
 namespace GoGroup.Tests;
 
-/// <summary>E-01 de la auditoría: varios toques en "Marcar como pagado" no deben duplicar el pago.</summary>
-public class PagosSimultaneosTests
+/// <summary>Peticiones simultáneas contra SQL Server real: pagos duplicados (E-01) y registros con el mismo correo (E-07).</summary>
+[Collection(SqlServerPruebas.Coleccion)]
+public class SimultaneidadTests
 {
     private static BalanceService Balance(GoGroupDbContext db) =>
         new(new ViajeRepository(db), new MiembroViajeRepository(db), new GastoRepository(db), TimeProvider.System);
@@ -42,7 +43,7 @@ public class PagosSimultaneosTests
                 await Balance(db).RegistrarPagoAsync(viajeId, jesus, new LiquidacionRequest(jesus, jose, 300m));
                 return "registrado";
             }
-            catch (ValidacionException ex)
+            catch (AppException ex) // deuda ya saldada o, en una máquina muy lenta, PAGO_EN_PROCESO
             {
                 return ex.Codigo;
             }
@@ -52,8 +53,31 @@ public class PagosSimultaneosTests
         await using var final = sql.Contexto();
         var balance = await Balance(final).ObtenerAsync(viajeId, jose);
         Assert.Equal(1, resultados.Count(r => r == "registrado"));
-        Assert.Equal(2, resultados.Count(r => r == CodigosError.MontoExcedeDeuda));
+        Assert.All(resultados.Where(r => r != "registrado"), r => Assert.Contains(r, new[] { CodigosError.MontoExcedeDeuda, CodigosError.PagoEnProceso }));
         Assert.Single(balance.Pagos);
         Assert.All(balance.Saldos, s => Assert.Equal(0m, s.Saldo));
+    }
+
+    [FactSqlServer] // E-07
+    public async Task TresRegistrosALaVezConElMismoCorreo_UnoEntraYLosDemasRecibenCorreoDuplicado()
+    {
+        await using var sql = await SqlServerPruebas.CrearAsync();
+        async Task<string> RegistrarAsync()
+        {
+            await using var db = sql.Contexto();
+            try
+            {
+                await Fabrica.CrearAuthService(db).RegistrarAsync(new RegistroRequest("Jose", "jose@prueba.mx", "Viajes2026"));
+                return "ok";
+            }
+            catch (ConflictoException ex)
+            {
+                return ex.Codigo;
+            }
+        }
+        var r = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(RegistrarAsync)));
+
+        Assert.Equal(1, r.Count(x => x == "ok"));
+        Assert.Equal(2, r.Count(x => x == CodigosError.CorreoDuplicado));
     }
 }

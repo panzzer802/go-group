@@ -11,12 +11,15 @@ interface SesionGuardada {
   token: string;
   expiraEn: string;
   usuario: Usuario;
+  soloLectura?: boolean;
 }
 
 interface AuthState {
   estado: EstadoSesion;
   token: string | null;
   usuario: Usuario | null;
+  /** Demo de invitado: solo consulta. */
+  soloLectura: boolean;
   /** Lee la sesión guardada en expo-secure-store al abrir la app. */
   hidratar: () => Promise<void>;
   iniciarSesion: (auth: AuthRespuesta) => Promise<void>;
@@ -34,6 +37,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   estado: 'cargando',
   token: null,
   usuario: null,
+  soloLectura: false,
 
   hidratar: async () => {
     try {
@@ -45,16 +49,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         await SecureStore.deleteItemAsync(CLAVE_SESION);
         return set({ estado: 'anonimo' });
       }
-      set({ estado: 'autenticado', token: sesion.token, usuario: sesion.usuario });
+      set({ estado: 'autenticado', token: sesion.token, usuario: sesion.usuario, soloLectura: sesion.soloLectura ?? false });
     } catch {
-      set({ estado: 'anonimo', token: null, usuario: null });
+      set({ estado: 'anonimo', token: null, usuario: null, soloLectura: false });
     }
   },
 
-  iniciarSesion: async ({ token, expiraEn, usuario }) => {
-    const sesion: SesionGuardada = { token, expiraEn, usuario };
+  iniciarSesion: async ({ token, expiraEn, usuario, soloLectura = false }) => {
+    const sesion: SesionGuardada = { token, expiraEn, usuario, soloLectura };
     await SecureStore.setItemAsync(CLAVE_SESION, JSON.stringify(sesion));
-    set({ estado: 'autenticado', token, usuario });
+    set({ estado: 'autenticado', token, usuario, soloLectura });
   },
 
   actualizarUsuario: async (usuario) => {
@@ -68,7 +72,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   cerrarSesion: async () => {
     await SecureStore.deleteItemAsync(CLAVE_SESION);
-    set({ estado: 'anonimo', token: null, usuario: null });
+    set({ estado: 'anonimo', token: null, usuario: null, soloLectura: false });
     alCerrarSesion.forEach((fn) => fn());
   },
 }));

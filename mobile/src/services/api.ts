@@ -27,7 +27,11 @@ export const api = axios.create({
 
 // 1) Interceptor de petición: agrega el JWT a cada llamada.
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
+  const { token, soloLectura } = useAuthStore.getState();
+  // En la demo ni siquiera se envía (el servidor también lo rechaza).
+  if (soloLectura && config.method !== 'get' && !config.url?.startsWith('/auth/')) {
+    throw new ApiError('SOLO_LECTURA', 'Estás viendo la demo, que es de solo lectura. Crea tu cuenta para hacer cambios.', 403);
+  }
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -39,6 +43,7 @@ api.interceptors.response.use(
     return respuesta;
   },
   async (error: AxiosError<ApiResponse<unknown>>) => {
+    if (error instanceof ApiError) return Promise.reject(error); // rechazada antes de salir (demo)
     // Sin respuesta = problema de red. Con respuesta (aunque sea un error) sí hay conexión.
     if (!axios.isCancel(error)) useConexionStore.getState().marcar(!error.response);
     const status = error.response?.status;

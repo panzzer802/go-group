@@ -2,6 +2,7 @@ using GoGroup.Api.Common;
 using GoGroup.Api.Common.Exceptions;
 using GoGroup.Api.DTOs.Requests;
 using GoGroup.Api.DTOs.Responses;
+using GoGroup.Api.Models.Entities;
 using GoGroup.Api.Models.Enums;
 using GoGroup.Api.Services;
 using GoGroup.Tests.Utilidades;
@@ -244,8 +245,8 @@ public class ViajeServiceTests
             amigos.Add(u.Id);
         }
         // Confirman su aportación el organizador y 3 amigos: 4 de 6.
-        foreach (var m in db.MiembrosViaje.Where(m => m.ViajeId == viaje.Id && (m.UsuarioId == org.Id || amigos.Take(3).Contains(m.UsuarioId))))
-            m.Confirmado = true;
+        foreach (var id in amigos.Take(3).Append(org.Id))
+            db.Aportaciones.Add(new Aportacion { ViajeId = viaje.Id, UsuarioId = id, Monto = 100m, Estado = EstadoAportacion.Confirmada });
         await db.SaveChangesAsync();
 
         var detalle = await servicio.ObtenerAsync(viaje.Id, org.Id);

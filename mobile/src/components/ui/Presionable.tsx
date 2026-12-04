@@ -11,6 +11,9 @@ import { resortes } from '../../theme';
  */
 const RETRASO_TOQUE = 90;
 
+/** Área táctil mínima (dp). Se crece la caja real: en Android `hitSlop` se recorta al contenedor. */
+const AREA_MINIMA = 44;
+
 export interface PresionableProps extends Omit<PressableProps, 'style' | 'children'> {
   children: ReactNode;
   /** Escala al presionar (0.98 = se encoge 2 %). */
@@ -40,9 +43,14 @@ export function Presionable({
   const s = useSharedValue(1);
   const estilo = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
 
+  // `className` se aplica a la vista interior; el ancho flexible lo necesita la exterior.
+  const flexible = /(^|\s)flex-1(\s|$)/.test(className);
+  const completo = /(^|\s)w-full(\s|$)/.test(className);
+
   return (
     <Pressable
       unstable_pressDelay={RETRASO_TOQUE}
+      style={[{ minHeight: AREA_MINIMA, minWidth: AREA_MINIMA, justifyContent: 'center' }, flexible && { flex: 1 }, completo && { width: '100%' }]}
       {...props}
       onPressIn={(e) => {
         s.value = withSpring(escala, resortes.presion);
@@ -62,7 +70,7 @@ export function Presionable({
       }
     >
       <Animated.View style={[estilo, style]}>
-        <View className={className}>{children}</View>
+        <View className={flexible ? className.replace(/(^|\s)flex-1(?=\s|$)/, '$1') : className}>{children}</View>
       </Animated.View>
     </Pressable>
   );
