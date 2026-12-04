@@ -45,6 +45,51 @@ public class ItinerarioServiceTests
         Assert.Empty(db.Actividades);
     }
 
+    private static EditarViajeRequest Fechas(int desde, int hasta) =>
+        new("Mazatlán", "Mazatlán, Sinaloa", Inicio.AddDays(desde), Inicio.AddDays(hasta), null);
+
+    [Fact]
+    public async Task AcortarViaje_ConActividadesFuera_LanzaConflicto409_YNoCambiaNada()
+    {
+        await using var db = Fabrica.CrearDb();
+        var (viajeId, orgId, _) = await ViajeConDosAsync(db);
+        await Crear(db).CrearActividadAsync(viajeId, orgId, Actividad(Inicio.AddDays(2)));
+
+        var ex = await Assert.ThrowsAsync<ConflictoException>(() =>
+            Fabrica.CrearViajeService(db).EditarAsync(viajeId, orgId, Fechas(0, 1)));
+
+        Assert.Equal(CodigosError.ItinerarioFueraDeFechas, ex.Codigo);
+        Assert.Equal(Inicio.AddDays(2), db.Viajes.Single().FechaFin);
+    }
+
+    [Fact]
+    public async Task MoverViajeCompleto_MueveSusActividadesYNotas()
+    {
+        await using var db = Fabrica.CrearDb();
+        var (viajeId, orgId, _) = await ViajeConDosAsync(db);
+        await Crear(db).CrearActividadAsync(viajeId, orgId, Actividad(Inicio.AddDays(2)));
+        await Crear(db).CrearNotaAsync(viajeId, orgId, new NotaRequest("Check-in", null, Inicio));
+
+        await Fabrica.CrearViajeService(db).EditarAsync(viajeId, orgId, Fechas(7, 9));
+
+        Assert.Equal(Inicio.AddDays(9), db.Actividades.Single().Fecha);
+        Assert.Equal(Inicio.AddDays(7), db.Notas.Single().Fecha);
+    }
+
+    [Theory]
+    [InlineData(60)]     // 61 días
+    [InlineData(900000)] // año 4490
+    public async Task CrearOEditarViaje_DemasiadoLargo_LanzaFechasInvalidas400(int ultimoDia)
+    {
+        await using var db = Fabrica.CrearDb();
+        var (viajeId, orgId, _) = await ViajeConDosAsync(db);
+
+        var ex = await Assert.ThrowsAsync<ValidacionException>(() =>
+            Fabrica.CrearViajeService(db).EditarAsync(viajeId, orgId, Fechas(0, ultimoDia)));
+
+        Assert.Equal(CodigosError.FechasInvalidas, ex.Codigo);
+    }
+
     [Fact]
     public async Task ListarActividades_NoIntegrante_LanzaProhibido403()
     {

@@ -1,4 +1,5 @@
 // Componentes de interfaz reutilizables de GO-GROUP (se usan en todas las semanas).
+export { AvisoConexion } from './AvisoConexion';
 export { AvisoError } from './AvisoError';
 export { Avatar } from './Avatar';
 export { AvatarAnimal } from './AvatarAnimal';

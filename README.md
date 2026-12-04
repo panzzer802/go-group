@@ -12,8 +12,9 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 | `mobile/` | App en React Native con Expo (SDK 58) + TypeScript, NativeWind, Reanimated y lucide (íconos) |
 | `docs/` | Documentación general v1.2, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
 
-**Estado:** los 17 requerimientos funcionales (RF-01 a RF-17) implementados en API y app: 47 endpoints,
-23 pantallas y 78 casos de prueba xUnit. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
+**Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
+varios organizadores y vista de calendario): 48 endpoints, 23 pantallas y 88 casos de prueba xUnit. Pendientes y
+hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -37,7 +38,7 @@ Lo único que haces tú: conectar el celular **al mismo Wi-Fi** que la computado
 3. Revisa los user-secrets `Jwt:Key` y `ConnectionStrings:GoGroup`; si faltan, explica cómo crearlos y se detiene. Avisa si falta `Seed:AdminPassword`.
 4. Detecta la IP del Wi-Fi (ignora VirtualBox, WSL, Hyper-V y similares) y la escribe en `EXPO_PUBLIC_API_URL` de `mobile/.env` (lo crea desde `.env.example` si no existe; conserva UTF-8 y los finales de línea).
 5. Revisa la regla del firewall "GO-GROUP (API y Metro)"; si no existe, pide permisos de administrador **solo** para crearla.
-6. Aplica las migraciones pendientes (`dotnet ef database update`).
+6. Aplica las migraciones pendientes (`dotnet ef database update`) y ajusta SQL Server: `AUTO_CLOSE` apagado y 1 GB de memoria máxima (necesita ser administrador de SQL Server; si no, avisa y continúa).
 7. Abre la API (perfil `lan`) en una ventana aparte y espera a que Swagger responda (máximo 150 s).
 8. Muestra un resumen (IP, URL de la API y de Swagger) y arranca Expo con caché limpia en la misma ventana (`npx expo start -c`), con el QR apuntando a la IP detectada.
 
@@ -126,7 +127,7 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 82 casos xUnit (EF Core InMemory)
+dotnet test                                   # 88 casos xUnit (uno usa SQL Server real y se omite si no está)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -204,6 +205,9 @@ necesitando la IP local, así que el celular debe estar en la misma red Wi-Fi.
 Otros comandos: `npm run typecheck` (TypeScript), `npx expo-doctor` (diagnóstico de dependencias).
 
 ### 3.4 Inicio de sesión con Google
+
+> **BLOQUEADO: no configures los client IDs todavía.** Falta corregir el hallazgo S-01 de `docs/auditoria/AUDITORIA.md`
+> (alguien puede registrar el correo de otra persona y conservar el acceso cuando ella entre con Google).
 
 El botón "Continuar con Google" aparece **deshabilitado** mientras no haya client IDs en `.env`.
 

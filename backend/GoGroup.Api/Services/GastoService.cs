@@ -37,7 +37,7 @@ public sealed class GastoService(
     public async Task<GastoResponse> CrearAsync(int viajeId, int usuarioId, GastoRequest req, CancellationToken ct = default)
     {
         await ReglasViaje.ExigirIntegranteAsync(viajes, miembros, viajeId, usuarioId, ct);
-        var reparto = await ValidarYRepartirAsync(viajeId, req, ct);
+        var reparto = await ValidarYRepartirAsync(viajeId, req, null, ct);
 
         var gasto = new Gasto
         {
@@ -57,7 +57,7 @@ public sealed class GastoService(
         var gasto = await gastos.ObtenerAsync(gastoId, ct) ?? throw GastoNoEncontrado();
         var (_, miembro) = await ReglasViaje.ExigirIntegranteAsync(viajes, miembros, gasto.ViajeId, usuarioId, ct);
         ExigirPagadorUOrganizador(gasto, usuarioId, miembro, "editar este gasto");
-        var reparto = await ValidarYRepartirAsync(gasto.ViajeId, req, ct);
+        var reparto = await ValidarYRepartirAsync(gasto.ViajeId, req, gasto, ct);
 
         Aplicar(gasto, req);
         if (req.Fecha is { } fecha) gasto.Fecha = fecha.ToUniversalTime();
@@ -90,15 +90,21 @@ public sealed class GastoService(
 
     /// <summary>
     /// CU-02, flujos 6b y 6c: al menos un participante y todos (incluido quien pagó) deben ser
-    /// integrantes actuales. Devuelve usuario → monto asignado, en orden de id.
+    /// integrantes actuales. Al editar también se acepta a quien ya estaba en el gasto aunque haya
+    /// salido del viaje, para poder corregirlo. Devuelve usuario → monto asignado, en orden de id.
     /// </summary>
-    private async Task<Dictionary<int, decimal>> ValidarYRepartirAsync(int viajeId, GastoRequest req, CancellationToken ct)
+    private async Task<Dictionary<int, decimal>> ValidarYRepartirAsync(int viajeId, GastoRequest req, Gasto? existente, CancellationToken ct)
     {
         var participantes = (req.ParticipantesIds ?? []).Distinct().Order().ToList();
         if (participantes.Count == 0)
             throw new ValidacionException(CodigosError.SinParticipantes, "Elige al menos un participante del gasto.");
 
         var integrantes = (await miembros.ListarAsync(viajeId, ct)).Select(m => m.UsuarioId).ToHashSet();
+        if (existente is not null)
+        {
+            integrantes.Add(existente.PagadoPorId);
+            integrantes.UnionWith(existente.Participantes.Select(p => p.UsuarioId));
+        }
         if (!integrantes.Contains(req.PagadoPorId!.Value))
             throw new ValidacionException(CodigosError.ParticipanteNoEsMiembro, "Quien pagó ya no es integrante del viaje.");
         if (participantes.Any(id => !integrantes.Contains(id)))

@@ -900,7 +900,7 @@ export function alternarAccesorio(actuales: readonly string[], clave: ClaveAcces
 | OE-2 Tablas en 3FN con migraciones | 16 | 16, **sin migraciones nuevas** en la fase final |
 | OE-3 Pantallas funcionales conectadas a la API | 15 o más | **23** |
 | OE-4 Liquidación con n − 1 transferencias como máximo, con pruebas | Sí | `CalcularTransferencias` con pruebas de 2 a 8 personas |
-| RF-01 a RF-17 | 17 | 17 implementados en API y app |
+| RF-01 a RF-17 | 17 | 13 completos y 4 a medias: RF-02, RF-03, RF-06 y RF-07 (corregido tras la auditoría) |
 
 ### Cambios respecto al documento general v1.2
 
@@ -1015,3 +1015,23 @@ Los accesorios del avatar corresponden a **RF-03**, no a RF-06. Se corrigió en 
 | 1 | Vaca con "Eliminar" en una aportación pendiente propia. |
 | 2 | Registro de la API con "Contraseña del administrador semilla actualizada desde Seed:AdminPassword." |
 | 3 | Terminal con `dotnet test` en 82/82 y `verificar-vaca-pase-admin.py` en 57/57. |
+
+---
+
+## Correcciones para la feria
+
+Rama `feature/correcciones-feria`. El detalle de cada corrección, con su comprobación, está en `docs/auditoria/AUDITORIA.md` (sección 0).
+
+**Verificación:** `dotnet test` 88/88, `npx tsc --noEmit` sin errores, los 6 scripts de verificación y la colección de Postman (75/75).
+
+**Cambios respecto al documento v1.2:** un viaje dura máximo 60 días; nuevo código `ITINERARIO_FUERA_DE_FECHAS` (409); se puede registrar el pago de quien ya salió del viaje. Sin cambios de esquema.
+
+**Qué probar en el celular:**
+
+1. Con un viaje abierto, apagar el Wi-Fi y jalar para refrescar: los datos se quedan y aparece "Sin conexión · Reintentar". Al volver la red, el aviso se quita solo.
+2. Vaca → "Registrar mi aportación": se ve la foto elegida antes de enviarla.
+3. Cuentas → "Marcar como pagado" con varios toques rápidos: un solo pago.
+4. Editar una actividad y cambiarla de día; acortar el viaje con una actividad en el último día (avisa).
+5. Notas con muchos elementos: confirmar que la lista hace scroll y no mueve la hoja (U-03, sin corregir).
+
+**Capturas:** el aviso "Sin conexión" sobre un viaje con datos, la vista previa del comprobante y la prueba de los 3 pagos simultáneos en verde.

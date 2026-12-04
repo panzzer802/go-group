@@ -23,6 +23,7 @@ public static class CodigosError
     // Viajes
     public const string ViajeNoEncontrado = "VIAJE_NO_ENCONTRADO";
     public const string FechasInvalidas = "FECHAS_INVALIDAS";
+    public const string ItinerarioFueraDeFechas = "ITINERARIO_FUERA_DE_FECHAS";
     public const string PresupuestoInvalido = "PRESUPUESTO_INVALIDO";
     public const string NoEsMiembro = "NO_ES_MIEMBRO";
     public const string SoloOrganizador = "SOLO_ORGANIZADOR";

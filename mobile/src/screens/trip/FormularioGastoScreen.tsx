@@ -15,6 +15,7 @@ import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro } from '../../types/dtos';
 import { dividirEnPartesIguales } from '../../utils/dinero';
+import { fallaDePantalla } from '../../utils/errores';
 import { pesos } from '../../utils/formato';
 
 /** Chip seleccionable (categoría o quién pagó). Solo cambia el borde: sin animaciones decorativas. */
@@ -79,7 +80,25 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [intentos, setIntentos] = useState(0);
 
-  const miembros = useMemo(() => viaje.data?.miembros ?? [], [viaje.data]);
+  // Al editar se incluye a quien ya salió del viaje pero está en el gasto, para poder corregirlo.
+  const miembros = useMemo<Miembro[]>(() => {
+    const actuales = viaje.data?.miembros ?? [];
+    const g = existente.data;
+    if (!g) return actuales;
+    const enGasto = [{ usuarioId: g.pagadoPorId, nombre: g.pagadoPorNombre }, ...g.participantes];
+    const salieron = new Map(enGasto.filter((p) => !actuales.some((m) => m.usuarioId === p.usuarioId)).map((p) => [p.usuarioId, p.nombre]));
+    return [
+      ...actuales,
+      ...[...salieron].map(([usuarioId, nombre]): Miembro => ({
+        usuarioId,
+        nombre: `${nombre} (salió)`,
+        avatarAnimal: null,
+        fotoUrl: null,
+        rolEnViaje: 'Participante',
+        fechaUnion: '',
+      })),
+    ];
+  }, [viaje.data, existente.data]);
   const grupal = viaje.data?.tipo === 'Grupal';
 
   const {
@@ -108,10 +127,9 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
       monto: String(gasto.monto),
       categoria: gasto.categoria,
       pagadoPorId: gasto.pagadoPorId,
-      // Solo integrantes actuales: si alguien salió del viaje, el backend no lo aceptaría.
-      participantesIds: gasto.participantes.map((p) => p.usuarioId).filter((id) => miembros.some((m) => m.usuarioId === id)),
+      participantesIds: gasto.participantes.map((p) => p.usuarioId),
     });
-  }, [gasto, miembros, reset]);
+  }, [gasto, reset]);
 
   const montoTexto = watch('monto');
   const participantesIds = watch('participantesIds');
@@ -164,7 +182,7 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
   );
 
   const cargando = viaje.isPending || (esEdicion && existente.isPending);
-  const fallo = viaje.isError ? viaje.error : esEdicion && existente.isError ? existente.error : null;
+  const fallo = fallaDePantalla(viaje) ? viaje.error : esEdicion && fallaDePantalla(existente) ? existente.error : null;
   const puedeEditar =
     !esEdicion || !gasto || viaje.data?.miRol === 'Organizador' || gasto.pagadoPorId === usuario?.id;
 

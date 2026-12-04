@@ -16,9 +16,10 @@ import {
   Trash2,
   UserMinus,
   Wallet,
+  WifiOff,
   type LucideIcon,
 } from '../../components/ui/iconos';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Share, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -49,10 +50,11 @@ import {
 import { haptica } from '../../hooks/haptica';
 import { clavesViajes, useEliminarViaje, useQuitarMiembro, useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
-import { mensajeDeError } from '../../services/api';
+import { mensajeDeError, type ApiError } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { colores, entrada, TRAZO_ICONO } from '../../theme';
 import type { Miembro, ViajeDetalle } from '../../types/dtos';
+import { accesoPerdido, fallaDePantalla } from '../../utils/errores';
 import { duracionDias, pesos, rangoFechas } from '../../utils/formato';
 
 const MAX_INTEGRANTES = 8;
@@ -162,6 +164,12 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   const qc = useQueryClient();
   const [pestana, setPestana] = useState<Pestana>('itinerario');
 
+  // Si el viaje se eliminó o ya no eres integrante, también se quita de "Mis viajes".
+  const perdido = accesoPerdido(viaje.error);
+  useEffect(() => {
+    if (perdido) qc.invalidateQueries({ queryKey: clavesViajes.todos, exact: true });
+  }, [perdido, qc]);
+
   const scrollY = useSharedValue(0);
   const alDesplazar = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
@@ -209,16 +217,17 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
     );
   }
 
-  if (viaje.isError) {
+  if (fallaDePantalla(viaje)) {
+    const eliminado = perdido && (viaje.error as ApiError).status === 404;
     return (
       <Fondo>
         {barra()}
         <View className="flex-1 justify-center px-5">
           <EstadoVacio
-            icono={Lock}
-            titulo="No puedes ver este viaje"
-            descripcion={viaje.error.message}
-            accion={{ titulo: 'Regresar', onPress: () => navigation.goBack() }}
+            icono={perdido ? Lock : WifiOff}
+            titulo={eliminado ? 'Este viaje ya no existe' : perdido ? 'No puedes ver este viaje' : 'No se pudo cargar el viaje'}
+            descripcion={eliminado ? 'El organizador lo eliminó.' : viaje.error.message}
+            accion={perdido ? { titulo: 'Ir a mis viajes', onPress: salirAInicio } : { titulo: 'Reintentar', onPress: () => viaje.refetch() }}
           />
         </View>
       </Fondo>
@@ -265,7 +274,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   const confirmarSalir = () => {
     if (!usuario) return;
     haptica.aviso();
-    Alert.alert('Salir del viaje', `¿Seguro que quieres salir de "${v.nombre}"?`, [
+    Alert.alert('Salir del viaje', `¿Seguro que quieres salir de "${v.nombre}"? Si tienes cuentas pendientes, seguirán en el balance para que el grupo las salde.`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Salir',

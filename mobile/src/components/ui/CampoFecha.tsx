@@ -15,12 +15,13 @@ interface Props {
   valor?: Date;
   onCambiar: (fecha: Date) => void;
   minimo?: Date;
+  maximo?: Date;
   error?: string;
   sacudir?: number;
 }
 
 /** Selector de fecha nativo (calendario de Android / rueda de iOS) con el estilo de CampoTexto. */
-export function CampoFecha({ etiqueta, valor, onCambiar, minimo, error, sacudir = 0 }: Props) {
+export function CampoFecha({ etiqueta, valor, onCambiar, minimo, maximo, error, sacudir = 0 }: Props) {
   const [mostrarIOS, setMostrarIOS] = useState(false);
   const { temblar, estiloTemblor } = useTemblor();
 
@@ -34,6 +35,7 @@ export function CampoFecha({ etiqueta, valor, onCambiar, minimo, error, sacudir 
       DateTimePickerAndroid.open({
         value: valor ?? minimo ?? new Date(),
         minimumDate: minimo,
+        maximumDate: maximo,
         mode: 'date',
         onChange: (evento, fecha) => {
           if (evento.type === 'set' && fecha) onCambiar(fecha);
@@ -65,6 +67,7 @@ export function CampoFecha({ etiqueta, valor, onCambiar, minimo, error, sacudir 
         <DateTimePicker
           value={valor ?? minimo ?? new Date()}
           minimumDate={minimo}
+          maximumDate={maximo}
           mode="date"
           display="inline"
           themeVariant="dark"

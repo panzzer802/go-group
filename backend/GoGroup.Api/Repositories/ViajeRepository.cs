@@ -16,6 +16,13 @@ public sealed class ViajeRepository(GoGroupDbContext db) : IViajeRepository
             .ThenInclude(m => m.Usuario)
             .FirstOrDefaultAsync(v => v.Id == id, ct);
 
+    public async Task<Viaje?> ObtenerConItinerarioAsync(int id, CancellationToken ct = default)
+    {
+        var viaje = await db.Viajes.Include(v => v.Actividades).FirstOrDefaultAsync(v => v.Id == id, ct);
+        if (viaje is not null) await db.Entry(viaje).Collection(v => v.Notas).LoadAsync(ct);
+        return viaje;
+    }
+
     public Task<Viaje?> ObtenerPorCodigoAsync(string codigo, CancellationToken ct = default) =>
         db.Viajes.FirstOrDefaultAsync(v => v.CodigoInvitacion == codigo, ct);
 

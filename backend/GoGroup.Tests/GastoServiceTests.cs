@@ -142,6 +142,23 @@ public class GastoServiceTests
     }
 
     [Fact]
+    public async Task IntegranteQueSalioConDeuda_SePuedeSaldar_YCorregirElGasto()
+    {
+        await using var db = Fabrica.CrearDb();
+        var (viajeId, jose, jesus, _) = await ViajeDeTresAsync(db);
+        var gasto = await Gastos(db).CrearAsync(viajeId, jose, Gasto(700m, jose, jose, jesus));
+        await Fabrica.CrearViajeService(db).QuitarMiembroAsync(viajeId, jesus, jesus); // Jesús se sale debiendo $350
+
+        var editado = await Gastos(db).EditarAsync(gasto.Id, jose, Gasto(600m, jose, jose, jesus) with { Concepto = "Cena corregida" });
+        Assert.Equal(2, editado.Participantes.Count);
+
+        await Balance(db).RegistrarPagoAsync(viajeId, jose, new LiquidacionRequest(jesus, jose, 300m));
+        var final = await Balance(db).ObtenerAsync(viajeId, jose);
+        Assert.Empty(final.Transferencias);
+        Assert.DoesNotContain(final.Saldos, s => s.UsuarioId == jesus); // sin saldo ya no aparece
+    }
+
+    [Fact]
     public async Task RegistrarPago_TerceroQueNoEsOrganizador_LanzaProhibido403()
     {
         await using var db = Fabrica.CrearDb();

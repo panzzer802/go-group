@@ -5,6 +5,7 @@ import { useBalance } from '../../hooks/useGastos';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { ViajeDetalle } from '../../types/dtos';
 import { pesos } from '../../utils/formato';
+import { fallaDePantalla } from '../../utils/errores';
 import { BotonAnimado, EstadoVacio, Presionable, Skeleton, Texto } from '../ui';
 import { ChevronRight, HandCoins, PiggyBank, Plus, Receipt, Scale, WifiOff, type LucideIcon } from '../ui/iconos';
 
@@ -46,7 +47,7 @@ export function PestanaGastos({ viaje, miId }: { viaje: ViajeDetalle; miId: numb
       </View>
     );
   }
-  if (balance.isError) {
+  if (fallaDePantalla(balance)) {
     return <EstadoVacio icono={WifiOff} titulo="No se pudieron cargar los gastos" descripcion={balance.error.message} accion={{ titulo: 'Reintentar', onPress: () => balance.refetch() }} />;
   }
 

@@ -37,6 +37,8 @@ export function useEditarViaje(id: number) {
     mutationFn: (datos: EditarViajePeticion) => viajesService.editar(id, datos),
     onSuccess: (viaje) => {
       qc.setQueryData(clavesViajes.detalle(id), viaje);
+      // Al mover las fechas, el servidor mueve también las actividades y notas.
+      qc.invalidateQueries({ queryKey: clavesViajes.detalle(id) });
       qc.invalidateQueries({ queryKey: clavesViajes.todos, exact: true });
     },
   });

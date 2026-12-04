@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AvisoConexion } from './src/components/ui';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { queryClient } from './src/services/queryClient';
 import { useAuthStore } from './src/store/authStore';
@@ -37,6 +38,7 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
           <StatusBar style="light" />
           <RootNavigator />
+          <AvisoConexion />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

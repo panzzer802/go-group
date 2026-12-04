@@ -97,12 +97,11 @@ export function FormularioAportacionScreen({ navigation, route }: PantallaViaje<
               accessibilityRole="button"
               accessibilityLabel={imagen ? 'Cambiar la foto del comprobante' : 'Elegir la foto del comprobante'}
               className={`items-center justify-center overflow-hidden rounded-xl border border-dashed bg-superficie ${errors.comprobante ? 'border-peligro' : 'border-borde'}`}
-              style={{ height: 220 }}
             >
               {imagen ? (
-                <Image source={{ uri: imagen.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+                <Image source={{ uri: imagen.uri }} style={{ width: '100%', height: 220 }} resizeMode="cover" accessibilityIgnoresInvertColors />
               ) : (
-                <View className="items-center gap-2">
+                <View className="items-center justify-center gap-2" style={{ height: 220 }}>
                   <ImagePlus size={28} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
                   <Texto variante="secundario">Elegir foto (JPG o PNG, máximo 5 MB)</Texto>
                 </View>

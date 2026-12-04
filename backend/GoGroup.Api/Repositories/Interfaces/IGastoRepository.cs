@@ -15,5 +15,11 @@ public interface IGastoRepository
     Task<IReadOnlyList<Liquidacion>> ListarLiquidacionesAsync(int viajeId, CancellationToken ct = default);
     Task AgregarLiquidacionAsync(Liquidacion liquidacion, CancellationToken ct = default);
 
+    /// <summary>
+    /// Ejecuta <paramref name="accion"/> en una transacción que bloquea los pagos del viaje: si llegan
+    /// varios a la vez se atienden uno por uno, y cada uno ve el saldo que dejó el anterior.
+    /// </summary>
+    Task<T> EnExclusivaAsync<T>(int viajeId, Func<Task<T>> accion, CancellationToken ct = default);
+
     Task GuardarCambiosAsync(CancellationToken ct = default);
 }

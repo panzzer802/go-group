@@ -49,5 +49,22 @@ public sealed class GastoRepository(GoGroupDbContext db) : IGastoRepository
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task<T> EnExclusivaAsync<T>(int viajeId, Func<Task<T>> accion, CancellationToken ct = default)
+    {
+        if (!db.Database.IsRelational()) return await accion(); // EF InMemory (pruebas unitarias)
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Bloqueo con nombre de SQL Server: se libera solo al terminar la transacción.
+        var recurso = $"pagos-viaje-{viajeId}";
+        await db.Database.ExecuteSqlAsync($"""
+            DECLARE @r int;
+            EXEC @r = sp_getapplock @Resource = {recurso}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+            IF @r < 0 THROW 50001, 'No se pudo obtener el bloqueo de pagos del viaje.', 1;
+            """, ct);
+        var resultado = await accion();
+        await tx.CommitAsync(ct);
+        return resultado;
+    }
+
     public Task GuardarCambiosAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 }
