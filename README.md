@@ -37,7 +37,7 @@ Lo único que haces tú: conectar el celular **al mismo Wi-Fi** que la computado
 3. Revisa los user-secrets `Jwt:Key` y `ConnectionStrings:GoGroup`; si faltan, explica cómo crearlos y se detiene. Avisa si falta `Seed:AdminPassword`.
 4. Detecta la IP del Wi-Fi (ignora VirtualBox, WSL, Hyper-V y similares) y la escribe en `EXPO_PUBLIC_API_URL` de `mobile/.env` (lo crea desde `.env.example` si no existe; conserva UTF-8 y los finales de línea).
 5. Revisa la regla del firewall "GO-GROUP (API y Metro)"; si no existe, pide permisos de administrador **solo** para crearla.
-6. Aplica las migraciones pendientes (`dotnet ef database update`).
+6. Aplica las migraciones pendientes (`dotnet ef database update`) y ajusta SQL Server: `AUTO_CLOSE` apagado y 1 GB de memoria máxima (necesita ser administrador de SQL Server; si no, avisa y continúa).
 7. Abre la API (perfil `lan`) en una ventana aparte y espera a que Swagger responda (máximo 150 s).
 8. Muestra un resumen (IP, URL de la API y de Swagger) y arranca Expo con caché limpia en la misma ventana (`npx expo start -c`), con el QR apuntando a la IP detectada.
 
