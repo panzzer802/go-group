@@ -19,6 +19,9 @@ export type TripStackParamList = {
   /** Imagen del comprobante de una aportación (ruta protegida). */
   Comprobante: { ruta: string; titulo: string };
   PaseLista: { viajeId: number };
+  Equipaje: { viajeId: number };
+  /** Hoja para editar, asignar o eliminar un artículo. */
+  ArticuloEquipaje: { viajeId: number; articuloId: number };
 };
 
 /** Pestañas principales (MainTabs). */
