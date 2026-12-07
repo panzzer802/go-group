@@ -15,6 +15,9 @@ export const actividadSchema = z.object({
     .refine((v) => v === '' || MONTO.test(v), 'Escribe un costo válido (máximo 2 decimales).'),
   lugar: z.string().trim().max(150, 'Máximo 150 caracteres.'),
   descripcion: z.string().trim().max(500, 'Máximo 500 caracteres.'),
+  /** Ubicación opcional para el mapa (RF-18): la eligen el buscador o el mapa, no se escribe. */
+  latitud: z.number().min(-90).max(90).nullable(),
+  longitud: z.number().min(-180).max(180).nullable(),
 });
 
 export type ActividadForm = z.infer<typeof actividadSchema>;

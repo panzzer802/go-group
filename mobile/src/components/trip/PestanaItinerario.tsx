@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigation } from '@react-navigation/native';
 import { addDays, format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useMemo, useState } from 'react';
+import * as Network from 'expo-network';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -10,12 +11,14 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { haptica } from '../../hooks/haptica';
 import { useActividades, useEliminarActividad, useGuardarActividad, useNotas } from '../../hooks/useItinerario';
 import { actividadSchema, type ActividadForm } from '../../schemas/itinerarioSchemas';
+import { useAppStore } from '../../store/appStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Actividad, ActividadPeticion, ViajeDetalle } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaParaApi, pesos } from '../../utils/formato';
 import { fallaDePantalla } from '../../utils/errores';
-import { BotonAnimado, CampoFecha, CampoHora, CampoTexto, EstadoVacio, Presionable, Skeleton, Texto } from '../ui';
-import { ChevronRight, Map as IconoMapa, MapPin, MessageSquare, Pencil, Plus, Trash2 } from '../ui/iconos';
+import { BotonAnimado, CampoFecha, CampoHora, CampoTexto, EstadoVacio, PestanasAnimadas, Presionable, Skeleton, Texto } from '../ui';
+import { ChevronRight, CloudOff, List, Map as IconoMapa, MapPin, MessageSquare, Pencil, Plus, Trash2 } from '../ui/iconos';
+import { LimiteMapa, MapaDelDia } from './MapaDelDia';
 
 /** Días del viaje como 'yyyy-MM-dd'. */
 function diasDelViaje(inicio: string, fin: string): string[] {
@@ -55,7 +58,7 @@ function TiraDias({ dias, seleccion, onCambiar }: { dias: string[]; seleccion: s
   );
 }
 
-const formularioVacio: Omit<ActividadForm, 'fecha'> = { titulo: '', hora: '', lugar: '', costo: '', descripcion: '' };
+const formularioVacio: Omit<ActividadForm, 'fecha'> = { titulo: '', hora: '', lugar: '', costo: '', descripcion: '', latitud: null, longitud: null };
 
 function desdeActividad(a: Actividad): ActividadForm {
   return {
@@ -65,6 +68,8 @@ function desdeActividad(a: Actividad): ActividadForm {
     lugar: a.lugar ?? '',
     costo: a.costoEstimado != null ? String(a.costoEstimado) : '',
     descripcion: a.descripcion ?? '',
+    latitud: a.latitud,
+    longitud: a.longitud,
   };
 }
 
@@ -83,14 +88,37 @@ function FormularioActividad({
   const guardar = useGuardarActividad(viaje.id);
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [intentos, setIntentos] = useState(0);
+  const navigation = useNavigation();
   const {
     control,
     handleSubmit,
+    setValue,
+    getValues,
+    watch,
     formState: { errors },
   } = useForm<ActividadForm>({
     resolver: zodResolver(actividadSchema),
     defaultValues: actividad ? desdeActividad(actividad) : { ...formularioVacio, fecha: fechaDesdeApi(fecha) },
   });
+  const latitud = watch('latitud');
+  const longitud = watch('longitud');
+
+  // Ubicación que regresa del selector de mapa (RF-18). Si el lugar está vacío, toma el nombre encontrado.
+  const ubicacionElegida = useAppStore((s) => s.ubicacionElegida);
+  const elegirUbicacion = useAppStore((s) => s.elegirUbicacion);
+  useEffect(() => {
+    if (!ubicacionElegida) return;
+    setValue('latitud', ubicacionElegida.latitud);
+    setValue('longitud', ubicacionElegida.longitud);
+    if (ubicacionElegida.nombre && !getValues('lugar').trim()) setValue('lugar', ubicacionElegida.nombre.slice(0, 150));
+    elegirUbicacion(null);
+  }, [ubicacionElegida, setValue, getValues, elegirUbicacion]);
+
+  const abrirSelector = () =>
+    navigation.navigate('Viaje', {
+      screen: 'SelectorUbicacion',
+      params: { viajeId: viaje.id, latitud: latitud ?? undefined, longitud: longitud ?? undefined, lugar: getValues('lugar').trim() || undefined },
+    });
 
   const enviar = handleSubmit(
     (d) => {
@@ -102,6 +130,8 @@ function FormularioActividad({
         horaInicio: d.hora ? `${d.hora}:00` : null,
         lugar: d.lugar.trim() || null,
         costoEstimado: d.costo.trim() ? Number(d.costo.trim().replace(',', '.')) : null,
+        latitud: d.latitud,
+        longitud: d.longitud,
       };
       guardar.mutate(
         { id: actividad?.id, datos },
@@ -167,6 +197,19 @@ function FormularioActividad({
           <CampoTexto etiqueta="Lugar" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} placeholder="Malecón" icono={MapPin} maxLength={150} error={errors.lugar?.message} />
         )}
       />
+      <Presionable
+        onPress={abrirSelector}
+        accessibilityRole="button"
+        accessibilityLabel={latitud != null ? 'Cambiar la ubicación en el mapa' : 'Agregar ubicación en el mapa, opcional'}
+        className="flex-row items-center gap-3 rounded-xl border border-borde bg-fondo px-4 py-3"
+      >
+        <IconoMapa size={18} color={latitud != null ? colores.acento : colores.texto3} strokeWidth={TRAZO_ICONO} />
+        <View className="min-w-0 flex-1">
+          <Texto>{latitud != null ? 'Ubicación en el mapa' : 'Agregar ubicación en el mapa'}</Texto>
+          <Texto variante="secundario">{latitud != null && longitud != null ? `${latitud.toFixed(4)}, ${longitud.toFixed(4)}` : 'Opcional'}</Texto>
+        </View>
+        <ChevronRight size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
+      </Presionable>
       <Controller
         control={control}
         name="descripcion"
@@ -293,6 +336,11 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
   const eliminar = useEliminarActividad(viaje.id);
   const soyOrganizador = viaje.miRol === 'Organizador';
   const grupal = viaje.tipo === 'Grupal';
+  // Mapa del día (RF-18). Sin internet, o si el mapa nativo falla, se queda la lista con un aviso.
+  const [vista, setVista] = useState<'lista' | 'mapa'>('lista');
+  const [falloMapa, setFalloMapa] = useState(false);
+  const red = Network.useNetworkState();
+  const sinInternet = red.isConnected === false || red.isInternetReachable === false;
 
   const delDia = (actividades.data ?? []).filter((a) => a.fecha.slice(0, 10) === dia);
 
@@ -334,6 +382,18 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
             abrirNotas({ fecha: dia, titulo: `Día ${dias.indexOf(dia) + 1} · ${format(fechaDesdeApi(dia), "EEEE d 'de' MMMM", { locale: es })}` })
           }
         />
+        {delDia.length > 0 ? (
+          <View className="mb-3">
+            <PestanasAnimadas<'lista' | 'mapa'>
+              opciones={[
+                { valor: 'lista', etiqueta: 'Lista', icono: List },
+                { valor: 'mapa', etiqueta: 'Mapa', icono: IconoMapa },
+              ]}
+              valor={vista}
+              onCambiar={setVista}
+            />
+          </View>
+        ) : null}
         {actividades.isPending ? (
           <View className="gap-3">
             <Skeleton alto={64} redondeo={12} />
@@ -343,18 +403,32 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
           <EstadoVacio icono={IconoMapa} titulo="No se pudo cargar el itinerario" descripcion={actividades.error.message} accion={{ titulo: 'Reintentar', onPress: () => actividades.refetch() }} />
         ) : delDia.length === 0 && !formulario ? (
           <EstadoVacio icono={IconoMapa} titulo="Sin actividades este día" descripcion={grupal ? 'Agrega la primera para que todos sepan el plan.' : 'Agrega la primera actividad de tu día.'} />
+        ) : vista === 'mapa' && !sinInternet && !falloMapa ? (
+          <LimiteMapa onFalla={() => setFalloMapa(true)}>
+            <MapaDelDia actividades={delDia} onNotas={(a) => abrirNotas({ actividadId: a.id, titulo: a.titulo })} />
+          </LimiteMapa>
         ) : (
-          delDia.map((a) => (
-            <FilaActividad
-              key={a.id}
-              actividad={a}
-              grupal={grupal}
-              puedeModificar={soyOrganizador || a.creadoPorId === miId}
-              onEditar={() => setFormulario({ actividad: a })}
-              onEliminar={() => confirmarEliminar(a)}
-              onNotas={() => abrirNotas({ actividadId: a.id, titulo: a.titulo })}
-            />
-          ))
+          <>
+            {vista === 'mapa' ? (
+              <View className="mb-2 flex-row items-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3" accessibilityLiveRegion="polite">
+                <CloudOff size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
+                <Texto variante="secundario" className="flex-1">
+                  {falloMapa ? 'El mapa no está disponible en este celular. Aquí está la lista del día.' : 'Sin internet: el mapa no se puede mostrar. Aquí está la lista del día.'}
+                </Texto>
+              </View>
+            ) : null}
+            {delDia.map((a) => (
+              <FilaActividad
+                key={a.id}
+                actividad={a}
+                grupal={grupal}
+                puedeModificar={soyOrganizador || a.creadoPorId === miId}
+                onEditar={() => setFormulario({ actividad: a })}
+                onEliminar={() => confirmarEliminar(a)}
+                onNotas={() => abrirNotas({ actividadId: a.id, titulo: a.titulo })}
+              />
+            ))}
+          </>
         )}
       </View>
 

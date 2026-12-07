@@ -11,6 +11,7 @@ import { FormularioVotacionScreen } from '../screens/trip/FormularioVotacionScre
 import { GastosScreen } from '../screens/trip/GastosScreen';
 import { NotasScreen } from '../screens/trip/NotasScreen';
 import { PaseListaScreen } from '../screens/trip/PaseListaScreen';
+import { SelectorUbicacionScreen } from '../screens/trip/SelectorUbicacionScreen';
 import { VacaScreen } from '../screens/trip/VacaScreen';
 import { VotacionesScreen } from '../screens/trip/VotacionesScreen';
 import { SoloLecturaScreen } from '../screens/home/SoloLecturaScreen';
@@ -36,6 +37,7 @@ export function TripStack() {
       <Stack.Screen name="Comprobante" component={ComprobanteScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="PaseLista" component={PaseListaScreen} />
       <Stack.Screen name="Equipaje" component={EquipajeScreen} />
+      <Stack.Screen name="SelectorUbicacion" component={SelectorUbicacionScreen} options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen
         name="ArticuloEquipaje"
         component={ArticuloEquipajeScreen}

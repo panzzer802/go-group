@@ -108,6 +108,9 @@ export interface Actividad {
   creadoPorId: number;
   creadoPorNombre: string;
   totalNotas: number;
+  /** Ubicación para el mapa del día (RF-18); las dos o ninguna. */
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface ActividadPeticion {
@@ -117,6 +120,8 @@ export interface ActividadPeticion {
   horaInicio: string | null;
   lugar: string | null;
   costoEstimado: number | null;
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface Nota {
@@ -376,4 +381,12 @@ export interface TiposCambio {
   /** true si no se pudo consultar el del día y es el último guardado. */
   desactualizado: boolean;
   tasas: Record<string, number>;
+}
+
+/** Lugar encontrado por nombre (RF-18, Nominatim de OpenStreetMap). */
+export interface Lugar {
+  nombre: string;
+  direccion: string;
+  latitud: number;
+  longitud: number;
 }

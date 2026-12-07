@@ -3,6 +3,9 @@ import { create } from 'zustand';
 /** Pantalla que se abrirá en cuanto exista (ver navigation/destinos.ts). */
 export type Destino = { tipo: 'unirse'; codigo: string } | { tipo: 'viaje'; id: number } | { tipo: 'registro' };
 
+/** Latitud y longitud null = quitar la ubicación. */
+export type UbicacionElegida = { latitud: number | null; longitud: number | null; nombre: string | null };
+
 interface AppState {
   /** La Splash animada ya terminó (solo se muestra una vez al abrir la app). */
   splashTerminada: boolean;
@@ -12,6 +15,9 @@ interface AppState {
   /** Monto en pesos que el convertidor manda al formulario de gasto (RF-21). */
   montoConvertido: string | null;
   usarMonto: (monto: string | null) => void;
+  /** Ubicación que el selector de mapa manda al formulario de actividad (RF-18). */
+  ubicacionElegida: UbicacionElegida | null;
+  elegirUbicacion: (u: UbicacionElegida | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -21,4 +27,6 @@ export const useAppStore = create<AppState>((set) => ({
   irA: (destino) => set({ destino }),
   montoConvertido: null,
   usarMonto: (montoConvertido) => set({ montoConvertido }),
+  ubicacionElegida: null,
+  elegirUbicacion: (ubicacionElegida) => set({ ubicacionElegida }),
 }));
