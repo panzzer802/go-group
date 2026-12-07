@@ -1074,3 +1074,78 @@ if (!consulta && ctx.User.HasClaim(Claims.SoloLectura, "true"))
 6. Revisar que los botones y chips no se vean separados de más (ahora miden 44 dp).
 
 **Capturas:** login con "Probar la demo", viaje en modo demo, QR de invitación, pestañas arriba y `verificar-feria.py` en 29/29.
+
+---
+
+# Semana 5 · Requerimientos nuevos de la v1.3 (RF-18 a RF-24)
+
+Una rama `feature/*` por requerimiento desde `develop`, en este orden: RF-22, RF-21, RF-18, RF-23 y RF-24. RF-19 y RF-20
+esperan aprobación porque necesitan una compilación propia. Cada rama se integra en `develop`; `main` solo con aprobación.
+
+## RF-22 · Lista de equipaje compartida
+
+Rama `feature/rf22-equipaje`.
+
+### Qué se hizo
+
+- **Tabla nueva `ArticulosEquipaje`** con la migración `20261207153708_AgregarEquipaje`. Columnas: `ViajeId` (cascada al
+  eliminar el viaje), `Nombre` (80), `AsignadoAId` (opcional), `Empacado`, `CreadoPorId` y `FechaCreacion`. Solo crea
+  la tabla y no toca datos existentes. `iniciar.ps1` la aplica sola con `dotnet ef database update`.
+- **Backend** en 3 capas (`EquipajeController` → `EquipajeService` → `EquipajeRepository`) y 7 pruebas xUnit.
+- **App:** pantalla "Equipaje" desde **Más → Lista de equipaje**, también en viajes individuales. Muestra la barra de
+  avance, los filtros Todo / Lo que llevo / Pendiente (solo en grupales) y una casilla que se marca al instante y se
+  revierte si el servidor falla. Para agregar hay un campo fijo abajo. Al tocar un artículo se abre una hoja para
+  renombrarlo, elegir quién lo lleva o eliminarlo.
+- La demo carga 5 artículos (2 empacados). En la demo de invitado la lista solo se consulta.
+
+### Endpoints
+
+| Método | Ruta | Quién |
+|---|---|---|
+| GET | `/api/viajes/{id}/equipaje` | Integrante |
+| POST | `/api/viajes/{id}/equipaje` | Integrante (201) |
+| PUT | `/api/equipaje/{id}` | Cualquier integrante: renombrar, asignar y marcar |
+| DELETE | `/api/equipaje/{id}` | Quien lo agregó o el organizador (204) |
+
+Códigos nuevos: `ARTICULO_NO_ENCONTRADO` (404), `ASIGNADO_NO_ES_MIEMBRO` (400) y `EQUIPAJE_LLENO` (409).
+
+### Fragmento: al salir del viaje, lo que llevaba queda sin asignar
+
+```csharp
+var asignados = await db.ArticulosEquipaje
+    .Where(a => a.ViajeId == miembro.ViajeId && a.AsignadoAId == miembro.UsuarioId).ToListAsync(ct);
+foreach (var a in asignados) a.AsignadoAId = null;
+db.MiembrosViaje.Remove(miembro); // se guarda todo junto
+```
+
+### Pruebas
+
+`dotnet test`: 105 casos. Las 2 de SQL Server pasan solas; en una corrida completa, con la laptop sin memoria libre, una
+se pasó de tiempo. `tsc` sin errores y bundle de Android de 7.2 MB. `verificar-equipaje.py` 29/29, Postman 83/83 (carpeta 6
+nueva) y toda la regresión anterior en verde.
+
+### Problemas y soluciones
+
+- **SQL Server no permite dos cascadas desde `Usuarios`.** La asignación usa `Restrict`, y el repositorio de integrantes
+  deja los artículos sin asignar cuando alguien sale. `limpiar-pruebas.sql` también limpia esta tabla.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | `PUT /api/equipaje/{id}` reemplaza los tres campos (nombre, asignado y empacado). | Un solo endpoint para editar, asignar y marcar, como dice la tabla de la v1.3. |
+| 2 | 1.7 RF-22 | Cualquier integrante edita, asigna y marca; **eliminar** solo quien lo agregó o el organizador. | No estaba definido. Es el mismo criterio que en notas y actividades. |
+| 3 | 1.7 RF-22 | En un viaje individual no se asigna a nadie (`SOLO_VIAJE_GRUPAL`, 400). | La lista es personal; así lo pide RF-17. |
+| 4 | 2.5 Datos | Máximo 100 artículos por viaje (`EQUIPAJE_LLENO`, 409) y nombres de hasta 80 caracteres. | No estaba definido. Evita listas sin límite. |
+| 5 | 2.5 Datos | Si alguien sale o es expulsado, sus artículos quedan **sin asignar**; no se borran. | No estaba definido. Lo empacado sigue en la lista. |
+
+### Qué probar en el celular
+
+1. Entrar al viaje de la demo → Más → Lista de equipaje: 5 artículos y la barra en "2 de 5".
+2. Marcar y desmarcar casillas: cambian al instante y la barra se mueve.
+3. Agregar un artículo desde el campo de abajo, con el teclado abierto: el campo no queda tapado.
+4. Tocar un artículo → asignarlo a otra persona → Guardar. Revisar el filtro "Lo que llevo" desde la cuenta de esa persona.
+5. En el viaje individual (Oaxaca): no aparecen filtros ni asignación.
+6. Con "Probar la demo": la lista se ve, pero no se puede marcar ni agregar.
+
+**Capturas:** lista con la barra de avance, hoja de edición con los avatares y la lista vacía de un viaje nuevo.

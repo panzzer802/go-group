@@ -293,6 +293,36 @@ accesorios = {
     ],
 }
 
+def sin_comillas(p):
+    """Los ids {{...}} del cuerpo van sin comillas para que Postman los deje como números."""
+    import re
+    p["request"]["body"]["raw"] = re.sub(r'"(\{\{\w+Id\}\})"', r"\1", p["request"]["body"]["raw"])
+    return p
+
+
+equipaje = {
+    "name": "6. Lista de equipaje (RF-22)",
+    "item": [
+        sin_comillas(peticion("Agregar artículo asignado a Part", "POST", "api/viajes/{{viajeId}}/equipaje", "tokenOrganizador",
+                 {"nombre": "Bocina", "asignadoAId": "{{participanteId}}", "empacado": False},
+                 [status(201), "const d = pm.response.json().data;", 'pm.collectionVariables.set("articuloId", d.id);',
+                  'pm.test("Asignado a Part", () => pm.expect(d.asignadoAId).to.eql(Number(pm.collectionVariables.get("participanteId"))));'])),
+        sin_comillas(peticion("Asignar a alguien de fuera (400)", "POST", "api/viajes/{{viajeId}}/equipaje", "tokenOrganizador",
+                 {"nombre": "Hielera", "asignadoAId": "{{extranoId}}", "empacado": False}, [status(400), codigo_error("ASIGNADO_NO_ES_MIEMBRO")])),
+        sin_comillas(peticion("Ana lo marca como empacado", "PUT", "api/equipaje/{{articuloId}}", "tokenAna",
+                 {"nombre": "Bocina", "asignadoAId": "{{participanteId}}", "empacado": True},
+                 [status(200), 'pm.test("Empacado", () => pm.expect(pm.response.json().data.empacado).to.eql(true));'])),
+        peticion("Listar la lista de equipaje", "GET", "api/viajes/{{viajeId}}/equipaje", "tokenParticipante",
+                 pruebas=[status(200), 'pm.test("Un artículo", () => pm.expect(pm.response.json().data).to.have.length(1));']),
+        peticion("Listar sin ser integrante (403)", "GET", "api/viajes/{{viajeId}}/equipaje", "tokenExtrano", pruebas=[status(403), codigo_error("NO_ES_MIEMBRO")]),
+        peticion("Ana no puede eliminar lo que no agregó (403)", "DELETE", "api/equipaje/{{articuloId}}", "tokenAna",
+                 pruebas=[status(403), codigo_error("SOLO_CREADOR_U_ORGANIZADOR")]),
+        peticion("El organizador lo elimina", "DELETE", "api/equipaje/{{articuloId}}", "tokenOrganizador", pruebas=[status(204)]),
+        peticion("Artículo inexistente (404)", "PUT", "api/equipaje/{{articuloId}}", "tokenOrganizador",
+                 {"nombre": "X", "asignadoAId": None, "empacado": False}, [status(404), codigo_error("ARTICULO_NO_ENCONTRADO")]),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
     "item": [
@@ -304,18 +334,18 @@ limpieza = {
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
              "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId",
-             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword"]
+             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword", "articuloId"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). "
                        "Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 
