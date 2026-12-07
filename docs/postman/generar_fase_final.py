@@ -334,6 +334,24 @@ monedas = {
     ],
 }
 
+mapa = {
+    "name": "8. Mapa del itinerario (RF-18)",
+    "item": [
+        peticion("Actividad con ubicación", "POST", "api/viajes/{{viajeId}}/actividades", "tokenOrganizador",
+                 {"titulo": "Subida al Faro", "descripcion": None, "fecha": "2026-12-12", "horaInicio": "07:00:00", "lugar": "El Faro",
+                  "costoEstimado": 50, "latitud": 23.177601, "longitud": -106.427488},
+                 [status(201), 'pm.collectionVariables.set("actividadMapaId", pm.response.json().data.id);',
+                  'pm.test("Guarda la ubicación", () => pm.expect(pm.response.json().data.latitud).to.eql(23.177601));']),
+        peticion("Solo latitud (400)", "POST", "api/viajes/{{viajeId}}/actividades", "tokenOrganizador",
+                 {"titulo": "Faro", "descripcion": None, "fecha": "2026-12-12", "horaInicio": None, "lugar": None, "costoEstimado": None, "latitud": 23.17},
+                 [status(400), codigo_error("UBICACION_INCOMPLETA")]),
+        peticion("Buscar un lugar cerca del destino", "GET", "api/lugares/buscar?q=Faro&cerca=Mazatl%C3%A1n%2C%20Sinaloa", "tokenParticipante",
+                 pruebas=['pm.test("200, o 503 sin internet", () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));']),
+        peticion("Búsqueda muy corta (400)", "GET", "api/lugares/buscar?q=Fa", "tokenParticipante", pruebas=[status(400), codigo_error("VALIDACION")]),
+        peticion("Eliminar la actividad", "DELETE", "api/actividades/{{actividadMapaId}}", "tokenOrganizador", pruebas=[status(204)]),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
     "item": [
@@ -345,18 +363,18 @@ limpieza = {
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
              "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId",
-             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword", "articuloId"]
+             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword", "articuloId", "actividadMapaId"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). "
                        "Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, mapa, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 
