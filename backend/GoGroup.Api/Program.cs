@@ -39,6 +39,7 @@ builder.Services.Configure<AlmacenamientoSettings>(builder.Configuration.GetSect
 builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Seccion));
 builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.Seccion));
 builder.Services.Configure<MonedasSettings>(builder.Configuration.GetSection(MonedasSettings.Seccion));
+builder.Services.Configure<LugaresSettings>(builder.Configuration.GetSection(LugaresSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -87,6 +88,17 @@ builder.Services.AddHttpClient<ITiposCambioExternos, FrankfurterRepository>((sp,
     .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 builder.Services.AddSingleton<ITiposCambioGuardados, TiposCambioArchivoRepository>();
 builder.Services.AddSingleton<IMonedaService, MonedaService>();
+// RF-18: Nominatim (OpenStreetMap). Singleton para compartir la caché y la fila de 1 petición por segundo.
+builder.Services.AddHttpClient<ILugaresExternos, NominatimRepository>((sp, c) =>
+    {
+        var l = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LugaresSettings>>().Value;
+        c.BaseAddress = new Uri(l.UrlBase);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd(l.AgenteUsuario);
+        c.Timeout = TimeSpan.FromSeconds(8);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton<ILugarService, LugarService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

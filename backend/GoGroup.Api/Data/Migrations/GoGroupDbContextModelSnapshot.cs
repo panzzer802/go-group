@@ -47,6 +47,14 @@ namespace GoGroup.Api.Data.Migrations
                     b.Property<TimeOnly?>("HoraInicio")
                         .HasColumnType("time");
 
+                    b.Property<decimal?>("Latitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
                     b.Property<string>("Lugar")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
@@ -67,6 +75,8 @@ namespace GoGroup.Api.Data.Migrations
 
                     b.ToTable("Actividades", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Actividades_Coordenadas", "([Latitud] IS NULL AND [Longitud] IS NULL) OR ([Latitud] BETWEEN -90 AND 90 AND [Longitud] BETWEEN -180 AND 180)");
+
                             t.HasCheckConstraint("CK_Actividades_CostoEstimado", "[CostoEstimado] >= 0");
                         });
                 });

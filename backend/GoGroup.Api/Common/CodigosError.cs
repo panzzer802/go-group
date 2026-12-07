@@ -86,4 +86,8 @@ public static class CodigosError
 
     // Convertidor de monedas (RF-21)
     public const string TiposCambioNoDisponibles = "TIPOS_CAMBIO_NO_DISPONIBLES";
+
+    // Mapa del itinerario (RF-18)
+    public const string UbicacionIncompleta = "UBICACION_INCOMPLETA";
+    public const string LugaresNoDisponibles = "LUGARES_NO_DISPONIBLES";
 }

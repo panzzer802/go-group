@@ -11,6 +11,9 @@ public class Actividad
     public TimeOnly? HoraInicio { get; set; }
     public string? Lugar { get; set; }
     public decimal? CostoEstimado { get; set; }
+    /// <summary>Ubicación opcional para el mapa del día (RF-18); las dos o ninguna.</summary>
+    public decimal? Latitud { get; set; }
+    public decimal? Longitud { get; set; }
     public int CreadoPorId { get; set; }
 
     public Viaje Viaje { get; set; } = null!;
