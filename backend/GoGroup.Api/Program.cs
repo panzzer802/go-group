@@ -38,6 +38,7 @@ builder.Services.Configure<GoogleSettings>(builder.Configuration.GetSection(Goog
 builder.Services.Configure<AlmacenamientoSettings>(builder.Configuration.GetSection(AlmacenamientoSettings.Seccion));
 builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Seccion));
 builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.Seccion));
+builder.Services.Configure<MonedasSettings>(builder.Configuration.GetSection(MonedasSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -76,6 +77,16 @@ builder.Services.AddScoped<IAportacionService, AportacionService>();
 builder.Services.AddScoped<IPaseListaService, PaseListaService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IEquipajeService, EquipajeService>();
+// RF-21: el servicio es singleton para compartir la caché de 12 h entre peticiones.
+builder.Services.AddHttpClient<ITiposCambioExternos, FrankfurterRepository>((sp, c) =>
+    {
+        c.BaseAddress = new Uri(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MonedasSettings>>().Value.UrlBase);
+        c.Timeout = TimeSpan.FromSeconds(8); // sin internet, no hacer esperar a la app
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton<ITiposCambioGuardados, TiposCambioArchivoRepository>();
+builder.Services.AddSingleton<IMonedaService, MonedaService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

@@ -83,4 +83,7 @@ public static class CodigosError
     public const string ArticuloNoEncontrado = "ARTICULO_NO_ENCONTRADO";
     public const string AsignadoNoEsMiembro = "ASIGNADO_NO_ES_MIEMBRO";
     public const string EquipajeLleno = "EQUIPAJE_LLENO";
+
+    // Convertidor de monedas (RF-21)
+    public const string TiposCambioNoDisponibles = "TIPOS_CAMBIO_NO_DISPONIBLES";
 }
