@@ -31,3 +31,7 @@ public sealed class NoEncontradoException(string codigo, string mensaje)
 /// <summary>409: conflicto con el estado actual (correo duplicado, viaje lleno, ya es miembro…).</summary>
 public sealed class ConflictoException(string codigo, string mensaje)
     : AppException(HttpStatusCode.Conflict, codigo, mensaje);
+
+/// <summary>503: un servicio externo no responde y no hay datos guardados que entregar.</summary>
+public sealed class ServicioNoDisponibleException(string codigo, string mensaje)
+    : AppException(HttpStatusCode.ServiceUnavailable, codigo, mensaje);

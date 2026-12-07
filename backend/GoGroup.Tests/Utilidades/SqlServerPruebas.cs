@@ -41,7 +41,7 @@ public sealed class SqlServerPruebas : IAsyncDisposable
     public static string Cadena(string baseDatos) =>
         new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("GOGROUP_TEST_SQL")
             ?? @"Server=localhost\SQLEXPRESS;Integrated Security=True;TrustServerCertificate=True")
-        { InitialCatalog = baseDatos, ConnectTimeout = 30 }.ConnectionString;
+        { InitialCatalog = baseDatos, ConnectTimeout = 90 }.ConnectionString;
 
     public static async Task<SqlServerPruebas> CrearAsync()
     {
@@ -51,9 +51,12 @@ public sealed class SqlServerPruebas : IAsyncDisposable
         return p;
     }
 
-    /// <summary>Un DbContext nuevo, como el que recibe cada petición HTTP.</summary>
+    /// <summary>
+    /// Un DbContext nuevo, como el que recibe cada petición HTTP. Tiempos largos: en una laptop con poca
+    /// memoria, crear la base y abrir varias conexiones a la vez puede tardar más de un minuto.
+    /// </summary>
     public GoGroupDbContext Contexto() =>
-        new(new DbContextOptionsBuilder<GoGroupDbContext>().UseSqlServer(Cadena(_nombre)).Options);
+        new(new DbContextOptionsBuilder<GoGroupDbContext>().UseSqlServer(Cadena(_nombre), o => o.CommandTimeout(180)).Options);
 
     public async ValueTask DisposeAsync()
     {

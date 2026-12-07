@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "GO-GROUP · Fase final",
-    "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). Se genera con docs/postman/generar_fase_final.py.",
+    "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). Se genera con docs/postman/generar_fase_final.py.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -4095,6 +4095,95 @@
                 "exec": [
                   "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
                   "pm.test(\"error.code = ARTICULO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().error.code).to.eql(\"ARTICULO_NO_ENCONTRADO\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Convertidor de monedas (RF-21)",
+      "item": [
+        {
+          "name": "Tipos de cambio del día",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/monedas/tipos-cambio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "monedas",
+                "tipos-cambio"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenParticipante}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().data;",
+                  "pm.test(\"Base MXN y 6 monedas\", () => pm.expect(Object.keys(t.tasas)).to.eql([\"MXN\", \"USD\", \"EUR\", \"CAD\", \"GBP\", \"JPY\"]));",
+                  "pm.test(\"1 MXN = 1 MXN\", () => pm.expect(t.tasas.MXN).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin sesión (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/monedas/tipos-cambio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "monedas",
+                "tipos-cambio"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }

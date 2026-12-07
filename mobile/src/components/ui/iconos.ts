@@ -8,6 +8,7 @@ export type { LucideIcon } from 'lucide-react-native';
 
 export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
 export { default as ArrowRight } from 'lucide-react-native/icons/arrow-right';
+export { default as ArrowUpDown } from 'lucide-react-native/icons/arrow-up-down';
 export { default as Banknote } from 'lucide-react-native/icons/banknote';
 export { default as BedDouble } from 'lucide-react-native/icons/bed-double';
 export { default as CalendarDays } from 'lucide-react-native/icons/calendar-days';
@@ -17,6 +18,8 @@ export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right
 export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as Clock } from 'lucide-react-native/icons/clock';
+export { default as CloudOff } from 'lucide-react-native/icons/cloud-off';
+export { default as Coins } from 'lucide-react-native/icons/coins';
 export { default as Compass } from 'lucide-react-native/icons/compass';
 export { default as Dices } from 'lucide-react-native/icons/dices';
 export { default as EllipsisVertical } from 'lucide-react-native/icons/ellipsis-vertical';

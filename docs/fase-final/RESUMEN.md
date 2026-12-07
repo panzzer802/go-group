@@ -1149,3 +1149,66 @@ nueva) y toda la regresión anterior en verde.
 6. Con "Probar la demo": la lista se ve, pero no se puede marcar ni agregar.
 
 **Capturas:** lista con la barra de avance, hoja de edición con los avatares y la lista vacía de un viaje nuevo.
+
+## RF-21 · Convertidor de monedas
+
+Rama `feature/rf21-monedas`. **Sin cambios de esquema**: el último tipo de cambio se guarda en
+`backend/GoGroup.Api/App_Data/tipos-cambio.json`, que queda fuera de Git.
+
+### Qué se hizo
+
+- **`GET /api/monedas/tipos-cambio`** (con sesión) consulta Frankfurter (`api.frankfurter.dev`), una API gratuita y sin
+  clave con datos del Banco Central Europeo. Base MXN y 6 monedas: MXN, USD, EUR, CAD, GBP y JPY.
+  - Guarda el resultado **12 horas** en memoria y en el archivo, así que sobrevive a un reinicio.
+  - **Sin internet** entrega el último guardado con `desactualizado: true` y la hora en que se descargó. Tras una
+    falla espera 5 minutos antes de reintentar, para que no tarde 8 segundos en cada consulta.
+  - **Nunca descargado**: responde 503 `TIPOS_CAMBIO_NO_DISPONIBLES` con un mensaje en español.
+- **App:** pantalla "Convertidor" desde **Más → Convertidor de monedas** y desde el formulario de gasto
+  ("¿Pagaste en otra moneda? Conviértela"). Tiene el monto, chips de moneda, un botón para invertir que gira en el hilo
+  de UI, "1 USD = …", "Actualizado: 7 dic 2026, 10:19" y el aviso "Sin conexión: se usa el último tipo de cambio
+  guardado". Desde un gasto aparece **"Usar $X en el gasto"**, que llena el monto en pesos.
+  - La app también guarda la última respuesta en el celular. Si la laptop con la API no responde, usa esa copia. Si
+    nunca hubo una, muestra "Aún no hay tipo de cambio" con un botón para reintentar, no un error.
+- **Pruebas con SQL Server:** llevan `[Trait("Categoria", "Integracion")]` y tiempos más largos (conexión 90 s,
+  comandos 180 s). Con `dotnet test --filter "Categoria!=Integracion"` corren solo las unitarias.
+
+### Fragmento: la regla de la caché y del respaldo (`MonedaService`)
+
+```csharp
+if (_actual is not null && ahora - _actual.DescargadoEn < Vigencia)       // menos de 12 h
+    return ARespuesta(_actual, desactualizado: false);
+// … intenta descargar; si falla:
+return _actual is not null
+    ? ARespuesta(_actual, desactualizado: true)                             // el último guardado
+    : throw new ServicioNoDisponibleException(CodigosError.TiposCambioNoDisponibles, "…Conéctate a internet…");
+```
+
+### Pruebas
+
+- `dotnet test`: 110/110. Las 108 unitarias solas tardan 7 s.
+- 5 pruebas nuevas: caché de 12 h, respaldo sin internet, 503, espera de 5 minutos tras una falla y una sola descarga
+  aunque lleguen 10 peticiones a la vez.
+- `verificar-monedas.py` en vivo en 3 modos:
+  - con internet: 8/8;
+  - sin internet con un archivo de hace 13 h: 8/8, desactualizado;
+  - nunca descargado: 3/3, 503.
+- Postman 85/85, `tsc` sin errores y bundle de Android de 7.2 MB.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-21 | 6 monedas: MXN, USD, EUR, CAD, GBP y JPY. | Las que nombra el documento; "entre otras" no estaba definido. |
+| 2 | 2.4 API | `GET /api/monedas/tipos-cambio` pide sesión, aunque no es de un viaje. | Evita que cualquiera use la API como intermediario gratis. La demo de invitado sí la consulta. |
+| 3 | 2.3 Errores | Nuevo `TIPOS_CAMBIO_NO_DISPONIBLES` (503). | Sin internet y sin nada guardado. |
+| 4 | 2.6 Seguridad | Sin internet se usa el último tipo de cambio guardado (servidor y celular) y se muestra cuándo se descargó. | Pedido para la feria, donde puede no haber internet. |
+| 5 | 2.2 Pantallas | El convertidor se abre también desde el formulario de gasto y llena el monto en pesos. | Los gastos se guardan en MXN (RNF-05). |
+
+### Qué probar en el celular
+
+1. Más → Convertidor: 100 USD → MXN. Cambiar de moneda con los chips y tocar el botón de invertir.
+2. Nuevo gasto → "¿Pagaste en otra moneda? Conviértela" → 20 USD → "Usar $… en el gasto": el monto queda en pesos.
+3. Sin internet en la laptop (o con la API apagada): el convertidor sigue funcionando y dice "Sin conexión".
+4. Escribir "12,5" (con coma) y un monto inválido como "1.234": el segundo debe mostrar el aviso.
+
+**Capturas:** el convertidor con resultado, el aviso "Sin conexión" y el botón "Usar … en el gasto".

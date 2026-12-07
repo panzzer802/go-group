@@ -365,3 +365,15 @@ export interface ArticuloEquipajePeticion {
   asignadoAId: number | null;
   empacado: boolean;
 }
+
+/** Tipos de cambio (RF-21): cuánto vale 1 MXN en cada moneda (MXN = 1). */
+export interface TiposCambio {
+  base: 'MXN';
+  /** Día del tipo de cambio (yyyy-MM-dd). */
+  fecha: string;
+  /** Cuándo lo descargó el servidor (UTC). */
+  actualizadoEn: string;
+  /** true si no se pudo consultar el del día y es el último guardado. */
+  desactualizado: boolean;
+  tasas: Record<string, number>;
+}
