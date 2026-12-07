@@ -5,12 +5,13 @@ import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { iconoCategoria } from '../../components/trip/categorias';
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Encabezado, EstadoVacio, Fondo, Presionable, Skeleton, Texto } from '../../components/ui';
-import { Banknote, Check, Lock } from '../../components/ui/iconos';
+import { Banknote, Check, Coins, Lock } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
 import { useGasto, useGuardarGasto } from '../../hooks/useGastos';
 import { useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
 import { CATEGORIAS, gastoSchema, montoANumero, type GastoForm } from '../../schemas/gastoSchemas';
+import { useAppStore } from '../../store/appStore';
 import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro } from '../../types/dtos';
@@ -112,6 +113,15 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
     resolver: zodResolver(gastoSchema),
     defaultValues: { concepto: '', monto: '', categoria: 'Comida', pagadoPorId: usuario?.id ?? 0, participantesIds: [] },
   });
+
+  // Monto que regresa del convertidor (RF-21), ya en pesos.
+  const montoConvertido = useAppStore((s) => s.montoConvertido);
+  const usarMonto = useAppStore((s) => s.usarMonto);
+  useEffect(() => {
+    if (montoConvertido === null) return;
+    setValue('monto', montoConvertido, { shouldValidate: true });
+    usarMonto(null);
+  }, [montoConvertido, setValue, usarMonto]);
 
   // Gasto nuevo: por defecto participan todos los integrantes (CU-02, paso 4).
   useEffect(() => {
@@ -246,6 +256,17 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
                 />
               )}
             />
+            <Presionable
+              onPress={() => navigation.navigate('Convertidor', { desdeGasto: true, monto: montoValido ? montoTexto.trim() : undefined })}
+              accessibilityRole="button"
+              accessibilityHint="Abre el convertidor y regresa con el monto en pesos"
+              className="-mt-3 flex-row items-center gap-2 self-start"
+            >
+              <Coins size={16} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+              <Texto variante="secundario" className="text-acento">
+                ¿Pagaste en otra moneda? Conviértela
+              </Texto>
+            </Presionable>
 
             <View>
               <Texto variante="etiqueta" className="mb-2">

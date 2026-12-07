@@ -9,6 +9,9 @@ interface AppState {
   terminarSplash: () => void;
   destino: Destino | null;
   irA: (destino: Destino | null) => void;
+  /** Monto en pesos que el convertidor manda al formulario de gasto (RF-21). */
+  montoConvertido: string | null;
+  usarMonto: (monto: string | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -16,4 +19,6 @@ export const useAppStore = create<AppState>((set) => ({
   terminarSplash: () => set({ splashTerminada: true }),
   destino: null,
   irA: (destino) => set({ destino }),
+  montoConvertido: null,
+  usarMonto: (montoConvertido) => set({ montoConvertido }),
 }));

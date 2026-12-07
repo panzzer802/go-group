@@ -45,6 +45,8 @@ export type RootStackParamList = {
   DetallePlantilla: { id: number };
   /** Ruleta (RF-16); puede abrirse con opciones ya cargadas (p. ej. un empate en una votación). */
   Ruleta: { opciones?: string[] } | undefined;
+  /** Convertidor de monedas (RF-21). Desde un gasto ofrece usar el resultado en pesos. */
+  Convertidor: { monto?: string; desdeGasto?: boolean } | undefined;
   /** Panel de administración (RF-15, solo rol Admin). */
   Admin: undefined;
   FormularioPlantilla: { id?: number } | undefined;

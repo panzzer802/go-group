@@ -9,6 +9,7 @@ import { UnirseScreen } from '../screens/home/UnirseScreen';
 import { AdminScreen } from '../screens/admin/AdminScreen';
 import { FormularioPlantillaScreen } from '../screens/admin/FormularioPlantillaScreen';
 import { DetallePlantillaScreen } from '../screens/explore/DetallePlantillaScreen';
+import { ConvertidorScreen } from '../screens/home/ConvertidorScreen';
 import { RuletaScreen } from '../screens/home/RuletaScreen';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
@@ -59,6 +60,7 @@ export function RootNavigator() {
             <Stack.Screen name="FormularioViaje" component={invitado ? SoloLecturaScreen : FormularioViajeScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="DetallePlantilla" component={DetallePlantillaScreen} options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="Ruleta" component={RuletaScreen} options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="Convertidor" component={ConvertidorScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="Admin" component={AdminScreen} options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="FormularioPlantilla" component={FormularioPlantillaScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen

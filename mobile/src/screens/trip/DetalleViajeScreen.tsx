@@ -271,6 +271,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onVaca={irVaca}
               onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
               onEquipaje={() => navigation.navigate('Equipaje', { viajeId: v.id })}
+              onConvertidor={() => navigation.navigate('Convertidor')}
               ocupado={eliminar.isPending || quitar.isPending}
             />
           )}
