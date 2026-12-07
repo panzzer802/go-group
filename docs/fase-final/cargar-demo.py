@@ -126,6 +126,13 @@ def main():
     exigir(llamar("POST", f"/viajes/{vid}/notas", jesus, {"contenido": "Reservé mesa para 4 a las 20:30.", "actividadId": actividades[1]["id"]}), 201)
     exigir(llamar("POST", f"/viajes/{vid}/notas", luis, {"contenido": "Lleven bloqueador y efectivo para la lancha.", "actividadId": actividades[2]["id"]}), 201)
 
+    # Lista de equipaje (RF-22): asignada y con algo ya empacado
+    for token, nombre, quien, empacado in ((jose, "Bocina portátil", jesus_id, True), (ana, "Bloqueador solar", ana_id, True),
+                                          (luis, "Hielera", luis_id, False), (jesus, "Toallas de playa", None, False),
+                                          (jose, "Efectivo para la lancha", jose_id, False)):
+        exigir(llamar("POST", f"/viajes/{vid}/equipaje", token, {"nombre": nombre, "asignadoAId": quien, "empacado": empacado}), 201)
+    print("Equipaje: 5 artículos, 2 empacados")
+
     # Gastos (algunos opcionales: no todos participan)
     todos = [jose_id, jesus_id, ana_id, luis_id]
     gastos = [

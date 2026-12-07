@@ -346,3 +346,22 @@ export interface PlantillaPeticion {
   activa: boolean;
   actividades: { dia: number; hora: string | null; titulo: string; costoEstimado: number | null }[];
 }
+
+/** Artículo de la lista de equipaje compartida (RF-22). */
+export interface ArticuloEquipaje {
+  id: number;
+  viajeId: number;
+  nombre: string;
+  /** Quién lo lleva; null = sin asignar (siempre en un viaje individual). */
+  asignadoAId: number | null;
+  asignadoANombre: string | null;
+  empacado: boolean;
+  creadoPorId: number;
+  creadoPorNombre: string;
+}
+
+export interface ArticuloEquipajePeticion {
+  nombre: string;
+  asignadoAId: number | null;
+  empacado: boolean;
+}

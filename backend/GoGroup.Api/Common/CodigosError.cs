@@ -78,4 +78,9 @@ public static class CodigosError
     // Administración (RF-15)
     public const string NoPuedeDesactivarse = "NO_PUEDE_DESACTIVARSE";
     public const string PlantillaInvalida = "PLANTILLA_INVALIDA";
+
+    // Lista de equipaje (RF-22)
+    public const string ArticuloNoEncontrado = "ARTICULO_NO_ENCONTRADO";
+    public const string AsignadoNoEsMiembro = "ASIGNADO_NO_ES_MIEMBRO";
+    public const string EquipajeLleno = "EQUIPAJE_LLENO";
 }

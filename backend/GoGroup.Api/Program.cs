@@ -59,6 +59,7 @@ builder.Services.AddScoped<IVotacionRepository, VotacionRepository>();
 builder.Services.AddScoped<IAportacionRepository, AportacionRepository>();
 builder.Services.AddScoped<IPaseListaRepository, PaseListaRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<IEquipajeRepository, EquipajeRepository>();
 // Archivos subidos: hoy en disco; para Azure Blob Storage basta con registrar otra implementación aquí.
 builder.Services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
 // Services (reglas de negocio)
@@ -74,6 +75,7 @@ builder.Services.AddScoped<IVotacionService, VotacionService>();
 builder.Services.AddScoped<IAportacionService, AportacionService>();
 builder.Services.AddScoped<IPaseListaService, PaseListaService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IEquipajeService, EquipajeService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

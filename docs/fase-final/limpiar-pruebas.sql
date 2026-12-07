@@ -29,6 +29,8 @@ DELETE FROM Notas WHERE ViajeId IN (SELECT Id FROM @Viajes);
 DELETE FROM Viajes WHERE Id IN (SELECT Id FROM @Viajes);
 
 -- Lo que esos usuarios dejaron en viajes ajenos.
+DELETE FROM ArticulosEquipaje WHERE CreadoPorId IN (SELECT Id FROM @Usuarios);
+UPDATE ArticulosEquipaje SET AsignadoAId = NULL WHERE AsignadoAId IN (SELECT Id FROM @Usuarios);
 DELETE FROM Votos WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 DELETE FROM ConfirmacionesPase WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 DELETE FROM Notas WHERE UsuarioId IN (SELECT Id FROM @Usuarios);

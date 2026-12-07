@@ -5,7 +5,7 @@ import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro, ViajeDetalle } from '../../types/dtos';
 import { duracionDias, pesos, rangoFechas } from '../../utils/formato';
 import { Avatar, BotonAnimado, BotonIcono, CodigoQr, Texto } from '../ui';
-import { CalendarDays, Clock, Dices, LogOut, Megaphone, Pencil, PiggyBank, Share2, Trash2, UserMinus, Wallet, type LucideIcon } from '../ui/iconos';
+import { CalendarDays, Clock, Dices, LogOut, Luggage, Megaphone, Pencil, PiggyBank, Share2, Trash2, UserMinus, Wallet, type LucideIcon } from '../ui/iconos';
 
 const MAX_INTEGRANTES = 8;
 
@@ -85,11 +85,12 @@ interface Props {
   onRuleta: () => void;
   onVaca: () => void;
   onPaseLista: () => void;
+  onEquipaje: () => void;
   ocupado: boolean;
 }
 
 /** Pestaña "Más": herramientas del grupo, datos del viaje, código con QR, integrantes y acciones. */
-export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, onVaca, onPaseLista, ocupado }: Props) {
+export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, onVaca, onPaseLista, onEquipaje, ocupado }: Props) {
   const soyOrganizador = viaje.miRol === 'Organizador';
   const grupal = viaje.tipo === 'Grupal';
   return (
@@ -101,6 +102,7 @@ export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuita
             <BotonAnimado titulo="Pase de lista" icono={Megaphone} variante="secundario" onPress={onPaseLista} />
           </>
         ) : null}
+        <BotonAnimado titulo="Lista de equipaje" icono={Luggage} variante="secundario" onPress={onEquipaje} />
         <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
       </View>
 
