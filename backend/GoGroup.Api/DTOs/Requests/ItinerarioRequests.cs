@@ -15,7 +15,11 @@ public sealed record ActividadRequest(
     [StringLength(150, ErrorMessage = "El lugar admite como máximo 150 caracteres.")]
     string? Lugar,
     [Range(0, 99_999_999.99, ErrorMessage = "El costo estimado no puede ser negativo.")]
-    decimal? CostoEstimado);
+    decimal? CostoEstimado,
+    [Range(-90, 90, ErrorMessage = "La latitud debe estar entre -90 y 90.")]
+    decimal? Latitud = null,
+    [Range(-180, 180, ErrorMessage = "La longitud debe estar entre -180 y 180.")]
+    decimal? Longitud = null);
 
 /// <summary>Crear una nota ligada a una actividad o a un día del viaje (RF-08).</summary>
 public sealed record NotaRequest(

@@ -1,5 +1,5 @@
 import type { ApiResponse } from '../types/api';
-import type { Actividad, ActividadPeticion, FiltroNotas, Nota, NotaPeticion } from '../types/dtos';
+import type { Actividad, ActividadPeticion, FiltroNotas, Lugar, Nota, NotaPeticion } from '../types/dtos';
 import { api, desenvolver } from './api';
 
 /** Itinerario (RF-07) y notas (RF-08). */
@@ -23,6 +23,10 @@ export const itinerarioService = {
 
   crearNota: async (viajeId: number, datos: NotaPeticion) =>
     desenvolver(await api.post<ApiResponse<Nota>>(`/viajes/${viajeId}/notas`, datos)),
+
+  /** Buscar un lugar por nombre (RF-18); "cerca" es el destino del viaje. */
+  buscarLugares: async (q: string, cerca?: string) =>
+    desenvolver(await api.get<ApiResponse<Lugar[]>>('/lugares/buscar', { params: { q, cerca } })),
 
   eliminarNota: async (id: number) => {
     await api.delete(`/notas/${id}`);

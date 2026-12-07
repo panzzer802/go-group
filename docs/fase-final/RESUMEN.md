@@ -1212,3 +1212,82 @@ return _actual is not null
 4. Escribir "12,5" (con coma) y un monto inválido como "1.234": el segundo debe mostrar el aviso.
 
 **Capturas:** el convertidor con resultado, el aviso "Sin conexión" y el botón "Usar … en el gasto".
+
+## RF-18 · Mapa del itinerario
+
+Rama `feature/rf18-mapa`.
+
+### Qué se hizo
+
+- **Migración `20261207163815_AgregarUbicacionActividades`:** agrega `Latitud` y `Longitud` opcionales a `Actividades`
+  (DECIMAL(9,6)), con una restricción CHECK de "las dos o ninguna" y rangos válidos. Las actividades que ya existían se
+  conservan sin ubicación; no se borra nada.
+- **`POST/PUT` de actividades** aceptan `latitud` y `longitud`. Si llega solo una, responde 400 `UBICACION_INCOMPLETA`.
+  Se guardan con 6 decimales (unos 11 cm).
+- **`GET /api/lugares/buscar?q=…&cerca=…`** busca en Nominatim de OpenStreetMap, gratis y sin clave, desde el backend.
+  - Respeta su regla de **1 petición por segundo** para todo el servidor: las búsquedas se forman en fila.
+  - Guarda cada búsqueda en caché 7 días.
+  - Busca primero cerca del destino del viaje ("Faro, Mazatlán, Sinaloa"); si ahí no hay nada, en cualquier parte.
+  - Límite de 30 búsquedas por minuto por usuario. Sin conexión responde 503 `LUGARES_NO_DISPONIBLES`.
+- **App:**
+  - En el formulario de actividad, "Agregar ubicación en el mapa" abre una pantalla con buscador (espera 600 ms
+    después de escribir) y mapa. Tocar el mapa o arrastrar el marcador ajusta el punto. Si el campo "Lugar" está
+    vacío, se llena con el nombre encontrado. También se puede quitar la ubicación.
+  - En el itinerario, el selector **Lista | Mapa** muestra el mapa del día. Los marcadores están numerados en el
+    orden de la hora y una línea punteada los une. Al tocar uno aparece la actividad con su botón de notas. Las
+    actividades sin ubicación se listan abajo ("Sin ubicación").
+  - El mapa usa un estilo oscuro.
+  - **Sin internet:** se muestra la lista del día con el aviso "Sin internet: el mapa no se puede mostrar". Si el mapa
+    nativo falla, un límite de errores deja la lista en lugar de cerrar la app.
+- **Demo:** las 7 actividades de "Mazatlán con la banda" tienen coordenadas reales de OpenStreetMap. Se agregan 4
+  actividades ubicadas (Hotel Belmar, Embarcadero, Glorieta Sánchez Taboada y Cerro del Vigía) y "Regreso a casa" sin
+  ubicación, para que se vea la lista "Sin ubicación".
+- **Dependencia nueva:** `react-native-maps` 1.29.11, la versión de Expo SDK 58. Funciona en Expo Go; el APK
+  necesitará una clave de Google Maps (pendiente para la fase de Play Store).
+
+### Fragmento: 1 petición por segundo a Nominatim (`LugarService`)
+
+```csharp
+await _fila.WaitAsync(ct);
+var espera = _ultimaPeticion + Intervalo - reloj.GetUtcNow().UtcDateTime;
+if (espera > TimeSpan.Zero) await Task.Delay(espera, reloj, ct);
+```
+
+### Pruebas
+
+- `dotnet test`: 116/116; las 114 unitarias corren solas en 8 s. 6 pruebas nuevas:
+  - ubicación con 6 decimales y que se puede quitar;
+  - 400 si falta latitud o longitud;
+  - búsqueda primero cerca del destino y caché;
+  - búsqueda en cualquier parte si cerca no hay nada;
+  - 3 búsquedas a la vez tardan al menos 2 s;
+  - 400 con texto corto y 503 con mensaje claro sin conexión.
+- `verificar-mapa.py` 24/24 contra la API real (con Nominatim de verdad), Postman 90/90 y toda la regresión sin fallas.
+- `tsc` sin errores y bundle de Android de 7.3 MB.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.5 Datos | `Actividades` gana `Latitud` y `Longitud` opcionales (DECIMAL(9,6)) con CHECK de "las dos o ninguna". | RF-18 necesita el punto de cada actividad. |
+| 2 | 2.4 API | Nuevo `GET /api/lugares/buscar` (Nominatim, 1 petición/s, caché de 7 días, 30 búsquedas por minuto por usuario). | Ubicar una actividad escribiendo el nombre del lugar. No estaba en la tabla de endpoints. |
+| 3 | 2.3 Errores | Nuevos `UBICACION_INCOMPLETA` (400) y `LUGARES_NO_DISPONIBLES` (503). | Validación y caso sin internet. |
+| 4 | 1.7 RF-18 | "La ruta entre ellas" es una línea recta punteada en el orden de la hora, no una ruta por calles. | Una ruta por calles necesita un servicio de rutas con clave o de pago. |
+| 5 | 1.7 RF-18 | Las actividades sin ubicación se listan bajo el mapa; sin internet se muestra la lista del día con un aviso. | Que la pestaña siempre sirva, también en la feria. |
+| 6 | 2.1 Librerías | El documento planeaba `expo-location`; no se usó. | No hace falta la ubicación del celular para ubicar actividades. Se agregará si llega la función de avisos de salida. |
+
+### Qué probar en el celular
+
+1. Viaje de la demo → Itinerario → **Mapa**. Revisar cada día:
+   - día 1: 3 puntos (hotel, Malecón y cena);
+   - día 3: 4 puntos;
+   - día 4: el acuario arriba y "Regreso a casa" en "Sin ubicación".
+2. Tocar un número: aparece la actividad; "Ver notas" abre sus notas.
+3. Editar una actividad → "Agregar ubicación en el mapa" → buscar "Plazuela Machado" → elegir → tocar otro punto del
+   mapa para ajustarlo → "Usar esta ubicación" → Guardar. En el mapa del día aparece el punto nuevo.
+4. Apagar los datos y el Wi-Fi del celular con el itinerario abierto en "Mapa": debe quedar la lista con el aviso, sin
+   cerrarse.
+5. Revisar que el mapa no se mueva solo al hacer scroll en la página.
+
+**Capturas:** el mapa del día con los números y la línea, el detalle de una actividad elegida, el buscador con
+resultados y la pestaña sin internet.

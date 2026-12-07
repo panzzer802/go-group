@@ -79,3 +79,15 @@ export function useEliminarNota(viajeId: number, filtro: FiltroNotas) {
     onSuccess: invalidar,
   });
 }
+
+/** Buscar lugares (RF-18). El servidor guarda los resultados; aquí no se repite la misma búsqueda. */
+export function useBuscarLugares(q: string, cerca: string | undefined) {
+  return useQuery({
+    queryKey: ['lugares', q.toLowerCase(), cerca ?? ''],
+    queryFn: () => itinerarioService.buscarLugares(q, cerca),
+    enabled: q.length >= 3,
+    staleTime: Infinity,
+    gcTime: 60 * 60 * 1000,
+    retry: 0,
+  });
+}

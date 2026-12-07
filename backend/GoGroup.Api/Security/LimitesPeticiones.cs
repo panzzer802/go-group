@@ -17,6 +17,8 @@ public sealed class LimitesSettings
     public int Invitado { get; set; } = 30;
     public int Unirse { get; set; } = 10;
     public int Subidas { get; set; } = 10;
+    /// <summary>Búsquedas de lugares (RF-18): Nominatim solo admite 1 por segundo para todo el servidor.</summary>
+    public int Lugares { get; set; } = 30;
 }
 
 /// <summary>
@@ -26,7 +28,7 @@ public sealed class LimitesSettings
 /// </summary>
 public static class LimitesPeticiones
 {
-    public const string Login = "login", Registro = "registro", Invitado = "invitado", Unirse = "unirse", Subidas = "subidas";
+    public const string Login = "login", Registro = "registro", Invitado = "invitado", Unirse = "unirse", Subidas = "subidas", Lugares = "lugares";
 
     public static IServiceCollection AgregarLimites(this IServiceCollection servicios, IConfiguration config)
     {
@@ -34,7 +36,7 @@ public static class LimitesPeticiones
         return servicios.AddRateLimiter(o =>
         {
             foreach (var (nombre, porMinuto) in new[]
-                     { (Login, l.Login), (Registro, l.Registro), (Invitado, l.Invitado), (Unirse, l.Unirse), (Subidas, l.Subidas) })
+                     { (Login, l.Login), (Registro, l.Registro), (Invitado, l.Invitado), (Unirse, l.Unirse), (Subidas, l.Subidas), (Lugares, l.Lugares) })
             {
                 o.AddPolicy(nombre, ctx => RateLimitPartition.GetFixedWindowLimiter(
                     ctx.User.FindFirst(Claims.Id)?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "desconocido",

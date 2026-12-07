@@ -22,6 +22,8 @@ export type TripStackParamList = {
   Equipaje: { viajeId: number };
   /** Hoja para editar, asignar o eliminar un artículo. */
   ArticuloEquipaje: { viajeId: number; articuloId: number };
+  /** Elegir la ubicación de una actividad (RF-18). Regresa el resultado por appStore. */
+  SelectorUbicacion: { viajeId: number; latitud?: number; longitud?: number; lugar?: string };
 };
 
 /** Pestañas principales (MainTabs). */

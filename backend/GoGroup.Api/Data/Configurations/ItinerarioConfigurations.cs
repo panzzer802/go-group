@@ -8,7 +8,12 @@ public class ActividadConfiguration : IEntityTypeConfiguration<Actividad>
 {
     public void Configure(EntityTypeBuilder<Actividad> b)
     {
-        b.ToTable("Actividades", t => t.HasCheckConstraint("CK_Actividades_CostoEstimado", "[CostoEstimado] >= 0"));
+        b.ToTable("Actividades", t =>
+        {
+            t.HasCheckConstraint("CK_Actividades_CostoEstimado", "[CostoEstimado] >= 0");
+            t.HasCheckConstraint("CK_Actividades_Coordenadas",
+                "([Latitud] IS NULL AND [Longitud] IS NULL) OR ([Latitud] BETWEEN -90 AND 90 AND [Longitud] BETWEEN -180 AND 180)");
+        });
         b.HasKey(a => a.Id);
         b.Property(a => a.Titulo).HasMaxLength(100).IsRequired();
         b.Property(a => a.Descripcion).HasMaxLength(500);
@@ -16,6 +21,9 @@ public class ActividadConfiguration : IEntityTypeConfiguration<Actividad>
         b.Property(a => a.HoraInicio).HasColumnType("time");
         b.Property(a => a.Lugar).HasMaxLength(150);
         b.Property(a => a.CostoEstimado).EsDinero();
+        // 6 decimales ≈ 11 cm: de sobra para un punto en el mapa.
+        b.Property(a => a.Latitud).HasPrecision(9, 6);
+        b.Property(a => a.Longitud).HasPrecision(9, 6);
 
         b.HasOne(a => a.Viaje).WithMany(v => v.Actividades).HasForeignKey(a => a.ViajeId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(a => a.CreadoPor).WithMany().HasForeignKey(a => a.CreadoPorId).OnDelete(DeleteBehavior.Restrict);
