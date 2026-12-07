@@ -323,6 +323,17 @@ equipaje = {
     ],
 }
 
+monedas = {
+    "name": "7. Convertidor de monedas (RF-21)",
+    "item": [
+        peticion("Tipos de cambio del día", "GET", "api/monedas/tipos-cambio", "tokenParticipante",
+                 pruebas=[status(200), "const t = pm.response.json().data;",
+                          'pm.test("Base MXN y 6 monedas", () => pm.expect(Object.keys(t.tasas)).to.eql(["MXN", "USD", "EUR", "CAD", "GBP", "JPY"]));',
+                          'pm.test("1 MXN = 1 MXN", () => pm.expect(t.tasas.MXN).to.eql(1));']),
+        peticion("Sin sesión (401)", "GET", "api/monedas/tipos-cambio", pruebas=[status(401)]),
+    ],
+}
+
 limpieza = {
     "name": "9. Limpieza",
     "item": [
@@ -340,12 +351,12 @@ coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). "
                        "Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 

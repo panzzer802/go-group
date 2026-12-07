@@ -13,8 +13,8 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 | `docs/` | Documentación general v1.3, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
 
 **Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
-varios organizadores y vista de calendario). De los 7 nuevos de la v1.3 (RF-18 a RF-24) está hecho RF-22, la lista
-de equipaje. En total: 53 endpoints, 26 pantallas y 105 casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
+varios organizadores y vista de calendario). De los 7 nuevos de la v1.3 (RF-18 a RF-24) están hechos RF-22 (lista de
+equipaje) y RF-21 (convertidor de monedas). En total: 54 endpoints, 27 pantallas y 110 casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -127,7 +127,8 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 105 casos xUnit (dos usan SQL Server real y se omiten si no está)
+dotnet test                                   # 110 casos xUnit (dos usan SQL Server real y se omiten si no está)
+dotnet test --filter "Categoria!=Integracion" # solo las unitarias (108, segundos; sin SQL Server)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -139,6 +140,7 @@ python docs/fase-final/verificar-catalogo-votaciones.py http://localhost:5080 # 
 python docs/fase-final/verificar-vaca-pase-admin.py http://localhost:5080     # 57 casos (multipart; admin con GOGROUP_ADMIN_PASSWORD)
 python docs/fase-final/verificar-accesorios.py http://localhost:5080          # 11 casos
 python docs/fase-final/verificar-equipaje.py http://localhost:5080            # 29 casos (RF-22)
+python docs/fase-final/verificar-monedas.py http://localhost:5080             # 8 casos (RF-21; opciones sin internet en el script)
 python docs/semana3/verificar-itinerario.py http://localhost:5080             # 13 casos
 bash docs/semana2/verificar-flujo.sh http://localhost:5080                    # flujo de la semana 2 con curl
 python docs/fase-final/verificar-feria.py http://localhost:5080               # 29 casos; córrelo al final y solo
