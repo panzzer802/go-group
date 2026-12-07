@@ -28,4 +28,5 @@ public class Viaje
     public ICollection<Aportacion> Aportaciones { get; set; } = new List<Aportacion>();
     public ICollection<Votacion> Votaciones { get; set; } = new List<Votacion>();
     public ICollection<PaseLista> PasesLista { get; set; } = new List<PaseLista>();
+    public ICollection<ArticuloEquipaje> Equipaje { get; set; } = new List<ArticuloEquipaje>();
 }

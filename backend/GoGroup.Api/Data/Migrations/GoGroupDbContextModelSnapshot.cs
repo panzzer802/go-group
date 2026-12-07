@@ -328,6 +328,49 @@ namespace GoGroup.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GoGroup.Api.Models.Entities.ArticuloEquipaje", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AsignadoAId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CreadoPorId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Empacado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("ViajeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsignadoAId");
+
+                    b.HasIndex("CreadoPorId");
+
+                    b.HasIndex("ViajeId");
+
+                    b.ToTable("ArticulosEquipaje", (string)null);
+                });
+
             modelBuilder.Entity("GoGroup.Api.Models.Entities.ConfirmacionPase", b =>
                 {
                     b.Property<int>("PaseListaId")
@@ -961,6 +1004,32 @@ namespace GoGroup.Api.Data.Migrations
                     b.Navigation("Viaje");
                 });
 
+            modelBuilder.Entity("GoGroup.Api.Models.Entities.ArticuloEquipaje", b =>
+                {
+                    b.HasOne("GoGroup.Api.Models.Entities.Usuario", "AsignadoA")
+                        .WithMany()
+                        .HasForeignKey("AsignadoAId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GoGroup.Api.Models.Entities.Usuario", "CreadoPor")
+                        .WithMany()
+                        .HasForeignKey("CreadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GoGroup.Api.Models.Entities.Viaje", "Viaje")
+                        .WithMany("Equipaje")
+                        .HasForeignKey("ViajeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AsignadoA");
+
+                    b.Navigation("CreadoPor");
+
+                    b.Navigation("Viaje");
+                });
+
             modelBuilder.Entity("GoGroup.Api.Models.Entities.ConfirmacionPase", b =>
                 {
                     b.HasOne("GoGroup.Api.Models.Entities.PaseLista", "PaseLista")
@@ -1221,6 +1290,8 @@ namespace GoGroup.Api.Data.Migrations
                     b.Navigation("Actividades");
 
                     b.Navigation("Aportaciones");
+
+                    b.Navigation("Equipaje");
 
                     b.Navigation("Gastos");
 
