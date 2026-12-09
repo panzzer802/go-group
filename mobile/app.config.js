@@ -1,0 +1,44 @@
+/**
+ * Configuración dinámica: parte de app.json y agrega lo que sale de variables de EAS (nunca del repo).
+ *
+ * - GOOGLE_MAPS_API_KEY: clave de Google Maps para Android (RF-18). Sin ella, el mapa nativo de Android
+ *   se cierra al abrir, así que la app lo oculta y muestra la lista del día (extra.mapasDisponibles).
+ * - GOOGLE_SERVICES_JSON: archivo de Firebase para las notificaciones push (RF-19). En EAS es una
+ *   variable de tipo archivo; en local se usa mobile/google-services.json si existe (está en .gitignore).
+ *
+ * Crear las variables (una sola vez):
+ *   eas env:create --name GOOGLE_MAPS_API_KEY --value "<clave>" --environment preview --visibility secret
+ *   eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment preview --visibility secret
+ */
+const fs = require('fs');
+const path = require('path');
+
+module.exports = ({ config }) => {
+  const claveMapas = process.env.GOOGLE_MAPS_API_KEY || '';
+  const googleServices =
+    process.env.GOOGLE_SERVICES_JSON || (fs.existsSync(path.join(__dirname, 'google-services.json')) ? './google-services.json' : undefined);
+
+  return {
+    ...config,
+    android: {
+      ...config.android,
+      ...(googleServices ? { googleServicesFile: googleServices } : {}),
+    },
+    plugins: [
+      ...config.plugins.filter((p) => p !== 'expo-build-properties'),
+      [
+        'expo-build-properties',
+        {
+          // La app habla con la API de la laptop por HTTP en la red local (feria y pruebas).
+          android: { usesCleartextTraffic: true },
+        },
+      ],
+      ...(claveMapas ? [['react-native-maps', { androidGoogleMapsApiKey: claveMapas }]] : []),
+    ],
+    extra: {
+      ...config.extra,
+      // En Android, el mapa solo se muestra si la compilación trae la clave. En Expo Go siempre funciona.
+      mapasDisponibles: Boolean(claveMapas),
+    },
+  };
+};

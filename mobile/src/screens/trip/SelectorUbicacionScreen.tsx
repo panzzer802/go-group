@@ -15,7 +15,7 @@ import type { PantallaViaje } from '../../navigation/tipos';
 import { useAppStore } from '../../store/appStore';
 import { colores, familias, MAX_ESCALA_LETRA, TRAZO_ICONO } from '../../theme';
 import type { Lugar } from '../../types/dtos';
-import { ESTILO_MAPA_OSCURO, puntoDe, REGION_MEXICO, regionDe, tieneUbicacion, type Punto } from '../../utils/mapa';
+import { ESTILO_MAPA_OSCURO, MAPAS_DISPONIBLES, puntoDe, REGION_MEXICO, regionDe, tieneUbicacion, type Punto } from '../../utils/mapa';
 
 /** El texto deja de cambiar 600 ms antes de buscar (Nominatim admite 1 búsqueda por segundo). */
 function useRetrasado(valor: string, ms = 600) {
@@ -40,7 +40,7 @@ export function SelectorUbicacionScreen({ navigation, route }: PantallaViaje<'Se
   const red = Network.useNetworkState();
   const sinInternet = red.isConnected === false || red.isInternetReachable === false;
   const mapa = useRef<MapView>(null);
-  const [falloMapa, setFalloMapa] = useState(false);
+  const [falloMapa, setFalloMapa] = useState(!MAPAS_DISPONIBLES);
 
   const inicial = latitud != null && longitud != null ? { latitude: latitud, longitude: longitud } : null;
   const [punto, setPunto] = useState<Punto | null>(inicial);

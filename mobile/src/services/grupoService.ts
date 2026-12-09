@@ -1,6 +1,7 @@
 import type { ApiResponse } from '../types/api';
 import type { Aportacion, PaseLista, VacaDetalle } from '../types/dtos';
-import { api, API_URL, desenvolver } from './api';
+import { urlServidor } from '../store/servidorStore';
+import { api, desenvolver } from './api';
 import { useAuthStore } from '../store/authStore';
 
 /** Foto elegida con expo-image-picker. */
@@ -49,5 +50,5 @@ export const grupoService = {
  */
 export function fuenteComprobante(ruta: string) {
   const token = useAuthStore.getState().token;
-  return { uri: `${API_URL}${ruta}`, headers: token ? { Authorization: `Bearer ${token}` } : undefined };
+  return { uri: `${urlServidor()}${ruta}`, headers: token ? { Authorization: `Bearer ${token}` } : undefined };
 }

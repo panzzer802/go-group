@@ -43,6 +43,8 @@ export type RootStackParamList = {
   Splash: undefined;
   Login: undefined;
   Registro: undefined;
+  /** Dirección de la API (se puede abrir con o sin sesión). */
+  Servidor: undefined;
   // App
   Main: NavigatorScreenParams<MainTabsParamList>;
   Viaje: NavigatorScreenParams<TripStackParamList>;

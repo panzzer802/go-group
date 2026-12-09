@@ -10,6 +10,7 @@ import { AdminScreen } from '../screens/admin/AdminScreen';
 import { FormularioPlantillaScreen } from '../screens/admin/FormularioPlantillaScreen';
 import { DetallePlantillaScreen } from '../screens/explore/DetallePlantillaScreen';
 import { ConvertidorScreen } from '../screens/home/ConvertidorScreen';
+import { ServidorScreen } from '../screens/profile/ServidorScreen';
 import { RuletaScreen } from '../screens/home/RuletaScreen';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
@@ -70,6 +71,8 @@ export function RootNavigator() {
             />
           </Stack.Group>
         )}
+        {/* Con o sin sesión: en la feria la IP de la laptop puede cambiar antes de iniciar sesión. */}
+        <Stack.Screen name="Servidor" component={ServidorScreen} options={{ animation: 'slide_from_right' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
