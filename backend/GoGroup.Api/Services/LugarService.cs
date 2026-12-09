@@ -54,6 +54,30 @@ public sealed class LugarService(ILugaresExternos externos, TimeProvider reloj, 
         }
     }
 
+    public async Task<LugarResponse?> UbicarAsync(string lugar, string destino, CancellationToken ct = default)
+    {
+        var q = $"{lugar.Trim()}, {destino.Trim()}";
+        if (q.Length > MaxCaracteres * 2) return null;
+        var clave = $"ubicar|{q}".ToLowerInvariant();
+        if (_cache.TryGetValue(clave, out var guardado) && reloj.GetUtcNow().UtcDateTime - guardado.Guardado < VigenciaCache)
+            return guardado.Lugares.FirstOrDefault();
+        try
+        {
+            var lista = await ConsultarAsync(q, ct);
+            var lugares = lista.Take(1).Select(l => new LugarResponse(l.Nombre, l.Direccion, l.Latitud, l.Longitud)).ToList();
+            if (_cache.Count >= MaxEntradasCache) _cache.Clear();
+            _cache[clave] = (reloj.GetUtcNow().UtcDateTime, lugares);
+            return lugares.FirstOrDefault();
+        }
+        // El tiempo límite de HttpClient también llega como OperationCanceledException: solo se propaga
+        // la cancelación de quien llama (por ejemplo, el tiempo total para ubicar la propuesta).
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            log.LogInformation("No se pudo ubicar \"{Lugar}\" en Nominatim: {Error}", q, ex.Message);
+            return null;
+        }
+    }
+
     /// <summary>Una petición a la vez y con al menos 1 segundo entre ellas.</summary>
     private async Task<IReadOnlyList<LugarEncontrado>> ConsultarAsync(string texto, CancellationToken ct)
     {

@@ -40,6 +40,7 @@ builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSe
 builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.Seccion));
 builder.Services.Configure<MonedasSettings>(builder.Configuration.GetSection(MonedasSettings.Seccion));
 builder.Services.Configure<LugaresSettings>(builder.Configuration.GetSection(LugaresSettings.Seccion));
+builder.Services.Configure<AnthropicSettings>(builder.Configuration.GetSection(AnthropicSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -99,6 +100,11 @@ builder.Services.AddHttpClient<ILugaresExternos, NominatimRepository>((sp, c) =>
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
     .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 builder.Services.AddSingleton<ILugarService, LugarService>();
+// RF-23/RF-24: IA de Anthropic llamada solo desde el servidor (Anthropic:ApiKey en user-secrets).
+builder.Services.AddSingleton<IModeloIA, AnthropicRepository>();
+builder.Services.AddScoped<IUsoIARepository, UsoIARepository>();
+builder.Services.AddScoped<IUsosIAService, UsosIAService>();
+builder.Services.AddScoped<IItinerarioIAService, ItinerarioIAService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

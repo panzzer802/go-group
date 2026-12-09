@@ -90,4 +90,10 @@ public static class CodigosError
     // Mapa del itinerario (RF-18)
     public const string UbicacionIncompleta = "UBICACION_INCOMPLETA";
     public const string LugaresNoDisponibles = "LUGARES_NO_DISPONIBLES";
+
+    // Funciones con IA (RF-23 y RF-24)
+    public const string LimiteIAAlcanzado = "LIMITE_IA_ALCANZADO";
+    public const string IANoConfigurada = "IA_NO_CONFIGURADA";
+    public const string IANoDisponible = "IA_NO_DISPONIBLE";
+    public const string IARespuestaInvalida = "IA_RESPUESTA_INVALIDA";
 }

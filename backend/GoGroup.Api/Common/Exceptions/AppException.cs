@@ -35,3 +35,7 @@ public sealed class ConflictoException(string codigo, string mensaje)
 /// <summary>503: un servicio externo no responde y no hay datos guardados que entregar.</summary>
 public sealed class ServicioNoDisponibleException(string codigo, string mensaje)
     : AppException(HttpStatusCode.ServiceUnavailable, codigo, mensaje);
+
+/// <summary>429: se alcanzó un límite de uso (p. ej. las generaciones con IA del día).</summary>
+public sealed class LimiteExcedidoException(string codigo, string mensaje)
+    : AppException(HttpStatusCode.TooManyRequests, codigo, mensaje);

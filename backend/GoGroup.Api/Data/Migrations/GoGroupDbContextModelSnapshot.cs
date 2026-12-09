@@ -743,6 +743,52 @@ namespace GoGroup.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GoGroup.Api.Models.Entities.UsoIA", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Funcion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Modelo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<int>("TokensEntrada")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TokensSalida")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "Funcion", "Fecha");
+
+                    b.ToTable("UsosIA", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_UsosIA_Funcion", "[Funcion] IN ('Itinerario','Asistente')");
+
+                            t.HasCheckConstraint("CK_UsosIA_Tokens", "[TokensEntrada] >= 0 AND [TokensSalida] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("GoGroup.Api.Models.Entities.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -1197,6 +1243,17 @@ namespace GoGroup.Api.Data.Migrations
                     b.Navigation("CreadoPor");
 
                     b.Navigation("Viaje");
+                });
+
+            modelBuilder.Entity("GoGroup.Api.Models.Entities.UsoIA", b =>
+                {
+                    b.HasOne("GoGroup.Api.Models.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("GoGroup.Api.Models.Entities.Viaje", b =>

@@ -119,4 +119,26 @@ public class MapaItinerarioTests
         Assert.Equal(CodigosError.LugaresNoDisponibles, ex.Codigo);
         Assert.Contains("toca el mapa", ex.Message);
     }
+
+    /// <summary>El primer lugar tarda más que el tiempo límite de HttpClient; los demás responden.</summary>
+    private sealed class NominatimLentoAlInicio : ILugaresExternos
+    {
+        private int _llamadas;
+
+        public Task<IReadOnlyList<LugarEncontrado>> BuscarAsync(string texto, int maximo, CancellationToken ct = default)
+        {
+            if (Interlocked.Increment(ref _llamadas) == 1) throw new TaskCanceledException("Tiempo límite de HttpClient");
+            IReadOnlyList<LugarEncontrado> r = [new("Acuario", texto, 23.2m, -106.4m)];
+            return Task.FromResult(r);
+        }
+    }
+
+    [Fact]
+    public async Task Ubicar_SiNominatimTardaEnUnLugar_RegresaNull_YSigueConLosDemas()
+    {
+        var servicio = new LugarService(new NominatimLentoAlInicio(), TimeProvider.System, NullLogger<LugarService>.Instance);
+
+        Assert.Null(await servicio.UbicarAsync("Faro", "Mazatlán"));
+        Assert.NotNull(await servicio.UbicarAsync("Acuario", "Mazatlán"));
+    }
 }
