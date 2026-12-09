@@ -11,6 +11,7 @@ import { haptica } from '../../hooks/haptica';
 import { useLogin, useProbarDemo } from '../../hooks/useAuth';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { loginSchema, type LoginForm } from '../../schemas/authSchemas';
+import { useServidorStore } from '../../store/servidorStore';
 import { entrada } from '../../theme';
 import { BotonGoogle } from './BotonGoogle';
 import { Logo } from './Logo';
@@ -38,6 +39,7 @@ function useTecladoAbierto() {
 export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   const login = useLogin();
   const demo = useProbarDemo();
+  const servidor = useServidorStore((s) => s.url);
   const enFoco = useIsFocused();
   const teclado = useTecladoAbierto();
   const { width } = useWindowDimensions();
@@ -188,6 +190,17 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
               </Texto>
             </Pressable>
           </View>
+
+          <Pressable
+            onPress={() => navigation.navigate('Servidor')}
+            style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}
+            accessibilityRole="button"
+            accessibilityLabel={`Servidor: ${servidor || 'sin configurar'}. Cambiar`}
+          >
+            <Texto variante="secundario" className="text-texto-3">
+              Servidor: {servidor.replace(/^https?:\/\//, '') || 'sin configurar'}
+            </Texto>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </Fondo>

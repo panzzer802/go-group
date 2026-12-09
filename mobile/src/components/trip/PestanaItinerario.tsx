@@ -16,6 +16,7 @@ import { colores, TRAZO_ICONO } from '../../theme';
 import type { Actividad, ActividadPeticion, ViajeDetalle } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaParaApi, pesos } from '../../utils/formato';
 import { fallaDePantalla } from '../../utils/errores';
+import { MAPAS_DISPONIBLES } from '../../utils/mapa';
 import { BotonAnimado, CampoFecha, CampoHora, CampoTexto, EstadoVacio, PestanasAnimadas, Presionable, Skeleton, Texto } from '../ui';
 import { ChevronRight, CloudOff, List, Map as IconoMapa, MapPin, MessageSquare, Pencil, Plus, Sparkles, Trash2 } from '../ui/iconos';
 import { LimiteMapa, MapaDelDia } from './MapaDelDia';
@@ -338,7 +339,7 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
   const grupal = viaje.tipo === 'Grupal';
   // Mapa del día (RF-18). Sin internet, o si el mapa nativo falla, se queda la lista con un aviso.
   const [vista, setVista] = useState<'lista' | 'mapa'>('lista');
-  const [falloMapa, setFalloMapa] = useState(false);
+  const [falloMapa, setFalloMapa] = useState(!MAPAS_DISPONIBLES);
   const red = Network.useNetworkState();
   const sinInternet = red.isConnected === false || red.isInternetReachable === false;
 

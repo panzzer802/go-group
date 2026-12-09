@@ -13,6 +13,7 @@ import { AvisoConexion } from './src/components/ui';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { queryClient } from './src/services/queryClient';
 import { useAuthStore } from './src/store/authStore';
+import { useServidorStore } from './src/store/servidorStore';
 import { colores, FUENTES } from './src/theme';
 
 // La splash nativa se queda visible hasta que cargan las fuentes; después toma el control la Splash animada.
@@ -23,7 +24,8 @@ export default function App() {
   const hidratar = useAuthStore((s) => s.hidratar);
 
   useEffect(() => {
-    hidratar();
+    // Primero el servidor guardado (por si la sesión necesita hablar con la API) y luego la sesión.
+    useServidorStore.getState().hidratar().finally(hidratar);
   }, [hidratar]);
 
   useEffect(() => {

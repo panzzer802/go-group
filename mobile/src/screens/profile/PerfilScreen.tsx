@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, LogOut, ShieldCheck, User } from '../../components/ui/iconos';
+import { Check, LogOut, Server, ShieldCheck, User } from '../../components/ui/iconos';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
@@ -179,6 +179,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
             {usuario.rol === 'Admin' ? (
               <BotonAnimado titulo="Panel de administración" icono={ShieldCheck} variante="secundario" onPress={() => navigation.navigate('Admin')} />
             ) : null}
+            <BotonAnimado titulo="Servidor" icono={Server} variante="secundario" onPress={() => navigation.navigate('Servidor')} />
             <BotonAnimado titulo="Cerrar sesión" icono={LogOut} variante="peligro" onPress={confirmarCerrarSesion} />
           </View>
 

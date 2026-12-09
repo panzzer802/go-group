@@ -1,4 +1,16 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { Platform } from 'react-native';
+
 import type { Actividad } from '../types/dtos';
+
+/**
+ * En Android, el mapa nativo necesita la clave de Google Maps de la compilación (variable de EAS
+ * GOOGLE_MAPS_API_KEY); sin ella se cerraría la app al abrirlo. En Expo Go y en iOS siempre funciona.
+ */
+export const MAPAS_DISPONIBLES =
+  Platform.OS !== 'android' ||
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.expoConfig?.extra?.mapasDisponibles === true;
 
 export interface Punto {
   latitude: number;
