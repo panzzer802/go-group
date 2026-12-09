@@ -17,6 +17,7 @@ import { useAuthStore } from '../store/authStore';
 import { colores } from '../theme';
 import { SoloLecturaScreen } from '../screens/home/SoloLecturaScreen';
 import { useNotificaciones } from '../hooks/useNotificaciones';
+import { useWidget } from '../widget/useWidget';
 import { navegacion, useDestinoPendiente, useEnlaces } from './destinos';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './tipos';
@@ -45,6 +46,8 @@ export function RootNavigator() {
   useEnlaces();
   // RF-19: no en la demo (la cuenta de la demo es compartida).
   useNotificaciones(autenticado && !invitado);
+  // RF-20: el widget se actualiza al abrir la app (en la demo muestra el viaje de la demo).
+  useWidget(autenticado);
   useDestinoPendiente(autenticado, splashTerminada);
 
   return (

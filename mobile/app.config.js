@@ -34,6 +34,26 @@ module.exports = ({ config }) => {
         },
       ],
       ...(claveMapas ? [['react-native-maps', { androidGoogleMapsApiKey: claveMapas }]] : []),
+      // RF-20: widget de la pantalla de inicio (4 x 2 celdas), se redibuja cada 30 min y al abrir la app.
+      [
+        'react-native-android-widget',
+        {
+          widgets: [
+            {
+              name: 'ProximoViaje',
+              label: 'GO-GROUP · Próximo viaje',
+              description: 'Tu próximo viaje y la siguiente actividad',
+              minWidth: '250dp',
+              minHeight: '110dp',
+              targetCellWidth: 4,
+              targetCellHeight: 2,
+              resizeMode: 'horizontal|vertical',
+              previewImage: './assets/widget-preview.png',
+              updatePeriodMillis: 1800000,
+            },
+          ],
+        },
+      ],
       // RF-19: ícono blanco con transparencia para la barra de estado y el color de acento.
       ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#5594F7', defaultChannel: 'default' }],
     ],
