@@ -45,7 +45,11 @@ export function useDestinoPendiente(autenticado: boolean, splashTerminada: boole
       if (!navegacion.isReady()) return;
       if (destino.tipo === 'registro') navegacion.navigate('Registro');
       else if (destino.tipo === 'unirse') navegacion.navigate('Unirse', { codigo: destino.codigo });
-      else navegacion.navigate('Viaje', { screen: 'DetalleViaje', params: { id: destino.id } });
+      else {
+        navegacion.navigate('Viaje', { screen: 'DetalleViaje', params: { id: destino.id } });
+        // Desde una notificación (RF-19): encima del detalle, para que "atrás" regrese al viaje.
+        if (destino.pantalla) navegacion.navigate('Viaje', { screen: destino.pantalla, params: { viajeId: destino.id } });
+      }
       irA(null);
     }, 100);
     return () => clearTimeout(t);

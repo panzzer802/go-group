@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 
 /** Pantalla que se abrirá en cuanto exista (ver navigation/destinos.ts). */
-export type Destino = { tipo: 'unirse'; codigo: string } | { tipo: 'viaje'; id: number } | { tipo: 'registro' };
+/** Pantalla del viaje que abre una notificación (RF-19). */
+export type PantallaAviso = 'PaseLista' | 'Votaciones' | 'Gastos' | 'Vaca';
+
+export type Destino = { tipo: 'unirse'; codigo: string } | { tipo: 'viaje'; id: number; pantalla?: PantallaAviso } | { tipo: 'registro' };
 
 /** Latitud y longitud null = quitar la ubicación. */
 export type UbicacionElegida = { latitud: number | null; longitud: number | null; nombre: string | null };

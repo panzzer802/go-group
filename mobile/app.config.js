@@ -34,6 +34,8 @@ module.exports = ({ config }) => {
         },
       ],
       ...(claveMapas ? [['react-native-maps', { androidGoogleMapsApiKey: claveMapas }]] : []),
+      // RF-19: ícono blanco con transparencia para la barra de estado y el color de acento.
+      ['expo-notifications', { icon: './assets/android-icon-monochrome.png', color: '#5594F7', defaultChannel: 'default' }],
     ],
     extra: {
       ...config.extra,

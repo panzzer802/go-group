@@ -16,6 +16,7 @@ import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
 import { colores } from '../theme';
 import { SoloLecturaScreen } from '../screens/home/SoloLecturaScreen';
+import { useNotificaciones } from '../hooks/useNotificaciones';
 import { navegacion, useDestinoPendiente, useEnlaces } from './destinos';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './tipos';
@@ -42,6 +43,8 @@ export function RootNavigator() {
   const invitado = useAuthStore((s) => s.soloLectura);
   const autenticado = estado === 'autenticado' && splashTerminada;
   useEnlaces();
+  // RF-19: no en la demo (la cuenta de la demo es compartida).
+  useNotificaciones(autenticado && !invitado);
   useDestinoPendiente(autenticado, splashTerminada);
 
   return (
