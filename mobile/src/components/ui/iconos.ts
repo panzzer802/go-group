@@ -65,3 +65,5 @@ export { default as Wallet } from 'lucide-react-native/icons/wallet';
 export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
 export { default as X } from 'lucide-react-native/icons/x';
 export { default as Sparkles } from 'lucide-react-native/icons/sparkles';
+export { default as MessageCircleQuestion } from 'lucide-react-native/icons/message-circle-question-mark';
+export { default as SendHorizontal } from 'lucide-react-native/icons/send-horizontal';
