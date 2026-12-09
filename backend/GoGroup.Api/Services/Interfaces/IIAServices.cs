@@ -24,6 +24,11 @@ public interface IUsosIAService
     Task LiberarAsync(UsoIA uso);
 }
 
+public interface IAsistenteIAService
+{
+    Task<RespuestaAsistenteResponse> PreguntarAsync(int viajeId, int usuarioId, AsistenteIARequest req, CancellationToken ct = default);
+}
+
 public interface IItinerarioIAService
 {
     Task<PropuestaItinerarioResponse> ProponerAsync(int viajeId, int usuarioId, ItinerarioIARequest req, CancellationToken ct = default);

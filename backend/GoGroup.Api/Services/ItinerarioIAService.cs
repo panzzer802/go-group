@@ -34,7 +34,6 @@ public sealed class ItinerarioIAService(
     public const int MaxDias = 7;
     public const int MaxActividadesPorDia = 6;
     public const int MaxTokens = 8000;
-    public const int Intentos = 2;
     /// <summary>Tiempo para ponerle coordenadas a los lugares (Nominatim: 1 por segundo).</summary>
     public static readonly TimeSpan TiempoUbicar = TimeSpan.FromSeconds(12);
 
@@ -58,7 +57,8 @@ public sealed class ItinerarioIAService(
         Propuesta propuesta;
         try
         {
-            propuesta = await GenerarAsync(mensaje, desde, hasta, respuestas, ct);
+            propuesta = await LlamadaIA.GenerarAsync(modelo, Sistema, mensaje, Esquema, MaxTokens, ajustes.Value.SegundosLimite,
+                r => Validar(r, desde, hasta), respuestas, log, ct);
         }
         catch
         {
@@ -76,55 +76,7 @@ public sealed class ItinerarioIAService(
         return new PropuestaItinerarioResponse(propuesta.Resumen, desde, hasta, dias, restantes);
     }
 
-    // ---------- Llamada a la IA con tiempo límite y un reintento ----------
-
-    private async Task<Propuesta> GenerarAsync(string mensaje, DateOnly desde, DateOnly hasta, List<RespuestaModeloIA> respuestas, CancellationToken ct)
-    {
-        var segundos = Math.Max(1, ajustes.Value.SegundosLimite);
-        using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limite.CancelAfter(TimeSpan.FromSeconds(segundos));
-
-        string? error = null;
-        for (var intento = 1; intento <= Intentos; intento++)
-        {
-            var texto = error is null ? mensaje
-                : $"{mensaje}\n\nTu respuesta anterior no fue válida ({error}). Genera de nuevo la propuesta cumpliendo todas las reglas.";
-            RespuestaModeloIA respuesta;
-            try
-            {
-                respuesta = await modelo.GenerarJsonAsync(Sistema, texto, Esquema, MaxTokens, limite.Token);
-            }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-            {
-                throw new ServicioNoDisponibleException(CodigosError.IANoDisponible,
-                    $"La IA tardó más de {segundos} segundos en responder. Intenta de nuevo en un momento; no se descontó de tus usos del día.");
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException and not AppException)
-            {
-                // El detalle (sin la clave) queda en el log; la app recibe un mensaje claro.
-                log.LogWarning("Falló la llamada a la IA ({Tipo}): {Mensaje}", ex.GetType().Name, ex.Message);
-                throw new ServicioNoDisponibleException(CodigosError.IANoDisponible,
-                    "No se pudo contactar al servicio de IA. Revisa la conexión del servidor e intenta de nuevo; no se descontó de tus usos del día.");
-            }
-            respuestas.Add(respuesta);
-
-            try
-            {
-                return Validar(respuesta, desde, hasta);
-            }
-            catch (PropuestaInvalidaException ex)
-            {
-                error = ex.Message;
-                log.LogWarning("Propuesta de la IA inválida (intento {Intento} de {Total}): {Motivo}", intento, Intentos, ex.Message);
-            }
-        }
-        throw new ServicioNoDisponibleException(CodigosError.IARespuestaInvalida,
-            "La IA no generó una propuesta válida esta vez. Intenta de nuevo o cambia el comentario; no se descontó de tus usos del día.");
-    }
-
     // ---------- Validación de la respuesta ----------
-
-    private sealed class PropuestaInvalidaException(string motivo) : Exception(motivo);
 
     internal sealed record Propuesta(string Resumen, IReadOnlyList<DiaPropuestoResponse> Dias);
 
@@ -135,54 +87,52 @@ public sealed class ItinerarioIAService(
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     private static readonly string[] FormatosHora = ["HH:mm", "H:mm", "HH:mm:ss"];
 
-    /// <summary>Revisa la respuesta de la IA. Lanza PropuestaInvalidaException con el motivo si algo no cumple.</summary>
+    /// <summary>Revisa la respuesta de la IA. Lanza RespuestaIAInvalidaException con el motivo si algo no cumple.</summary>
     internal static Propuesta Validar(RespuestaModeloIA respuesta, DateOnly desde, DateOnly hasta)
     {
-        if (respuesta.MotivoFin == "max_tokens") throw new PropuestaInvalidaException("la respuesta quedó incompleta");
-        if (respuesta.MotivoFin == "refusal") throw new PropuestaInvalidaException("la petición fue rechazada");
-        if (respuesta.Json is null) throw new PropuestaInvalidaException("no hubo respuesta");
+        if (respuesta.Json is null) throw new RespuestaIAInvalidaException("no hubo respuesta");
 
         PropuestaJson? p;
         try { p = JsonSerializer.Deserialize<PropuestaJson>(respuesta.Json, Json); }
-        catch (JsonException) { throw new PropuestaInvalidaException("el JSON no es válido"); }
-        if (p?.Dias is not { Count: > 0 }) throw new PropuestaInvalidaException("no trae días");
+        catch (JsonException) { throw new RespuestaIAInvalidaException("el JSON no es válido"); }
+        if (p?.Dias is not { Count: > 0 }) throw new RespuestaIAInvalidaException("no trae días");
 
         var porDia = new SortedDictionary<DateOnly, List<ActividadPropuestaResponse>>();
         foreach (var d in p.Dias)
         {
             if (!DateOnly.TryParseExact(d.Fecha?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
-                throw new PropuestaInvalidaException($"la fecha \"{d.Fecha}\" no tiene el formato AAAA-MM-DD");
+                throw new RespuestaIAInvalidaException($"la fecha \"{d.Fecha}\" no tiene el formato AAAA-MM-DD");
             if (fecha < desde || fecha > hasta)
-                throw new PropuestaInvalidaException($"la fecha {fecha:yyyy-MM-dd} está fuera del rango {desde:yyyy-MM-dd} a {hasta:yyyy-MM-dd}");
+                throw new RespuestaIAInvalidaException($"la fecha {fecha:yyyy-MM-dd} está fuera del rango {desde:yyyy-MM-dd} a {hasta:yyyy-MM-dd}");
 
             var lista = porDia.TryGetValue(fecha, out var l) ? l : porDia[fecha] = [];
             foreach (var a in d.Actividades ?? [])
             {
                 var titulo = Recortar(a.Titulo, 100);
-                if (titulo is null || titulo.Length < 2) throw new PropuestaInvalidaException("una actividad no tiene título");
+                if (titulo is null || titulo.Length < 2) throw new RespuestaIAInvalidaException("una actividad no tiene título");
 
                 TimeOnly? hora = null;
                 if (!string.IsNullOrWhiteSpace(a.Hora))
                 {
                     if (!TimeOnly.TryParseExact(a.Hora.Trim(), FormatosHora, CultureInfo.InvariantCulture, DateTimeStyles.None, out var h))
-                        throw new PropuestaInvalidaException($"la hora \"{a.Hora}\" no es válida (usa HH:mm)");
+                        throw new RespuestaIAInvalidaException($"la hora \"{a.Hora}\" no es válida (usa HH:mm)");
                     hora = h;
                 }
 
                 if (a.CostoEstimado is < 0 or > 99_999_999.99m)
-                    throw new PropuestaInvalidaException($"el costo de \"{titulo}\" no es válido");
+                    throw new RespuestaIAInvalidaException($"el costo de \"{titulo}\" no es válido");
 
                 lista.Add(new ActividadPropuestaResponse(titulo, Recortar(a.Descripcion, 500), fecha, hora,
                     Recortar(a.Lugar, 150), a.CostoEstimado is { } c ? Math.Round(c, 2) : null, null, null));
             }
             if (lista.Count > MaxActividadesPorDia)
-                throw new PropuestaInvalidaException($"el día {fecha:yyyy-MM-dd} tiene {lista.Count} actividades y el máximo es {MaxActividadesPorDia}");
+                throw new RespuestaIAInvalidaException($"el día {fecha:yyyy-MM-dd} tiene {lista.Count} actividades y el máximo es {MaxActividadesPorDia}");
         }
 
         var dias = porDia.Where(d => d.Value.Count > 0)
             .Select(d => new DiaPropuestoResponse(d.Key, d.Value.OrderBy(a => a.HoraInicio ?? TimeOnly.MaxValue).ToList()))
             .ToList();
-        if (dias.Count == 0) throw new PropuestaInvalidaException("no trae actividades");
+        if (dias.Count == 0) throw new RespuestaIAInvalidaException("no trae actividades");
 
         var resumen = Recortar(p.Resumen, 300) ?? "Propuesta de itinerario.";
         return new Propuesta(resumen, dias);

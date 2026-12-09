@@ -15,3 +15,9 @@ public sealed record ItinerarioIARequest(
     [StringLength(200, ErrorMessage = "El comentario admite como máximo 200 caracteres.")]
     string? Comentario = null,
     DateOnly? Desde = null);
+
+/// <summary>Pregunta al asistente del viaje (RF-24). Cada pregunta es independiente (no es un chat).</summary>
+public sealed record AsistenteIARequest(
+    [Required(ErrorMessage = "Escribe tu pregunta.")]
+    [StringLength(300, MinimumLength = 3, ErrorMessage = "La pregunta debe tener entre 3 y 300 caracteres.")]
+    string Pregunta);

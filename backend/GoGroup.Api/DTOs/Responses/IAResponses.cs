@@ -26,3 +26,6 @@ public sealed record PropuestaItinerarioResponse(
 
 /// <summary>Usos de la IA que le quedan hoy al usuario. Disponible = false si el servidor no tiene clave.</summary>
 public sealed record UsosIAResponse(bool Disponible, int LimiteDiario, int RestantesItinerario, int RestantesAsistente);
+
+/// <summary>Respuesta del asistente (RF-24). Solo la ve quien preguntó; no se guarda.</summary>
+public sealed record RespuestaAsistenteResponse(string Pregunta, string Respuesta, int UsosRestantes);
