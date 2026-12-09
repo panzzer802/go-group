@@ -353,7 +353,7 @@ mapa = {
 }
 
 ia = {
-    "name": "9. Itinerario con IA y asistente (RF-23 y RF-24)",
+    "name": "9. IA, asistente y notificaciones (RF-23, RF-24 y RF-19)",
     "description": "Solo peticiones que NO llegan a la IA (no gastan saldo). La generación real se prueba con "
                    "docs/fase-final/verificar-ia.py --con-ia.",
     "item": [
@@ -368,6 +368,12 @@ ia = {
                  {"intereses": ["Comida"], "ritmo": "Tranquilo", "desde": "2030-01-01"}, [status(400), codigo_error("FECHA_FUERA_DEL_VIAJE")]),
         peticion("Asistente: pregunta muy corta (400)", "POST", "api/viajes/{{viajeId}}/ia/asistente", "tokenParticipante",
                  {"pregunta": "ok"}, [status(400), codigo_error("VALIDACION")]),
+        peticion("Registrar el token de notificaciones (RF-19)", "PUT", "api/usuarios/me/push-token", "tokenParticipante",
+                 {"token": "ExponentPushToken[postmanPrueba000000]"}, [status(204)]),
+        peticion("Token con formato inválido (400)", "PUT", "api/usuarios/me/push-token", "tokenParticipante",
+                 {"token": "no-es-un-token"}, [status(400), codigo_error("TOKEN_PUSH_INVALIDO")]),
+        peticion("Quitar el token al cerrar sesión", "DELETE", "api/usuarios/me/push-token?token=ExponentPushToken%5BpostmanPrueba000000%5D", "tokenParticipante",
+                 pruebas=[status(204)]),
         peticion("Asistente: quien no es integrante (403)", "POST", "api/viajes/{{viajeId}}/ia/asistente", "tokenExtrano",
                  {"pregunta": "¿Qué hacemos mañana?"}, [status(403), codigo_error("NO_ES_MIEMBRO")]),
     ],

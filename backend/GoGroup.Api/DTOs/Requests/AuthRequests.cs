@@ -34,3 +34,9 @@ public sealed record ActualizarPerfilRequest(
     string? AvatarAnimal,
     // Accesorios del avatar (RF-03), p. ej. ["gorra", "lentes"]. Null = no cambiar; [] = quitar todos.
     IReadOnlyList<string>? AvatarAccesorios = null);
+
+/// <summary>Token de notificaciones del dispositivo (RF-19), el que entrega expo-notifications.</summary>
+public sealed record PushTokenRequest(
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Falta el token.")]
+    [System.ComponentModel.DataAnnotations.StringLength(200, ErrorMessage = "El token es demasiado largo.")]
+    string Token);

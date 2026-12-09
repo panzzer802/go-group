@@ -1497,3 +1497,77 @@ Rama `feature/rf24-asistente-ia`.
 5. En "Probar la demo", el asistente debe mostrar la invitación a crear cuenta.
 
 **Capturas:** las sugerencias iniciales y una respuesta.
+
+## Preparación del APK
+
+Rama `feature/apk`.
+
+- **EAS:** `eas init` creó el proyecto `@panzzer83/go-group` (ID `f529e9ab-…`). `eas.json` tiene el perfil
+  **`preview`** (APK para instalar directo, `distribution: internal`) y `production` (AAB para la Play Store).
+- **Paquete Android:** `com.gogroup.app`, el que ya estaba en `app.json`; no se cambió. El ícono y el splash propios
+  (planeta de GO-GROUP) ya existían desde el commit `d3e33bb`.
+- **HTTP en la red local:** `expo-build-properties` con `usesCleartextTraffic: true`, para hablar con la API de la
+  laptop.
+- **Pantalla "Servidor":** se abre desde "Servidor: 192.168.…" abajo del login o desde **Perfil → Servidor**.
+  - Permite escribir la IP de la laptop, probar la conexión y guardarla en el celular. Así se cambia de red en la feria
+    sin recompilar.
+  - El valor inicial es la IP con la que se compiló: `EXPO_PUBLIC_API_URL` en el perfil `preview`.
+- **`app.config.js`** agrega a `app.json` lo que sale de variables de EAS, nunca del repositorio:
+  - `GOOGLE_MAPS_API_KEY`: clave de Google Maps. **Sin ella, el APK oculta el mapa** y muestra la lista del día, porque
+    en Android el mapa nativo cerraría la app.
+  - `GOOGLE_SERVICES_JSON`: archivo de Firebase, ya subido a EAS. `google-services.json` está en `.gitignore`.
+- `npx expo install --fix` alineó 4 paquetes con el SDK 58 (`expo-doctor` 20/20).
+
+## RF-19 · Notificaciones push
+
+Rama `feature/rf19-push`.
+
+### Qué se hizo
+
+- **Migración `20261209140201_AgregarTokensPush`:** tabla nueva `TokensPush` (usuario, token único, fecha). Solo crea
+  la tabla.
+  - Un usuario puede tener varios dispositivos.
+  - Si otra cuenta inicia sesión en el mismo celular, el token pasa a esa cuenta.
+- **`PUT /api/usuarios/me/push-token`** registra el token de Expo, con formato `ExponentPushToken[…]`; si no lo tiene,
+  responde 400 `TOKEN_PUSH_INVALIDO`.
+- **`DELETE /api/usuarios/me/push-token?token=…`** lo quita al cerrar sesión. La demo no puede registrar (403).
+- **Avisos** con el servicio de push de Expo (gratis; reenvía a Firebase):
+
+  | Evento | A quién |
+  |---|---|
+  | Lanzar pase de lista | Todos, menos quien lo lanza |
+  | Crear votación | Todos, menos quien la crea |
+  | Registrar gasto | Los participantes, menos quien lo registró (solo en viajes grupales) |
+  | Confirmar aportación | Solo a quien aportó |
+
+- **Sin bloquear:**
+  - El servicio deja el aviso en una fila en memoria (máximo 1,000; si se llena, descarta el más viejo) y responde.
+  - Un `BackgroundService` lo envía después. Si Expo falla, lo anota en el log y sigue con el siguiente.
+  - Los tokens que Expo reporta como `DeviceNotRegistered` (app desinstalada) se borran.
+- **App:**
+  - Con sesión, y no en la demo, pide permiso, obtiene el token y lo registra.
+  - Al tocar un aviso, abre el viaje y encima la pantalla del evento: pase de lista, votaciones, gastos o vaca.
+  - Al cerrar sesión da de baja el token, esperando como máximo 3 s.
+  - **En Expo Go no hace nada:** desde el SDK 53, Expo Go ya no tiene push remoto en Android. `expo-notifications` ni
+    siquiera se carga y la app sigue normal.
+
+### Pruebas
+
+- `dotnet test`: 148/148. Son 12 pruebas nuevas:
+  - el token se registra, se pasa a otro usuario y se quita;
+  - 4 formatos inválidos;
+  - los 4 eventos avisan a quien corresponde;
+  - el gasto de un viaje individual no avisa;
+  - el envío llega a los integrantes indicados y borra los tokens dados de baja;
+  - con Expo fallando, el `BackgroundService` procesa los 1,000 avisos sin detenerse.
+- `verificar-push.py`: 17/17. Gasto, votación y pase responden en menos de 2 s. En el log se ve que Expo recibió el
+  aviso y reportó el token de prueba como dado de baja.
+- Postman 100/100. La regresión completa pasa y `tsc` no marca errores.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.5 Datos | Tabla `TokensPush` (no estaba definida en el diccionario de datos). | Un usuario puede tener varios dispositivos. |
+| 2 | 2.4 API | Nuevo `DELETE /api/usuarios/me/push-token`. | Que el celular deje de recibir avisos de una cuenta al cerrar sesión. |
+| 3 | 1.7 RF-19 | En Expo Go no hay avisos; solo en el APK. | Limitación de Expo Go desde el SDK 53. |

@@ -17,7 +17,8 @@ public sealed class VotacionService(
     IViajeRepository viajes,
     IMiembroViajeRepository miembros,
     IVotacionRepository votaciones,
-    TimeProvider reloj) : IVotacionService
+    TimeProvider reloj,
+    IAvisosPush? avisos = null) : IVotacionService
 {
     public const int MinOpciones = 2;
     public const int MaxOpciones = 8;
@@ -48,6 +49,8 @@ public sealed class VotacionService(
         var votacion = new Votacion { ViajeId = viajeId, Pregunta = req.Pregunta.Trim(), CreadaPorId = usuarioId, Abierta = true };
         foreach (var texto in opciones) votacion.Opciones.Add(new OpcionVotacion { Texto = texto });
         await votaciones.AgregarAsync(votacion, ct);
+        avisos?.Encolar(new AvisoPush(viajeId, $"Nueva votación · {viaje.Nombre}", votacion.Pregunta,
+            new Dictionary<string, string> { ["tipo"] = "votacion", ["viajeId"] = viajeId.ToString(), ["votacionId"] = votacion.Id.ToString() }, Excluir: usuarioId));
 
         return await RespuestaAsync(votacion.Id, usuarioId, ct);
     }
