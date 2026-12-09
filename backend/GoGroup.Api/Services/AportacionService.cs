@@ -24,7 +24,8 @@ public sealed class AportacionService(
     IMiembroViajeRepository miembros,
     IAportacionRepository aportaciones,
     IAlmacenamientoArchivos almacenamiento,
-    TimeProvider reloj) : IAportacionService
+    TimeProvider reloj,
+    IAvisosPush? avisos = null) : IAportacionService
 {
     public const long TamanoMaximo = 5 * 1024 * 1024;
     public const string Carpeta = "comprobantes";
@@ -76,7 +77,7 @@ public sealed class AportacionService(
     public async Task<AportacionResponse> ConfirmarAsync(int aportacionId, int usuarioId, CancellationToken ct = default)
     {
         var aportacion = await aportaciones.ObtenerAsync(aportacionId, ct) ?? throw AportacionNoEncontrada();
-        var (_, yo) = await ExigirIntegranteGrupalAsync(aportacion.ViajeId, usuarioId, ct);
+        var (viaje, yo) = await ExigirIntegranteGrupalAsync(aportacion.ViajeId, usuarioId, ct);
         if (!yo.EsOrganizador())
             throw new ProhibidoException(CodigosError.SoloOrganizador, "Solo el organizador puede confirmar aportaciones.");
         if (aportacion.Estado == EstadoAportacion.Confirmada)
@@ -87,6 +88,10 @@ public sealed class AportacionService(
         var aportante = await miembros.ObtenerAsync(aportacion.ViajeId, aportacion.UsuarioId, ct);
         if (aportante is not null) aportante.Confirmado = true;
         await aportaciones.GuardarCambiosAsync(ct);
+        // RF-19: aviso solo a quien aportó.
+        avisos?.Encolar(new AvisoPush(aportacion.ViajeId, $"Aportación confirmada · {viaje.Nombre}",
+            $"El organizador confirmó tu aportación de {aportacion.Monto.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("es-MX"))} a la vaca.",
+            new Dictionary<string, string> { ["tipo"] = "aportacion", ["viajeId"] = aportacion.ViajeId.ToString() }, Solo: [aportacion.UsuarioId]));
         return ARespuesta(aportacion);
     }
 

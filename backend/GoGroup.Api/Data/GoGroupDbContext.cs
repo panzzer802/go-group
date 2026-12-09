@@ -29,6 +29,7 @@ public class GoGroupDbContext(DbContextOptions<GoGroupDbContext> options) : DbCo
     public DbSet<ActividadPlantilla> ActividadesPlantilla => Set<ActividadPlantilla>();
     public DbSet<ArticuloEquipaje> ArticulosEquipaje => Set<ArticuloEquipaje>();
     public DbSet<UsoIA> UsosIA => Set<UsoIA>();
+    public DbSet<TokenPush> TokensPush => Set<TokenPush>();
 
     /// <summary>
     /// Todas las fechas DATETIME2 se guardan en UTC. Al leerlas, SQL Server no dice la zona,

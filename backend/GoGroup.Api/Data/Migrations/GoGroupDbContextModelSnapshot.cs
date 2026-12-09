@@ -743,6 +743,38 @@ namespace GoGroup.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GoGroup.Api.Models.Entities.TokenPush", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("TokensPush", (string)null);
+                });
+
             modelBuilder.Entity("GoGroup.Api.Models.Entities.UsoIA", b =>
                 {
                     b.Property<int>("Id")
@@ -1243,6 +1275,17 @@ namespace GoGroup.Api.Data.Migrations
                     b.Navigation("CreadoPor");
 
                     b.Navigation("Viaje");
+                });
+
+            modelBuilder.Entity("GoGroup.Api.Models.Entities.TokenPush", b =>
+                {
+                    b.HasOne("GoGroup.Api.Models.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("GoGroup.Api.Models.Entities.UsoIA", b =>

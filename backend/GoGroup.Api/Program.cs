@@ -41,6 +41,7 @@ builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSe
 builder.Services.Configure<MonedasSettings>(builder.Configuration.GetSection(MonedasSettings.Seccion));
 builder.Services.Configure<LugaresSettings>(builder.Configuration.GetSection(LugaresSettings.Seccion));
 builder.Services.Configure<AnthropicSettings>(builder.Configuration.GetSection(AnthropicSettings.Seccion));
+builder.Services.Configure<PushSettings>(builder.Configuration.GetSection(PushSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -106,6 +107,19 @@ builder.Services.AddScoped<IUsoIARepository, UsoIARepository>();
 builder.Services.AddScoped<IUsosIAService, UsosIAService>();
 builder.Services.AddScoped<IItinerarioIAService, ItinerarioIAService>();
 builder.Services.AddScoped<IAsistenteIAService, AsistenteIAService>();
+// RF-19: avisos push con el servicio de Expo, en segundo plano (no bloquean la petición).
+builder.Services.AddHttpClient<IServicioPushExterno, ExpoPushRepository>((sp, c) =>
+    {
+        c.BaseAddress = new Uri(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PushSettings>>().Value.UrlBase);
+        c.Timeout = TimeSpan.FromSeconds(15);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+builder.Services.AddScoped<ITokenPushRepository, TokenPushRepository>();
+builder.Services.AddScoped<IPushService, PushService>();
+builder.Services.AddSingleton<FilaAvisosPush>();
+builder.Services.AddSingleton<IAvisosPush>(sp => sp.GetRequiredService<FilaAvisosPush>());
+builder.Services.AddHostedService<EnviadorPush>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

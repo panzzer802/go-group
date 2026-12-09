@@ -18,7 +18,8 @@ public sealed class PaseListaService(
     IViajeRepository viajes,
     IMiembroViajeRepository miembros,
     IPaseListaRepository pases,
-    TimeProvider reloj) : IPaseListaService
+    TimeProvider reloj,
+    IAvisosPush? avisos = null) : IPaseListaService
 {
     /// <summary>Tiempo que un pase de lista acepta confirmaciones.</summary>
     public static readonly TimeSpan Vigencia = TimeSpan.FromHours(2);
@@ -26,7 +27,7 @@ public sealed class PaseListaService(
 
     public async Task<PaseListaResponse> LanzarAsync(int viajeId, int usuarioId, LanzarPaseRequest req, CancellationToken ct = default)
     {
-        var (_, yo) = await ExigirIntegranteGrupalAsync(viajeId, usuarioId, ct);
+        var (viaje, yo) = await ExigirIntegranteGrupalAsync(viajeId, usuarioId, ct);
         if (!yo.EsOrganizador())
             throw new ProhibidoException(CodigosError.SoloOrganizador, "Solo el organizador puede lanzar el pase de lista.");
 
@@ -41,6 +42,9 @@ public sealed class PaseListaService(
         // Quien lanza el pase está presente.
         pase.Confirmaciones.Add(new ConfirmacionPase { UsuarioId = usuarioId, FechaHora = ahora });
         await pases.AgregarAsync(pase, ct);
+        // RF-19: aviso a todos menos a quien lo lanzó (no bloquea si falla).
+        avisos?.Encolar(new AvisoPush(viajeId, $"Pase de lista · {viaje.Nombre}", $"{pase.Mensaje} Toca para confirmar.",
+            new Dictionary<string, string> { ["tipo"] = "pase", ["viajeId"] = viajeId.ToString(), ["paseId"] = pase.Id.ToString() }, Excluir: usuarioId));
         return await RespuestaAsync(pase.Id, usuarioId, ct);
     }
 

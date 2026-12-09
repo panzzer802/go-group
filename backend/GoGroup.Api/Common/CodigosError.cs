@@ -96,4 +96,7 @@ public static class CodigosError
     public const string IANoConfigurada = "IA_NO_CONFIGURADA";
     public const string IANoDisponible = "IA_NO_DISPONIBLE";
     public const string IARespuestaInvalida = "IA_RESPUESTA_INVALIDA";
+
+    // Notificaciones push (RF-19)
+    public const string TokenPushInvalido = "TOKEN_PUSH_INVALIDO";
 }
