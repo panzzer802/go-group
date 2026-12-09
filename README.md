@@ -14,8 +14,8 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 
 **Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
 varios organizadores y vista de calendario). De los 7 nuevos de la v1.3 (RF-18 a RF-24) están hechos RF-22 (lista de
-equipaje), RF-21 (convertidor de monedas) y RF-18 (mapa del itinerario). En total: 55 endpoints, 28 pantallas y 116
-casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
+equipaje), RF-21 (convertidor de monedas), RF-18 (mapa del itinerario) y RF-23 (itinerario con IA). En total: 57
+endpoints, 29 pantallas y 131 casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -88,7 +88,14 @@ dotnet user-secrets set "Google:ClientId" "" --project GoGroup.Api
 # Contraseña del administrador semilla (mínimo 12 caracteres con letras y números).
 # Cada máquina (PC y laptop) tiene la suya; la API la aplica al arrancar.
 dotnet user-secrets set "Seed:AdminPassword" "<tu-contraseña-de-admin>" --project GoGroup.Api
+
+# (Opcional) Clave de la API de Anthropic para las funciones con IA (RF-23). Sin ella, la IA responde 503
+# con un mensaje claro y el resto de la app funciona igual. NUNCA va en la app, en appsettings ni en el repositorio.
+dotnet user-secrets set "Anthropic:ApiKey" "<tu-clave-de-anthropic>" --project GoGroup.Api
 ```
+
+**IA (RF-23).** El modelo se cambia en `appsettings.json` (`Anthropic:Model`, por defecto `claude-sonnet-5-5`),
+junto con el tiempo límite (`SegundosLimite`, 60) y los usos por usuario al día (`UsosPorDia`, 5).
 
 **Contraseña del administrador.** No está en el código ni en el repositorio: la API la lee de
 `Seed:AdminPassword` (user-secrets) o de la variable de entorno `Seed__AdminPassword` y, al arrancar,
@@ -128,8 +135,8 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 116 casos xUnit (dos usan SQL Server real y se omiten si no está)
-dotnet test --filter "Categoria!=Integracion" # solo las unitarias (114, segundos; sin SQL Server)
+dotnet test                                   # 131 casos xUnit (dos usan SQL Server real y se omiten si no está)
+dotnet test --filter "Categoria!=Integracion" # solo las unitarias (129, segundos; sin SQL Server)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -143,6 +150,7 @@ python docs/fase-final/verificar-accesorios.py http://localhost:5080          # 
 python docs/fase-final/verificar-equipaje.py http://localhost:5080            # 29 casos (RF-22)
 python docs/fase-final/verificar-monedas.py http://localhost:5080             # 8 casos (RF-21; opciones sin internet en el script)
 python docs/fase-final/verificar-mapa.py http://localhost:5080                # 24 casos (RF-18; la búsqueda necesita internet)
+python docs/fase-final/verificar-ia.py http://localhost:5080                  # 14 casos sin gastar saldo (RF-23); --con-ia: 25, una generación real
 python docs/semana3/verificar-itinerario.py http://localhost:5080             # 13 casos
 bash docs/semana2/verificar-flujo.sh http://localhost:5080                    # flujo de la semana 2 con curl
 python docs/fase-final/verificar-feria.py http://localhost:5080               # 29 casos; córrelo al final y solo

@@ -352,8 +352,25 @@ mapa = {
     ],
 }
 
+ia = {
+    "name": "9. Itinerario con IA (RF-23)",
+    "description": "Solo peticiones que NO llegan a la IA (no gastan saldo). La generación real se prueba con "
+                   "docs/fase-final/verificar-ia.py --con-ia.",
+    "item": [
+        peticion("Usos de la IA de hoy", "GET", "api/ia/usos", "tokenParticipante",
+                 pruebas=[status(200), 'pm.test("Límite de 5 al día", () => pm.expect(pm.response.json().data.limiteDiario).to.eql(5));']),
+        peticion("Sin sesión (401)", "POST", "api/viajes/{{viajeId}}/ia/itinerario", None, {"intereses": [], "ritmo": "Normal"}, [status(401)]),
+        peticion("Quien no es integrante (403)", "POST", "api/viajes/{{viajeId}}/ia/itinerario", "tokenExtrano",
+                 {"intereses": ["Playa"], "ritmo": "Normal"}, [status(403), codigo_error("NO_ES_MIEMBRO")]),
+        peticion("Comentario de más de 200 caracteres (400)", "POST", "api/viajes/{{viajeId}}/ia/itinerario", "tokenOrganizador",
+                 {"intereses": ["Playa"], "ritmo": "Normal", "comentario": "a" * 201}, [status(400), codigo_error("VALIDACION")]),
+        peticion("Primer día fuera del viaje (400)", "POST", "api/viajes/{{viajeId}}/ia/itinerario", "tokenOrganizador",
+                 {"intereses": ["Comida"], "ritmo": "Tranquilo", "desde": "2030-01-01"}, [status(400), codigo_error("FECHA_FUERA_DEL_VIAJE")]),
+    ],
+}
+
 limpieza = {
-    "name": "9. Limpieza",
+    "name": "10. Limpieza",
     "item": [
         peticion("Eliminar el viaje creado desde la plantilla", "DELETE", "api/viajes/{{viajePlantillaId}}", "tokenExtrano", pruebas=[status(204)]),
         peticion("Eliminar el viaje grupal", "DELETE", "api/viajes/{{viajeId}}", "tokenOrganizador", pruebas=[status(204)]),
@@ -369,12 +386,12 @@ coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, itinerario con IA (sin llamar a la IA), y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). "
                        "Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, mapa, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, mapa, ia, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 

@@ -1291,3 +1291,133 @@ if (espera > TimeSpan.Zero) await Task.Delay(espera, reloj, ct);
 
 **Capturas:** el mapa del día con los números y la línea, el detalle de una actividad elegida, el buscador con
 resultados y la pestaña sin internet.
+
+## RF-23 · Itinerario con IA
+
+Rama `feature/rf23-itinerario-ia`.
+
+### Qué se hizo
+
+- **`POST /api/viajes/{id}/ia/itinerario`** llama a la API de Anthropic **desde el backend** con el SDK oficial para
+  .NET (`Anthropic` 13.18.0). La clave se lee de user-secrets (`Anthropic:ApiKey`); nunca está en la app, en
+  appsettings ni en el repositorio, y no se escribe en el log.
+  - El modelo se configura en `appsettings.json` (`Anthropic:Model`, por defecto `claude-sonnet-5-5`).
+  - **Tiempo límite de 60 s** por generación, contando el reintento.
+  - **Sin clave:** responde 503 `IA_NO_CONFIGURADA` con un mensaje claro.
+- **Datos que recibe la IA:**
+  - Del viaje: destino, fechas, presupuesto por persona y número de integrantes.
+  - De la app, opcionales: intereses (comida, playa, cultura, aventura, vida nocturna, descanso), ritmo
+    (tranquilo / normal / intenso) y un comentario de 200 caracteres como máximo.
+  - También las actividades que ya están en esos días, para no repetirlas.
+- **Respuesta en JSON con esquema fijo** (salida estructurada de la API). El servidor la valida:
+  - fechas dentro de los días pedidos;
+  - horas HH:mm válidas;
+  - como máximo 6 actividades por día;
+  - títulos y costos válidos.
+  - Si no cumple, pide **una vez más** diciéndole qué estuvo mal. Si vuelve a fallar, responde 503
+    `IA_RESPUESTA_INVALIDA`.
+  - Si la IA no responde o tarda, responde 503 `IA_NO_DISPONIBLE`.
+  - En todos estos casos el uso **no se descuenta**.
+- **Coordenadas:** cada lugar propuesto se busca con el buscador de Nominatim de RF-18 ("lugar, destino"), con
+  12 s como máximo para todos. Si falla o se acaba el tiempo, la actividad queda sin ubicación y la propuesta sale igual.
+- **Nada se guarda sin confirmar:**
+  - El endpoint solo regresa la propuesta.
+  - La app la muestra por día con casillas, todas marcadas al inicio.
+  - Las actividades elegidas se crean una por una con `POST /actividades`, así que aplican las reglas normales del
+    itinerario.
+- **Límite de 5 generaciones por usuario al día** (hora del servidor). La sexta responde 429 `LIMITE_IA_ALCANZADO`.
+  - Se aparta el uso antes de llamar a la IA, para que varias peticiones al mismo tiempo no pasen el límite, y se
+    devuelve si la generación falla.
+  - `GET /api/ia/usos` dice cuántos quedan y si el servidor tiene la IA configurada.
+- **Tabla nueva `UsosIA`** con la migración `20261209131644_AgregarUsosIA`.
+  - Columnas: usuario, función, fecha, modelo y tokens.
+  - Sirve para el límite y para conocer el costo real.
+  - Solo crea la tabla; no toca datos.
+- **Demo "Probar la demo":** no puede generar, para no gastar saldo.
+  - El servidor responde 403 "Las funciones con IA no están disponibles en la demo. Crea tu cuenta gratis para
+    usarlas."
+  - La app muestra esa invitación con el botón "Crear mi cuenta" antes de llamar a la API.
+- **Si el modelo rechaza la petición por sus filtros de seguridad**, la API de Anthropic la reintenta
+  con otro modelo (parámetro `fallbacks: "default"`, beta). Es muy improbable al planear un viaje.
+- **App:**
+  - En el itinerario, debajo de "Agregar actividad", está el botón **"Proponer con IA"**. Abre una pantalla con el
+    resumen del viaje, chips de intereses, el selector de ritmo, el comentario con contador y "Te quedan N de 5
+    propuestas hoy".
+  - Mientras genera se muestran esqueletos con "Puede tardar hasta un minuto".
+  - En la propuesta, el ícono de ubicación en color indica que la actividad aparecerá en el mapa.
+  - Abajo están "Agregar N actividades" (con avance) y "Generar otra propuesta".
+  - Al cerrar con la propuesta abierta se pide confirmar, porque ya contó como uso.
+
+### Costo medido
+
+Dos generaciones reales de 3 días para 2 personas en Mazatlán:
+
+- 1322 tokens de entrada y 842–882 de salida.
+- Con `claude-sonnet-5-5` ($2 por millón de tokens de entrada y $10 por millón de salida), unos **0.011 USD por
+  generación** (unos 20 centavos de peso).
+- Un viaje de 7 días con ritmo intenso producirá más salida: se estiman unos 0.03 USD.
+- El peor caso con el reintento es el doble.
+- Tardaron 18 y 20 s.
+
+Para revisar el gasto real:
+
+```sql
+SELECT SUM(TokensEntrada), SUM(TokensSalida) FROM UsosIA;
+```
+
+### Fragmento: el reintento con el motivo (`ItinerarioIAService`)
+
+```csharp
+var texto = error is null ? mensaje
+    : $"{mensaje}\n\nTu respuesta anterior no fue válida ({error}). Genera de nuevo la propuesta cumpliendo todas las reglas.";
+respuesta = await modelo.GenerarJsonAsync(Sistema, texto, Esquema, MaxTokens, limite.Token);
+```
+
+### Pruebas
+
+- `dotnet test`: 131/131. Son 15 pruebas nuevas, con un modelo falso:
+  - propuesta válida: se ordena por hora, se ubica y no guarda actividades;
+  - reintento con el motivo;
+  - 5 respuestas inválidas: hora, fecha, 7 actividades en un día, costo negativo y sin días;
+  - JSON roto o incompleto;
+  - 429 al sexto uso;
+  - 503 sin clave;
+  - 503 sin red y por tiempo;
+  - 403 y 400 de validación;
+  - viaje de 20 días;
+  - Nominatim caído.
+- Una prueba nueva de RF-18: si un lugar tarda más que el tiempo límite de Nominatim, los demás sí se ubican.
+- `verificar-ia.py`: 14/14 sin llamar a la IA. Con `--con-ia` (una generación real) 25/25: fechas, horas, máximo 6 por
+  día, que no guarde nada y que se agreguen solo las 2 elegidas.
+- Postman 95/95 (carpeta 9, sin llamar a la IA). La regresión completa pasa sin fallas.
+- `tsc` sin errores y bundle de Android de 7.3 MB.
+- La primera corrida real encontró un error que se corrigió: el tiempo límite de HttpClient llega como
+  `OperationCanceledException` y cortaba la búsqueda de ubicaciones.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.5 Datos | Tabla nueva `UsosIA` (usuario, función, fecha, modelo, tokens), en cascada con el usuario. | El documento pide un límite de consultas por día. Guardarlo en la base resiste reinicios y deja medir el costo. |
+| 2 | 2.4 API | Nuevo `GET /api/ia/usos`. | La app muestra los usos que quedan y avisa si la IA no está configurada, sin gastar saldo. |
+| 3 | 2.3 Errores | Nuevos `LIMITE_IA_ALCANZADO` (429), `IA_NO_CONFIGURADA`, `IA_NO_DISPONIBLE` e `IA_RESPUESTA_INVALIDA` (503). | Mensajes claros para cada falla. El 429 es el código nuevo que pediste. |
+| 4 | 1.7 RF-23 | Se proponen como máximo 7 días por generación: el viaje completo si dura 7 o menos; si no, 7 días desde el día abierto en el itinerario. | Que la respuesta quepa en 60 s y salga barata. Un viaje puede durar hasta 60 días. |
+| 5 | 1.7 RF-23 | Las actividades elegidas se agregan con el `POST /actividades` existente, no con un endpoint nuevo. | "Se crean con las reglas normales del itinerario". |
+| 6 | 2.6 Seguridad | El límite cuenta solo las generaciones exitosas y es por función (5 de itinerario y, en RF-24, 5 del asistente). | No castigar al usuario por fallas del servicio. |
+| 7 | 2.1 Librerías | Se agrega el paquete NuGet `Anthropic` (SDK oficial). | Llamar a la API con tipos y errores definidos. |
+| 8 | 1.7 RF-23 | Respuesta en JSON con salida estructurada (`output_config.format`) en lugar de una herramienta forzada. | `claude-sonnet-5-5` no admite forzar una herramienta (`tool_choice`). El esquema garantiza el mismo JSON. |
+
+### Qué probar en el celular
+
+1. Con tu cuenta, entra a un viaje → Itinerario → **Proponer con IA**. Revisa el resumen del viaje (destino, días,
+   personas y presupuesto) y que diga "Te quedan 5 de 5 propuestas hoy" (o las que te queden).
+2. Elige Playa y Comida, ritmo Tranquilo, escribe "sin mariscos" y genera. Deben salir los esqueletos y, en unos
+   20 s, la propuesta por día con horas, lugares y costos.
+3. Desmarca 2 o 3 actividades, toca "Agregar N actividades" y revisa que en el itinerario solo estén las elegidas. Las
+   que tenían el ícono de ubicación en color deben verse en la vista **Mapa**.
+4. Genera otra y cierra con la X: debe pedir confirmar antes de descartarla.
+5. En "Probar la demo", toca Proponer con IA: debe aparecer la invitación a crear cuenta, sin llamar a la IA.
+6. Con el celular sin internet, toca Generar: debe salir un mensaje de error claro, no un cierre.
+
+**Capturas:** la pantalla de intereses y ritmo, los esqueletos mientras genera, la propuesta con casillas y la vista
+Mapa con las actividades agregadas.
