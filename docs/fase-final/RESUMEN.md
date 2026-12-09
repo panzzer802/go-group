@@ -1571,3 +1571,32 @@ Rama `feature/rf19-push`.
 | 1 | 2.5 Datos | Tabla `TokensPush` (no estaba definida en el diccionario de datos). | Un usuario puede tener varios dispositivos. |
 | 2 | 2.4 API | Nuevo `DELETE /api/usuarios/me/push-token`. | Que el celular deje de recibir avisos de una cuenta al cerrar sesión. |
 | 3 | 1.7 RF-19 | En Expo Go no hay avisos; solo en el APK. | Limitación de Expo Go desde el SDK 53. |
+
+## RF-20 · Widget de Android
+
+Rama `feature/rf20-widget`.
+
+### Qué se hizo
+
+- **Librería:** `react-native-android-widget` 0.26.1, que pide Expo 54 o más. Funcionó con el SDK 58 a la primera:
+  `expo-doctor` 20/20 y el bundle compila.
+- **Widget "GO-GROUP · Próximo viaje"** de 4 × 2 celdas, redimensionable, con el tema oscuro de la app. Muestra:
+  - el viaje en curso o el próximo;
+  - el destino;
+  - "Empieza en N días" o "Día 2 de 4";
+  - la siguiente actividad, por ejemplo "Siguiente · Mañana" y "07:00 · Subir al faro".
+  - Al tocarlo se abre la app.
+  - Sin sesión invita a iniciarla. Sin viajes, invita a crear o unirse a uno.
+- **Actualización:**
+  - Al abrir la app y al volver a ella, se recalculan los datos y se guardan en el celular.
+  - Android también lo redibuja cada 30 min con lo último guardado; no necesita red ni sesión en ese momento.
+  - Al cerrar sesión pasa a "Sin sesión".
+- **Expo Go e iOS:** el módulo nativo no existe ahí, así que la librería no se carga (importarla cerraría la app).
+- **Vista previa:** `assets/widget-preview.png` aparece en el selector de widgets del celular.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-20 | El widget muestra el viaje **en curso** si lo hay; si no, el próximo. | Durante el viaje es lo más útil. |
+| 2 | 1.7 RF-20 | Se actualiza al abrir la app y cada 30 min con lo último guardado; no consulta la API por su cuenta. | El widget no tiene sesión propia, y así no gasta batería ni datos. |
