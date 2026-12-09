@@ -15,7 +15,12 @@ public sealed class SoloLecturaMiddleware(RequestDelegate next)
     {
         var consulta = HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method) || HttpMethods.IsOptions(ctx.Request.Method);
         if (!consulta && ctx.User.HasClaim(Claims.SoloLectura, "true"))
+        {
+            // RF-23/RF-24: la demo no gasta saldo de la IA.
+            if (ctx.Request.Path.Value?.Contains("/ia/", StringComparison.OrdinalIgnoreCase) == true)
+                throw new ProhibidoException(CodigosError.SoloLectura, "Las funciones con IA no están disponibles en la demo. Crea tu cuenta gratis para usarlas.");
             throw new ProhibidoException(CodigosError.SoloLectura, "Estás viendo la demo, que es de solo lectura. Crea tu cuenta para hacer cambios.");
+        }
         return next(ctx);
     }
 }

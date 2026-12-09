@@ -390,3 +390,40 @@ export interface Lugar {
   latitud: number;
   longitud: number;
 }
+
+// ---------- Itinerario con IA (RF-23) ----------
+
+export type InteresViaje = 'Comida' | 'Playa' | 'Cultura' | 'Aventura' | 'VidaNocturna' | 'Descanso';
+export type RitmoViaje = 'Tranquilo' | 'Normal' | 'Intenso';
+
+export interface ItinerarioIAPeticion {
+  intereses: InteresViaje[];
+  ritmo: RitmoViaje;
+  comentario: string | null;
+  /** Primer día a planear ('yyyy-MM-dd'); se proponen como máximo 7 días. */
+  desde: string | null;
+}
+
+/** Mismos campos que ActividadPeticion: se manda tal cual si el usuario la elige. */
+export type ActividadPropuesta = ActividadPeticion;
+
+export interface DiaPropuesto {
+  fecha: string;
+  actividades: ActividadPropuesta[];
+}
+
+export interface PropuestaItinerario {
+  resumen: string;
+  desde: string;
+  hasta: string;
+  dias: DiaPropuesto[];
+  usosRestantes: number;
+}
+
+/** Usos de la IA que quedan hoy. disponible = false si el servidor no tiene la clave. */
+export interface UsosIA {
+  disponible: boolean;
+  limiteDiario: number;
+  restantesItinerario: number;
+  restantesAsistente: number;
+}
