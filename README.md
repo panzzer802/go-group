@@ -253,6 +253,42 @@ El botón "Continuar con Google" aparece **deshabilitado** mientras no haya clie
 
 ---
 
+### 3.5 APK para Android (EAS Build)
+
+El proyecto de EAS es `@panzzer83/go-group` y el paquete es `com.gogroup.app`. El perfil `preview` de
+`mobile/eas.json` genera un APK que se instala directo, sin la Play Store.
+
+```powershell
+cd mobile
+npx eas-cli build -p android --profile preview    # unos 15-20 min; al final da el enlace de descarga
+```
+
+- **IP de la API:** el APK trae la de `EXPO_PUBLIC_API_URL` en el perfil `preview`. Si la laptop cambia de red, se
+  corrige desde la app (**Servidor**, abajo del login o en **Perfil**) sin recompilar. El APK permite HTTP en la red
+  local.
+- **Variables de EAS** (`npx eas-cli env:list --environment preview`), nunca en el repositorio:
+  - `GOOGLE_SERVICES_JSON`: archivo de Firebase para las notificaciones (RF-19). Ya está subido.
+  - `GOOGLE_MAPS_API_KEY`: clave de Google Maps (RF-18). Sin ella, el APK muestra la lista del día en lugar del mapa.
+    Para crearla:
+
+    ```powershell
+    npx eas-cli env:create --name GOOGLE_MAPS_API_KEY --value "<clave>" --environment preview --visibility secret
+    ```
+
+- **Cuenta de servicio de Firebase (FCM V1)**, para que Expo pueda entregar los avisos en Android. Se sube una vez
+  con el menú interactivo:
+
+  ```powershell
+  cd mobile
+  npx eas-cli credentials -p android
+  # preview → Google Service Account → Manage your Google Service Account Key for Push Notifications (FCM V1)
+  # → Set up a Google Service Account Key for Push Notifications (FCM V1) → Upload a new service account key
+  # → escribe la ruta del .json de la cuenta de servicio
+  ```
+
+- **Widget (RF-20):** en el celular, mantener presionada la pantalla de inicio → Widgets → GO-GROUP.
+- En **Expo Go** no hay notificaciones push ni widget; todo lo demás funciona igual.
+
 ## 4. Ramas de Git
 
 - `main`: versión estable (entrega final).
