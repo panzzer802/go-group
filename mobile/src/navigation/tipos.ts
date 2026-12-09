@@ -26,6 +26,8 @@ export type TripStackParamList = {
   SelectorUbicacion: { viajeId: number; latitud?: number; longitud?: number; lugar?: string };
   /** Proponer actividades con IA (RF-23); dia = día abierto en el itinerario ('yyyy-MM-dd'). */
   ItinerarioIA: { viajeId: number; dia?: string };
+  /** Preguntas y respuestas sobre el viaje con IA (RF-24). */
+  Asistente: { viajeId: number };
 };
 
 /** Pestañas principales (MainTabs). */

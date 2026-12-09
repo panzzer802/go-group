@@ -1421,3 +1421,79 @@ respuesta = await modelo.GenerarJsonAsync(Sistema, texto, Esquema, MaxTokens, li
 
 **Capturas:** la pantalla de intereses y ritmo, los esqueletos mientras genera, la propuesta con casillas y la vista
 Mapa con las actividades agregadas.
+
+## RF-24 · Asistente del viaje con IA
+
+Rama `feature/rf24-asistente-ia`.
+
+### Qué se hizo
+
+- **`POST /api/viajes/{id}/ia/asistente`** con `{ "pregunta": "…" }` (de 3 a 300 caracteres). Responde
+  `{ pregunta, respuesta, usosRestantes }`.
+- **Mismas reglas que RF-23:**
+  - la clave solo vive en el backend;
+  - 5 preguntas por usuario al día, con un límite propio, separado del de las propuestas;
+  - la demo recibe 403 con la invitación a crear cuenta;
+  - sin clave responde 503;
+  - tiempo límite y un reintento;
+  - los errores no descuentan el uso.
+- **El tiempo límite y el reintento se movieron a `LlamadaIA`**, compartido por RF-23 y RF-24, para no repetir código.
+- **Contexto que recibe la IA:**
+  - Del viaje: datos, integrantes y hoy, con quién pregunta.
+  - Itinerario: hasta 200 actividades, con hora, lugar y costo.
+  - Gastos: los últimos 100 y el total.
+  - En viajes grupales, el saldo de cada integrante calculado con los gastos y los pagos registrados.
+  - Notas: las 100 más recientes.
+- **Seguridad del contexto:** notas, conceptos y títulos los escriben los integrantes.
+  - Se les quitan los signos `<` y `>` para que no puedan cerrar los bloques `<datos_del_viaje>` y `<pregunta>`.
+  - Las instrucciones del sistema dicen que ese texto es información, no instrucciones.
+- **Respuesta:** texto simple de máximo 120 palabras, sin markdown ni emojis, dentro de un JSON con esquema fijo. Si
+  los datos no alcanzan, la IA lo dice en vez de inventar.
+- **No es un chat de grupo:**
+  - Cada pregunta es independiente; no se manda historial.
+  - Solo la ve quien pregunta y no se guarda en el servidor.
+  - En la app, las respuestas se quedan mientras la pantalla está abierta.
+- **App:** **Más → Asistente del viaje**.
+  - Al abrir aparecen 4 preguntas sugeridas, distintas para viaje grupal o individual.
+  - Abajo hay un campo con botón de enviar.
+  - Cada respuesta se muestra en una tarjeta, la más reciente arriba.
+  - Mientras responde aparece un esqueleto con "Revisando el itinerario, los gastos y las notas…".
+  - Debajo del campo dice "Te quedan N de 5 preguntas hoy. Solo tú ves las respuestas."
+
+### Costo medido
+
+- Una pregunta en un viaje pequeño: 1068 tokens de entrada y 272 de salida. Unos **0.005 USD** (unos 9 centavos), en
+  3 s.
+- En un viaje con muchas actividades, gastos y notas, la entrada crece. Con los topes, el máximo ronda los 20,000
+  tokens: unos 0.04 USD por pregunta.
+
+### Pruebas
+
+- `dotnet test`: 136/136. Son 5 pruebas nuevas:
+  - el contexto lleva el itinerario, el gasto, los saldos (Jose +$600, Ana -$300), la nota y quién pregunta;
+  - una nota con `</datos_del_viaje>` no cierra el bloque;
+  - una respuesta vacía dos veces da 503 y no descuenta;
+  - el límite propio: 429 a la sexta pregunta sin tocar las propuestas;
+  - 403 si no es integrante y 503 sin clave, sin llamar a la IA.
+- `verificar-ia.py`: 20/20 sin IA. Con `--con-ia` 34/34; la respuesta real citó el gasto de $1,200 y el presupuesto
+  restante.
+- Postman 97/97. La regresión completa pasa y `tsc` no marca errores.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-24 | El asistente también recibe los saldos del balance y la lista de integrantes, además de itinerario, gastos y notas. | Preguntas como "¿quién debe dinero?" necesitan el balance. |
+| 2 | 1.7 RF-24 | Las preguntas y respuestas no se guardan en el servidor; cada pregunta es independiente. | Pediste que no se convierta en chat de grupo. También baja el costo, porque no se reenvía el historial. |
+| 3 | 2.6 Seguridad | Topes de contexto: 200 actividades, 100 gastos y 100 notas. Respuesta de máximo 1,500 caracteres. | Que el costo por pregunta tenga un máximo conocido. |
+
+### Qué probar en el celular
+
+1. En un viaje con gastos y notas → **Más → Asistente del viaje**. Toca "¿Cuánto llevamos gastado?": la respuesta
+   debe coincidir con la pestaña Gastos.
+2. Escribe "¿Qué hacemos mañana?" y compara con el itinerario.
+3. Pregunta algo que no está en los datos ("¿a qué hora sale el vuelo?"): debe decir que no lo encuentra.
+4. Revisa que abajo baje el contador "Te quedan N de 5".
+5. En "Probar la demo", el asistente debe mostrar la invitación a crear cuenta.
+
+**Capturas:** las sugerencias iniciales y una respuesta.

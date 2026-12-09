@@ -105,6 +105,7 @@ builder.Services.AddSingleton<IModeloIA, AnthropicRepository>();
 builder.Services.AddScoped<IUsoIARepository, UsoIARepository>();
 builder.Services.AddScoped<IUsosIAService, UsosIAService>();
 builder.Services.AddScoped<IItinerarioIAService, ItinerarioIAService>();
+builder.Services.AddScoped<IAsistenteIAService, AsistenteIAService>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

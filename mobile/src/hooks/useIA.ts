@@ -21,6 +21,16 @@ export function useProponerItinerario(viajeId: number) {
   });
 }
 
+/** Pregunta al asistente del viaje (RF-24). */
+export function usePreguntarAsistente(viajeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (pregunta: string) => iaService.preguntar(viajeId, pregunta),
+    onSuccess: (r) => qc.setQueryData(claveUsosIA, (u: Awaited<ReturnType<typeof iaService.usos>> | undefined) => (u ? { ...u, restantesAsistente: r.usosRestantes } : u)),
+    onSettled: () => qc.invalidateQueries({ queryKey: claveUsosIA }),
+  });
+}
+
 /**
  * Agrega las actividades elegidas, una por una, con las reglas normales del itinerario
  * (POST /viajes/{id}/actividades). Regresa las que fallaron para que el usuario pueda reintentar.

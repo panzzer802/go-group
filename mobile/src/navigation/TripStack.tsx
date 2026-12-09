@@ -1,6 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { ArticuloEquipajeScreen } from '../screens/trip/ArticuloEquipajeScreen';
+import { AsistenteScreen } from '../screens/trip/AsistenteScreen';
 import { BalanceScreen } from '../screens/trip/BalanceScreen';
 import { ComprobanteScreen } from '../screens/trip/ComprobanteScreen';
 import { DetalleViajeScreen } from '../screens/trip/DetalleViajeScreen';
@@ -41,6 +42,7 @@ export function TripStack() {
       <Stack.Screen name="SelectorUbicacion" component={SelectorUbicacionScreen} options={{ animation: 'slide_from_bottom' }} />
       {/* En la demo, la misma pantalla muestra la invitación a crear cuenta (no gasta saldo de la IA). */}
       <Stack.Screen name="ItinerarioIA" component={ItinerarioIAScreen} options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="Asistente" component={AsistenteScreen} />
       <Stack.Screen
         name="ArticuloEquipaje"
         component={ArticuloEquipajeScreen}

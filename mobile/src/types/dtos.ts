@@ -427,3 +427,11 @@ export interface UsosIA {
   restantesItinerario: number;
   restantesAsistente: number;
 }
+
+// ---------- Asistente del viaje (RF-24) ----------
+
+export interface RespuestaAsistente {
+  pregunta: string;
+  respuesta: string;
+  usosRestantes: number;
+}

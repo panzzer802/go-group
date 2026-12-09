@@ -1,10 +1,10 @@
-# GO-GROUP · RF-23 Itinerario con IA: reglas, límite y errores claros.
+# GO-GROUP · RF-23 Itinerario con IA y RF-24 asistente del viaje: reglas, límite y errores claros.
 # Uso: python docs/fase-final/verificar-ia.py [http://localhost:5080] [--con-ia]
 #   Sin --con-ia NO se llama a la IA real (no gasta saldo): se prueban permisos, validaciones,
 #   la demo de solo lectura y, si el servidor no tiene clave, el 503.
 #   Con --con-ia (y Anthropic:ApiKey configurada en el servidor) se genera UNA propuesta real
 #   (aprox. 0.01 USD) y se revisa: fechas, horas, máximo 6 por día, que no se guarde nada y que
-#   se puedan agregar las actividades elegidas.
+#   se puedan agregar las actividades elegidas; y UNA pregunta real al asistente (aprox. 0.01 USD).
 import json, re, sys, time, urllib.error, urllib.request
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -38,7 +38,7 @@ def reg(n):
     return d["token"], d["usuario"]["id"]
 
 
-(org, _), (ext, _) = reg("Ia"), reg("Ext")
+(org, orgId), (ext, _) = reg("Ia"), reg("Ext")
 v = dato(r("POST", "/viajes", org, {"nombre": "IA", "destino": "Mazatlán, Sinaloa", "tipo": "Grupal",
                                     "fechaInicio": "2026-12-12", "fechaFin": "2026-12-14", "presupuestoPorPersona": 6000}))
 P = f"/viajes/{v['id']}/ia/itinerario"
@@ -100,6 +100,28 @@ if CON_IA and usos["disponible"]:
         y = r("GET", f"/viajes/{v['id']}/actividades", org); chk("solo quedan las 2 elegidas", 200, y, len(dato(y) or []) == 2)
 elif usos["disponible"]:
     print("     (Pruebas con la IA real omitidas: agrega --con-ia para generar una propuesta, aprox. 0.01 USD.)")
+
+# --- RF-24 Asistente del viaje ---
+A = f"/viajes/{v['id']}/ia/asistente"
+chk("asistente sin sesión 401", 401, r("POST", A, b={"pregunta": "¿Qué sigue?"}))
+x = r("POST", A, ext, {"pregunta": "¿Qué sigue?"}); chk("asistente: quien no es integrante 403", 403, x, cod(x) == "NO_ES_MIEMBRO")
+x = r("POST", A, org, {"pregunta": "ok"}); chk("pregunta de 2 caracteres 400", 400, x, cod(x) == "VALIDACION")
+chk("pregunta de 301 caracteres 400", 400, r("POST", A, org, {"pregunta": "a" * 301}))
+chk("pregunta vacía 400", 400, r("POST", A, org, {}))
+if inv[0] == 200 and viajes_demo:
+    x = r("POST", f"/viajes/{viajes_demo[0]['id']}/ia/asistente", dato(inv)["token"], {"pregunta": "¿Qué sigue?"})
+    chk("la demo no puede preguntar 403", 403, x, cod(x) == "SOLO_LECTURA" and "Crea tu cuenta" in msg(x))
+if not usos["disponible"]:
+    x = r("POST", A, org, {"pregunta": "¿Qué sigue?"}); chk("asistente sin clave 503", 503, x, cod(x) == "IA_NO_CONFIGURADA")
+elif CON_IA:
+    antes = dato(r("GET", "/ia/usos", org))
+    r("POST", f"/viajes/{v['id']}/gastos", org, {"concepto": "Cena de mariscos", "monto": 1200, "categoria": "Comida", "pagadoPorId": orgId, "participantesIds": [orgId]})
+    x = r("POST", A, org, {"pregunta": "¿Cuánto llevamos gastado y qué actividades hay?"})
+    d = dato(chk(f"pregunta real 200 en {x[2]:.1f} s", 200, x)) or {}
+    print("     Respuesta:", d.get("respuesta"))
+    chk("la respuesta usa los datos del viaje (1,200)", 200, x, "1,200" in (d.get("respuesta") or "") or "1200" in (d.get("respuesta") or ""))
+    chk("descuenta un uso del asistente y no del itinerario", 200, x,
+        d.get("usosRestantes") == antes["restantesAsistente"] - 1 and dato(r("GET", "/ia/usos", org))["restantesItinerario"] == antes["restantesItinerario"])
 
 chk("limpieza 204", 204, r("DELETE", f"/viajes/{v['id']}", org))
 print(f"\n{ok} correctas, {fail} con error")

@@ -16,7 +16,7 @@ namespace GoGroup.Api.Controllers;
 [Route("api")]
 [Authorize]
 [Produces("application/json")]
-public sealed class IAController(IUsosIAService usos, IItinerarioIAService itinerarioIA) : ControllerBase
+public sealed class IAController(IUsosIAService usos, IItinerarioIAService itinerarioIA, IAsistenteIAService asistente) : ControllerBase
 {
     /// <summary>Cuántos usos de la IA le quedan hoy al usuario y si el servidor tiene la IA configurada.</summary>
     [HttpGet("ia/usos")]
@@ -33,4 +33,14 @@ public sealed class IAController(IUsosIAService usos, IItinerarioIAService itine
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Itinerario(int id, ItinerarioIARequest req, CancellationToken ct) =>
         Ok(ApiResponse.Ok(await itinerarioIA.ProponerAsync(id, User.ObtenerUsuarioId(), req, ct)));
+
+    /// <summary>Preguntar al asistente del viaje (RF-24): responde con el itinerario, los gastos y las notas.</summary>
+    [HttpPost("viajes/{id:int}/ia/asistente")]
+    [ProducesResponseType<ApiResponse<RespuestaAsistenteResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Asistente(int id, AsistenteIARequest req, CancellationToken ct) =>
+        Ok(ApiResponse.Ok(await asistente.PreguntarAsync(id, User.ObtenerUsuarioId(), req, ct)));
 }
