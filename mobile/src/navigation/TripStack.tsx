@@ -9,6 +9,7 @@ import { FormularioAportacionScreen } from '../screens/trip/FormularioAportacion
 import { FormularioGastoScreen } from '../screens/trip/FormularioGastoScreen';
 import { FormularioVotacionScreen } from '../screens/trip/FormularioVotacionScreen';
 import { GastosScreen } from '../screens/trip/GastosScreen';
+import { ItinerarioIAScreen } from '../screens/trip/ItinerarioIAScreen';
 import { NotasScreen } from '../screens/trip/NotasScreen';
 import { PaseListaScreen } from '../screens/trip/PaseListaScreen';
 import { SelectorUbicacionScreen } from '../screens/trip/SelectorUbicacionScreen';
@@ -38,6 +39,8 @@ export function TripStack() {
       <Stack.Screen name="PaseLista" component={PaseListaScreen} />
       <Stack.Screen name="Equipaje" component={EquipajeScreen} />
       <Stack.Screen name="SelectorUbicacion" component={SelectorUbicacionScreen} options={{ animation: 'slide_from_bottom' }} />
+      {/* En la demo, la misma pantalla muestra la invitación a crear cuenta (no gasta saldo de la IA). */}
+      <Stack.Screen name="ItinerarioIA" component={ItinerarioIAScreen} options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen
         name="ArticuloEquipaje"
         component={ArticuloEquipajeScreen}

@@ -17,7 +17,7 @@ import type { Actividad, ActividadPeticion, ViajeDetalle } from '../../types/dto
 import { duracionDias, fechaDesdeApi, fechaParaApi, pesos } from '../../utils/formato';
 import { fallaDePantalla } from '../../utils/errores';
 import { BotonAnimado, CampoFecha, CampoHora, CampoTexto, EstadoVacio, PestanasAnimadas, Presionable, Skeleton, Texto } from '../ui';
-import { ChevronRight, CloudOff, List, Map as IconoMapa, MapPin, MessageSquare, Pencil, Plus, Trash2 } from '../ui/iconos';
+import { ChevronRight, CloudOff, List, Map as IconoMapa, MapPin, MessageSquare, Pencil, Plus, Sparkles, Trash2 } from '../ui/iconos';
 import { LimiteMapa, MapaDelDia } from './MapaDelDia';
 
 /** Días del viaje como 'yyyy-MM-dd'. */
@@ -442,7 +442,15 @@ export function PestanaItinerario({ viaje, miId }: { viaje: ViajeDetalle; miId: 
             onListo={() => setFormulario(null)}
           />
         ) : (
-          <BotonAnimado titulo="Agregar actividad" icono={Plus} variante="secundario" onPress={() => setFormulario({ actividad: null })} />
+          <View className="gap-3">
+            <BotonAnimado titulo="Agregar actividad" icono={Plus} variante="secundario" onPress={() => setFormulario({ actividad: null })} />
+            <BotonAnimado
+              titulo="Proponer con IA"
+              icono={Sparkles}
+              variante="secundario"
+              onPress={() => navigation.navigate('Viaje', { screen: 'ItinerarioIA', params: { viajeId: viaje.id, dia } })}
+            />
+          </View>
         )}
       </View>
     </View>

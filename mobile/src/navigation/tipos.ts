@@ -24,6 +24,8 @@ export type TripStackParamList = {
   ArticuloEquipaje: { viajeId: number; articuloId: number };
   /** Elegir la ubicación de una actividad (RF-18). Regresa el resultado por appStore. */
   SelectorUbicacion: { viajeId: number; latitud?: number; longitud?: number; lugar?: string };
+  /** Proponer actividades con IA (RF-23); dia = día abierto en el itinerario ('yyyy-MM-dd'). */
+  ItinerarioIA: { viajeId: number; dia?: string };
 };
 
 /** Pestañas principales (MainTabs). */
