@@ -28,8 +28,8 @@ export function AvisoError({ mensaje, sacudir = 0 }: Props) {
   return (
     <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
       <Animated.View
-        style={estiloTemblor}
-        className="flex-row items-start gap-3 rounded-xl border border-peligro/40 bg-peligro/10 px-3.5 py-3"
+        style={[{ backgroundColor: "rgba(248,113,113,0.10)" }, estiloTemblor]}
+        className="flex-row items-start gap-3 rounded-xl border border-peligro/40 px-3.5 py-3"
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
       >

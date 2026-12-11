@@ -13,7 +13,7 @@ import { useLogin, useProbarDemo } from '../../hooks/useAuth';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { loginSchema, type LoginForm } from '../../schemas/authSchemas';
 import { useServidorStore } from '../../store/servidorStore';
-import { entrada } from '../../theme';
+import { colores, entrada } from '../../theme';
 import { GOOGLE_CONFIGURADO } from '../../hooks/useGoogleAuth';
 import { BotonGoogle } from './BotonGoogle';
 import { Logo } from './Logo';
@@ -92,7 +92,7 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
           </View>
 
           {/* Tarjeta del formulario */}
-          <Animated.View entering={entrada(80)} className="mt-6 gap-4 rounded-2xl border border-borde bg-superficie p-5">
+          <Animated.View style={{ backgroundColor: colores.superficie }} entering={entrada(80)} className="mt-6 gap-4 rounded-2xl border border-borde p-5">
             <View>
               <Texto variante="titulo">Inicia sesión</Texto>
               <Texto variante="secundario" className="mt-1">
