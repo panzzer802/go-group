@@ -1698,3 +1698,16 @@ Rama `feature/feria-ronda2`.
 - Las comprobaciones de administración necesitan `GOGROUP_ADMIN_PASSWORD` y se corren en la máquina donde está esa contraseña.
 - En mapa falla 1 comprobación de tiempo al repetir el script en el mismo proceso: las búsquedas ya quedaron en caché.
 - Los scripts deben usar `http://127.0.0.1:…`. Con `localhost`, Python intenta primero IPv6 y cada petición tarda 2 s.
+
+## Rescate para la feria
+
+Rama `rescate-feria`, creada desde `main`. Solo se corrigieron errores; no se agregó nada nuevo.
+
+**Hojas, modales, "Nuevo viaje" vacío y otras pantallas con teclado.**
+- **Causa:** en la ronda 1 se usó el `KeyboardAvoidingView` de `react-native-keyboard-controller`, y en iPhone con Expo Go dejaba sin tamaño a su contenido.
+- **Arreglo:** se regresó al `KeyboardAvoidingView` de React Native, con `behavior="padding"`, en todas las pantallas que lo usaban. `HojaInferior` usa estilos explícitos: fondo opaco, anclada abajo, padding y alto máximo con scroll interno.
+- Se conserva el `KeyboardAwareScrollView` de keyboard-controller, que funciona bien (lo usa Login).
+
+**Burbuja de Inicio:** las opciones salen en columna hacia arriba en lugar de abanico.
+
+**Plan de respaldo:** la app móvil de `be0ce4d` funciona con el backend actual, porque el backend solo agregó campos y endpoints.

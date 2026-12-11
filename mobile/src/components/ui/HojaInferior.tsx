@@ -1,6 +1,5 @@
 import { useCallback, useEffect, type ReactNode } from 'react';
-import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -13,7 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { resortes } from '../../theme';
+import { colores, resortes } from '../../theme';
 
 interface Props {
   /** Se llama DESPUÉS de la animación de salida (p. ej. navigation.goBack). */
@@ -43,8 +42,8 @@ const UMBRAL_VELOCIDAD = 900;
  *   Así el teclado se abre DESPUÉS de la animación, no a la mitad (antes la hoja daba un salto).
  * - Se arrastra hacia abajo con usePanGesture (Gesture Handler v3); hacia arriba ofrece resistencia.
  * - Al soltar: si pasó el umbral, se va hacia abajo y avisa con onCerrada; si no, regresa.
- * - KeyboardAvoidingView de react-native-keyboard-controller (funciona con edge-to-edge en Android):
- *   la hoja sube con el teclado y, si no cabe, se encoge sin salirse por arriba.
+ * - KeyboardAvoidingView de React Native con "padding": la hoja sube con el teclado y, si no cabe,
+ *   se encoge sin salirse por arriba (el de keyboard-controller la dejaba sin tamaño en iPhone).
  * - variante 'centrada': ventana en medio de la pantalla para formularios cortos.
  * Se usa dentro de una pantalla con presentation: 'transparentModal'.
  */
@@ -104,6 +103,9 @@ export function HojaInferior({ onCerrada, onAbierta, children, variante = 'hoja'
   const estiloFondo = useAnimatedStyle(() => ({
     opacity: interpolate(y.value, [0, alto * (centrada ? 1 : 0.6)], [1, 0], Extrapolation.CLAMP),
   }));
+  // Nunca más alta que la pantalla (debajo de la barra de estado): si el contenido no cabe, las listas
+  // internas (ScrollView/FlatList con flexShrink) hacen scroll.
+  const altoMaximo = height - top - 12;
   const contenido = typeof children === 'function' ? children(cerrar) : children;
 
   return (
@@ -116,15 +118,15 @@ export function HojaInferior({ onCerrada, onAbierta, children, variante = 'hoja'
           si no cabe, se encoge sin salirse por arriba (las listas internas usan flexShrink). */}
       <KeyboardAvoidingView behavior="padding" style={[styles.contenedor, { paddingTop: top + 12 }, centrada && styles.centrada]} pointerEvents="box-none">
         {centrada ? (
-          <Animated.View style={[estiloHoja, styles.encoger]} className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-5">
+          <Animated.View style={[styles.ventana, { maxHeight: altoMaximo }, estiloHoja]}>
             {contenido}
           </Animated.View>
         ) : (
-          <Animated.View style={[estiloHoja, styles.encoger, { paddingBottom: Math.max(bottom, 16) + 8 }]} className="rounded-t-2xl border-t border-borde bg-superficie px-5">
+          <Animated.View style={[styles.hoja, { maxHeight: altoMaximo, paddingBottom: Math.max(bottom, 16) + 8 }, estiloHoja]}>
             {/* Solo esta franja arrastra la hoja: antes lo hacía todo el contenido y le ganaba el scroll a las listas. */}
             <GestureDetector gesture={arrastre}>
-              <View collapsable={false} className="-mx-5 h-11 items-center justify-center">
-                <View className="h-1 w-10 rounded-full bg-texto-3" />
+              <View collapsable={false} style={styles.agarradera}>
+                <View style={styles.barrita} />
               </View>
             </GestureDetector>
             {contenido}
@@ -138,5 +140,27 @@ export function HojaInferior({ onCerrada, onAbierta, children, variante = 'hoja'
 const styles = StyleSheet.create({
   contenedor: { flex: 1, justifyContent: 'flex-end' },
   centrada: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
-  encoger: { flexShrink: 1 },
+  // Estilos explícitos (no className) para que la hoja siempre sea opaca, anclada y con padding.
+  hoja: {
+    width: '100%',
+    flexShrink: 1,
+    backgroundColor: colores.superficie,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: colores.borde,
+    paddingHorizontal: 20,
+  },
+  ventana: {
+    width: '100%',
+    maxWidth: 448,
+    flexShrink: 1,
+    backgroundColor: colores.superficie,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colores.borde,
+    padding: 20,
+  },
+  agarradera: { height: 44, marginHorizontal: -20, alignItems: 'center', justifyContent: 'center' },
+  barrita: { width: 40, height: 4, borderRadius: 2, backgroundColor: colores.texto3 },
 });
