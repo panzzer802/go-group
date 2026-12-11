@@ -23,6 +23,7 @@ import { AvisoPaseLista } from '../../components/trip/AvisoPaseLista';
 import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
 import { PestanaMas } from '../../components/trip/PestanaMas';
+import { ResumenViaje } from '../../components/trip/ResumenViaje';
 import { PestanaVotos } from '../../components/trip/PestanaVotos';
 import {
   AvisoDemo,
@@ -253,6 +254,11 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             </Texto>
           </View>
         </Animated.View>
+
+        {/* Resumen plegable: fechas, personas y presupuesto (por persona × personas = total). */}
+        <View className="mt-4">
+          <ResumenViaje viaje={v} />
+        </View>
 
         {invitado ? (
           <View className="mt-4">

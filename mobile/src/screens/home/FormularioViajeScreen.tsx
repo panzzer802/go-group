@@ -20,10 +20,12 @@ import {
   AvisoError,
   BotonAnimado,
   CalendarioRango,
+  Contador,
   CampoTexto,
   Encabezado,
   Fondo,
   PestanasAnimadas,
+  Plegable,
   Skeleton,
   Texto,
   type OpcionPestana,
@@ -37,7 +39,7 @@ import type { TipoViaje } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaLarga, fechaParaApi, pesos } from '../../utils/formato';
 
 const PASOS: { titulo: string; subtitulo: string; campos: FieldPath<ViajeForm>[] }[] = [
-  { titulo: 'Lo básico', subtitulo: '¿Cómo se llama y a dónde van?', campos: ['nombre', 'destino', 'tipo'] },
+  { titulo: 'Lo básico', subtitulo: '¿Cómo se llama y a dónde van?', campos: ['nombre', 'destino', 'tipo', 'personas'] },
   { titulo: 'Las fechas', subtitulo: '¿Cuándo salen y cuándo regresan?', campos: ['fechaInicio', 'fechaFin'] },
   { titulo: 'El presupuesto', subtitulo: 'Un objetivo por persona (opcional).', campos: ['presupuesto'] },
 ];
@@ -107,7 +109,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
     formState: { errors },
   } = useForm<ViajeForm>({
     resolver: zodResolver(viajeSchema),
-    defaultValues: { nombre: '', destino: '', tipo: 'Grupal', presupuesto: '' },
+    defaultValues: { nombre: '', destino: '', tipo: 'Grupal', personas: 2, presupuesto: '' },
   });
 
   // En modo edición, se llenan los campos con los datos del viaje.
@@ -120,6 +122,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
       tipo: datosExistentes.tipo,
       fechaInicio: fechaDesdeApi(datosExistentes.fechaInicio),
       fechaFin: fechaDesdeApi(datosExistentes.fechaFin),
+      personas: datosExistentes.numeroPersonas ?? 1,
       presupuesto: datosExistentes.presupuestoPorPersona?.toString() ?? '',
     });
   }, [esEdicion, datosExistentes, reset]);
@@ -150,6 +153,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
         fechaInicio: fechaParaApi(d.fechaInicio),
         fechaFin: fechaParaApi(d.fechaFin),
         presupuestoPorPersona: d.presupuesto === '' ? null : Number(d.presupuesto),
+        numeroPersonas: d.tipo === 'Grupal' ? d.personas : 1,
       };
       const alFallar = (e: Error) => {
         haptica.error();
@@ -258,6 +262,15 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                         <PestanasAnimadas opciones={OPCIONES_TIPO} valor={field.value} onCambiar={field.onChange} deshabilitado={esEdicion} />
                       )}
                     />
+                    {valores.tipo === 'Grupal' ? (
+                      <Controller
+                        control={control}
+                        name="personas"
+                        render={({ field }) => (
+                          <Contador etiqueta="¿Cuántas personas van?" ayuda="Para calcular el presupuesto total." valor={field.value} onCambiar={field.onChange} minimo={1} maximo={8} icono={Users} />
+                        )}
+                      />
+                    ) : null}
                     <Texto variante="secundario">
                       {esEdicion
                         ? 'El tipo de viaje no se puede cambiar después de crearlo.'
@@ -328,20 +341,26 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                       />
                     )}
                   />
-                  <View className="rounded-xl border border-borde bg-superficie px-4 py-2">
-                    <Texto variante="etiqueta" className="pb-1 pt-2">
-                      Resumen
+                  {valores.tipo === 'Grupal' && presupuestoValido ? (
+                    <Texto variante="secundario">
+                      {pesos(Number(valores.presupuesto))} por persona × {valores.personas} {valores.personas === 1 ? 'persona' : 'personas'} ={' '}
+                      <Texto peso="semibold">{pesos(Number(valores.presupuesto) * valores.personas)}</Texto>
                     </Texto>
-                    <FilaResumen etiqueta="Nombre" valor={valores.nombre || 'Sin nombre'} />
+                  ) : null}
+                  <Plegable titulo="Resumen" detalle={valores.nombre || undefined}>
                     <FilaResumen etiqueta="Destino" valor={valores.destino || '—'} />
                     <FilaResumen etiqueta="Salida" valor={valores.fechaInicio ? fechaLarga(valores.fechaInicio) : '—'} />
                     <FilaResumen etiqueta="Regreso" valor={valores.fechaFin ? fechaLarga(valores.fechaFin) : '—'} />
                     <FilaResumen etiqueta="Tipo" valor={valores.tipo === 'Grupal' ? 'Grupal' : 'Individual'} />
+                    {valores.tipo === 'Grupal' ? <FilaResumen etiqueta="Personas" valor={String(valores.personas)} /> : null}
                     <FilaResumen
                       etiqueta={valores.tipo === 'Grupal' ? 'Por persona' : 'Presupuesto'}
                       valor={presupuestoValido ? pesos(Number(valores.presupuesto)) : 'Sin presupuesto'}
                     />
-                  </View>
+                    {valores.tipo === 'Grupal' && presupuestoValido ? (
+                      <FilaResumen etiqueta="Total del grupo" valor={`${pesos(Number(valores.presupuesto))} × ${valores.personas} = ${pesos(Number(valores.presupuesto) * valores.personas)}`} />
+                    ) : null}
+                  </Plegable>
                   <AvisoError mensaje={errorApi} sacudir={intentos} />
                 </>
               )}
