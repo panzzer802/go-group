@@ -14,6 +14,7 @@ import type { PantallaRaiz } from '../../navigation/tipos';
 import { loginSchema, type LoginForm } from '../../schemas/authSchemas';
 import { useServidorStore } from '../../store/servidorStore';
 import { entrada } from '../../theme';
+import { GOOGLE_CONFIGURADO } from '../../hooks/useGoogleAuth';
 import { BotonGoogle } from './BotonGoogle';
 import { Logo } from './Logo';
 
@@ -147,18 +148,23 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
 
             <BotonAnimado titulo="Iniciar sesión" onPress={enviar} cargando={login.isPending} className="mt-1" />
 
-            <View className="flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-borde" />
-              <Texto variante="secundario">o</Texto>
-              <View className="h-px flex-1 bg-borde" />
-            </View>
+            {/* Google se oculta por completo (botón, separador y aviso) mientras no esté configurado. */}
+            {GOOGLE_CONFIGURADO ? (
+              <>
+                <View className="flex-row items-center gap-3">
+                  <View className="h-px flex-1 bg-borde" />
+                  <Texto variante="secundario">o</Texto>
+                  <View className="h-px flex-1 bg-borde" />
+                </View>
 
-            <BotonGoogle
-              onError={(m) => {
-                setErrorApi(m);
-                setIntentos((n) => n + 1);
-              }}
-            />
+                <BotonGoogle
+                  onError={(m) => {
+                    setErrorApi(m);
+                    setIntentos((n) => n + 1);
+                  }}
+                />
+              </>
+            ) : null}
           </Animated.View>
 
           <BotonAnimado
