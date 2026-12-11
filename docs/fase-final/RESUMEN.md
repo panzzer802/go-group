@@ -1711,3 +1711,12 @@ Rama `rescate-feria`, creada desde `main`. Solo se corrigieron errores; no se ag
 **Burbuja de Inicio:** las opciones salen en columna hacia arriba en lugar de abanico.
 
 **Plan de respaldo:** la app móvil de `be0ce4d` funciona con el backend actual, porque el backend solo agregó campos y endpoints.
+
+**Segunda corrección del rescate:**
+- `HojaInferior` ahora usa el `Modal` nativo de React Native. Lleva fondo opaco `#16161A`, un backdrop que cierra al tocar, un encabezado fijo con el título y una X de 44 dp, contenido en `ScrollView` y `KeyboardAvoidingView` ("padding" en iOS y "height" en Android). Todo va con `StyleSheet`, sin `className`.
+- La burbuja de Inicio es una columna simple encima del botón.
+- Los `Animated.View` que tenían el fondo en `className` ahora usan `style`.
+- **Pestañas del viaje.** No cambia la lógica, solo dónde se muestra cada cosa:
+  - "Gastos" tiene un selector "Gastos | Vaca".
+  - "Votos" ahora se llama "Grupo" y tiene un selector "Votaciones | Equipaje". En un viaje individual esa pestaña se llama "Equipaje" y muestra solo la lista.
+  - "Más" queda con integrantes, la corona para pasar el rol, el pase de lista y los ajustes del viaje.
