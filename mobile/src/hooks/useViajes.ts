@@ -63,6 +63,18 @@ export function useUnirseViaje() {
   });
 }
 
+/** RF-06: el organizador pasa su rol a otro integrante. */
+export function useTransferirOrganizador(viajeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (usuarioId: number) => viajesService.transferirOrganizador(viajeId, usuarioId),
+    onSuccess: (viaje) => {
+      qc.setQueryData(clavesViajes.detalle(viajeId), viaje);
+      qc.invalidateQueries({ queryKey: clavesViajes.todos, exact: true });
+    },
+  });
+}
+
 /** Quitar a un integrante (organizador) o salirse uno mismo (participante). */
 export function useQuitarMiembro(viajeId: number) {
   const qc = useQueryClient();

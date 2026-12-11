@@ -38,5 +38,9 @@ public sealed record EditarViajeRequest(
     [Range(1, 8, ErrorMessage = "El número de personas debe estar entre 1 y 8.")]
     byte? NumeroPersonas = null);
 
+/// <summary>RF-06: a quién se le pasa el rol de organizador.</summary>
+public sealed record TransferirOrganizadorRequest(
+    [Required(ErrorMessage = "Elige al nuevo organizador.")] int? UsuarioId);
+
 public sealed record UnirseViajeRequest(
     [Required(ErrorMessage = "Escribe el código de invitación.")] string Codigo);

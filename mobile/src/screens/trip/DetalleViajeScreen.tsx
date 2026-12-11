@@ -37,7 +37,7 @@ import {
   type OpcionPestana,
 } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
-import { clavesViajes, useEliminarViaje, useQuitarMiembro, useViaje } from '../../hooks/useViajes';
+import { clavesViajes, useEliminarViaje, useQuitarMiembro, useTransferirOrganizador, useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
 import { mensajeDeError, type ApiError } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
@@ -59,6 +59,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   const invitado = useAuthStore((s) => s.soloLectura);
   const eliminar = useEliminarViaje();
   const quitar = useQuitarMiembro(id);
+  const transferir = useTransferirOrganizador(id);
   const qc = useQueryClient();
   const [pestana, setPestana] = useState<Pestana>('itinerario');
 
@@ -195,6 +196,28 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
     ]);
   };
 
+  // RF-06: pasar el rol de organizador; después se ofrece salir del viaje.
+  const confirmarOrganizador = (m: Miembro) => {
+    haptica.aviso();
+    Alert.alert('Nuevo organizador', `${m.nombre} será el organizador de "${v.nombre}" y tú quedarás como participante.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Hacer organizador',
+        onPress: () =>
+          transferir.mutate(m.usuarioId, {
+            onSuccess: () => {
+              haptica.exito();
+              Alert.alert('Listo', `${m.nombre} ahora es el organizador. ¿Quieres salir del viaje?`, [
+                { text: 'Quedarme', style: 'cancel' },
+                { text: 'Salir del viaje', style: 'destructive', onPress: confirmarSalir },
+              ]);
+            },
+            onError: (e) => Alert.alert('No se pudo cambiar', mensajeDeError(e)),
+          }),
+      },
+    ]);
+  };
+
   const editarViaje = () => navigation.navigate('FormularioViaje', { id: v.id });
   const irVaca = () => navigation.navigate('Vaca', { viajeId: v.id });
 
@@ -292,12 +315,13 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onEliminar={confirmarEliminar}
               onSalir={confirmarSalir}
               onQuitar={confirmarQuitar}
+              onHacerOrganizador={confirmarOrganizador}
               onVaca={irVaca}
               onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
               onEquipaje={() => navigation.navigate('Equipaje', { viajeId: v.id })}
               onVotaciones={() => navigation.navigate('Votaciones', { viajeId: v.id })}
               onGastos={() => navigation.navigate('Gastos', { viajeId: v.id })}
-              ocupado={eliminar.isPending || quitar.isPending}
+              ocupado={eliminar.isPending || quitar.isPending || transferir.isPending}
             />
           )}
         </Animated.View>

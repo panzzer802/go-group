@@ -35,6 +35,8 @@ public interface IViajeService
     Task<IReadOnlyList<MiembroResponse>> ListarMiembrosAsync(int viajeId, int usuarioId, CancellationToken ct = default);
     /// <summary>El organizador quita a un integrante, o un participante se sale a sí mismo.</summary>
     Task QuitarMiembroAsync(int viajeId, int usuarioIdAQuitar, int solicitanteId, CancellationToken ct = default);
+    /// <summary>RF-06: el organizador le pasa su rol a otro integrante y queda como participante.</summary>
+    Task<ViajeDetalleResponse> TransferirOrganizadorAsync(int viajeId, int nuevoOrganizadorId, int solicitanteId, CancellationToken ct = default);
 }
 
 public interface ICodigoInvitacionGenerador

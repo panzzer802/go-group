@@ -24,6 +24,7 @@ export { default as Clock } from 'lucide-react-native/icons/clock';
 export { default as CloudOff } from 'lucide-react-native/icons/cloud-off';
 export { default as Coins } from 'lucide-react-native/icons/coins';
 export { default as Compass } from 'lucide-react-native/icons/compass';
+export { default as Crown } from 'lucide-react-native/icons/crown';
 export { default as Dices } from 'lucide-react-native/icons/dices';
 export { default as EllipsisVertical } from 'lucide-react-native/icons/ellipsis-vertical';
 export { default as Eye } from 'lucide-react-native/icons/eye';

@@ -5,10 +5,10 @@ import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro, ViajeDetalle } from '../../types/dtos';
 import { Avatar, BotonAnimado, BotonIcono, Presionable, Texto } from '../ui';
 import { MAX_INTEGRANTES } from './Invitacion';
-import { ChevronRight, LogOut, Luggage, Megaphone, Pencil, PiggyBank, Receipt, Trash2, UserMinus, Users, Vote, type LucideIcon } from '../ui/iconos';
+import { ChevronRight, Crown, LogOut, Luggage, Megaphone, Pencil, PiggyBank, Receipt, Trash2, UserMinus, Users, Vote, type LucideIcon } from '../ui/iconos';
 
 
-function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void }) {
+function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar, onHacerOrganizador }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void; onHacerOrganizador: () => void }) {
   return (
     <View className="flex-row items-center gap-3 py-2.5">
       <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} accesorios={miembro.avatarAccesorios} tamano={40} />
@@ -19,6 +19,11 @@ function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembr
         </Texto>
         <Texto variante="secundario">{miembro.rolEnViaje === 'Organizador' ? 'Organizador' : 'Participante'}</Texto>
       </View>
+      {puedeQuitar ? (
+        <BotonIcono onPress={onHacerOrganizador} etiqueta={`Hacer organizador a ${miembro.nombre}`}>
+          <Crown size={18} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+        </BotonIcono>
+      ) : null}
       {puedeQuitar ? (
         <BotonIcono onPress={onQuitar} etiqueta={`Quitar a ${miembro.nombre}`}>
           <UserMinus size={18} color={colores.peligro} strokeWidth={TRAZO_ICONO} />
@@ -35,6 +40,7 @@ interface Props {
   onEliminar: () => void;
   onSalir: () => void;
   onQuitar: (m: Miembro) => void;
+  onHacerOrganizador: (m: Miembro) => void;
   onVaca: () => void;
   onPaseLista: () => void;
   onEquipaje: () => void;
@@ -76,7 +82,7 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
  * Pestaña "Más", en secciones: Grupo (integrantes, pase de lista, votaciones), Dinero (gastos y
  * vaca) y Viaje (equipaje y ajustes). El código y el QR están en el botón "Compartir" de arriba.
  */
-export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onVaca, onPaseLista, onEquipaje, onVotaciones, onGastos, ocupado }: Props) {
+export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onHacerOrganizador, onVaca, onPaseLista, onEquipaje, onVotaciones, onGastos, ocupado }: Props) {
   const soyOrganizador = viaje.miRol === 'Organizador';
   const grupal = viaje.tipo === 'Grupal';
   return (
@@ -92,7 +98,7 @@ export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuita
               </Texto>
             </View>
             {viaje.miembros.map((m) => (
-              <FilaMiembro key={m.usuarioId} miembro={m} esYo={m.usuarioId === miId} puedeQuitar={soyOrganizador && m.usuarioId !== miId} onQuitar={() => onQuitar(m)} />
+              <FilaMiembro key={m.usuarioId} miembro={m} esYo={m.usuarioId === miId} puedeQuitar={soyOrganizador && m.usuarioId !== miId} onQuitar={() => onQuitar(m)} onHacerOrganizador={() => onHacerOrganizador(m)} />
             ))}
           </View>
           <FilaMenu icono={Megaphone} titulo="Pase de lista" onPress={onPaseLista} />

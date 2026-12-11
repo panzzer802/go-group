@@ -35,3 +35,31 @@ public class PersonasViajeTests
         Assert.Equal(1, v.NumeroPersonas);
     }
 }
+
+/// <summary>RF-06: pasar el rol de organizador y, ya como participante, salir del viaje.</summary>
+public class TransferirOrganizadorTests
+{
+    private static readonly DateOnly Inicio = new(2026, 12, 12);
+
+    [Fact]
+    public async Task Organizador_PasaElRol_YDespuesPuedeSalir()
+    {
+        var db = Fabrica.CrearDb();
+        var servicio = Fabrica.CrearViajeService(db);
+        var jose = await Fabrica.CrearUsuarioAsync(db, "Jose");
+        var ana = await Fabrica.CrearUsuarioAsync(db, "Ana");
+        var v = await servicio.CrearAsync(jose.Id, new CrearViajeRequest("Mazatlán", "Mazatlán", TipoViaje.Grupal, Inicio, Inicio, null, 2));
+        await servicio.UnirseAsync(ana.Id, v.CodigoInvitacion!);
+
+        await Assert.ThrowsAsync<GoGroup.Api.Common.Exceptions.ValidacionException>(() => servicio.QuitarMiembroAsync(v.Id, jose.Id, jose.Id));
+        await Assert.ThrowsAsync<GoGroup.Api.Common.Exceptions.ProhibidoException>(() => servicio.TransferirOrganizadorAsync(v.Id, jose.Id, ana.Id));
+
+        var r = await servicio.TransferirOrganizadorAsync(v.Id, ana.Id, jose.Id);
+        Assert.Equal(RolEnViaje.Participante, r.MiRol);
+        Assert.Equal(RolEnViaje.Organizador, r.Miembros.Single(m => m.UsuarioId == ana.Id).RolEnViaje);
+
+        await servicio.QuitarMiembroAsync(v.Id, jose.Id, jose.Id);
+        var restante = Assert.Single(await servicio.ListarMiembrosAsync(v.Id, ana.Id));
+        Assert.Equal(ana.Id, restante.UsuarioId);
+    }
+}

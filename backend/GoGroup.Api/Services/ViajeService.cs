@@ -173,7 +173,7 @@ public sealed class ViajeService(
             // Salirse a sí mismo: un participante puede; el organizador no (debe eliminar el viaje).
             if (solicitante.RolEnViaje == RolEnViaje.Organizador)
                 throw new ValidacionException(CodigosError.OrganizadorNoPuedeSalir,
-                    "El organizador no puede salirse del viaje. Si ya no se realizará, elimínalo.");
+                    "El organizador no puede salirse del viaje. Primero pasa tu rol a otro integrante o, si ya no se realizará, elimínalo.");
             await miembros.EliminarAsync(solicitante, ct);
             return;
         }
@@ -191,6 +191,28 @@ public sealed class ViajeService(
         // Quien fue expulsado conoce el código: se cambia para que no pueda volver a entrar.
         viaje.CodigoInvitacion = await GenerarCodigoUnicoAsync(ct);
         await miembros.EliminarAsync(objetivo, ct); // guarda las dos cosas en la misma transacción
+    }
+
+    /// <summary>
+    /// RF-06: el organizador le da su rol a otro integrante y él queda como participante (así ya puede
+    /// salir del viaje). Solo hay un organizador a la vez.
+    /// </summary>
+    public async Task<ViajeDetalleResponse> TransferirOrganizadorAsync(int viajeId, int nuevoOrganizadorId, int solicitanteId, CancellationToken ct = default)
+    {
+        var viaje = await viajes.ObtenerPorIdAsync(viajeId, ct) ?? throw ViajeNoEncontrado();
+        var solicitante = await miembros.ObtenerAsync(viajeId, solicitanteId, ct) ?? throw NoEsMiembro();
+        ReglasViaje.ExigirGrupal(viaje, "Cambiar de organizador");
+        if (solicitante.RolEnViaje != RolEnViaje.Organizador)
+            throw new ProhibidoException(CodigosError.SoloOrganizador, "Solo el organizador puede pasar su rol a otro integrante.");
+        if (nuevoOrganizadorId == solicitanteId)
+            throw new ValidacionException(CodigosError.Validacion, "Elige a otro integrante.");
+        var nuevo = await miembros.ObtenerAsync(viajeId, nuevoOrganizadorId, ct)
+                    ?? throw new NoEncontradoException(CodigosError.MiembroNoEncontrado, "Esa persona no es integrante del viaje.");
+
+        nuevo.RolEnViaje = RolEnViaje.Organizador;
+        solicitante.RolEnViaje = RolEnViaje.Participante;
+        await viajes.GuardarCambiosAsync(ct);
+        return await ObtenerAsync(viajeId, solicitanteId, ct);
     }
 
     // ---------- Reglas auxiliares ----------
