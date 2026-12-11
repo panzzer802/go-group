@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "GO-GROUP · Fase final",
-    "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, itinerario con IA y asistente (sin llamar a la IA), y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). Se genera con docs/postman/generar_fase_final.py.",
+    "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, itinerario con IA y asistente (sin llamar a la IA), personas del viaje, cambio de organizador y foto de perfil, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). Se genera con docs/postman/generar_fase_final.py.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -4974,7 +4974,511 @@
       ]
     },
     {
-      "name": "10. Limpieza",
+      "name": "10. Personas, organizador y foto",
+      "item": [
+        {
+          "name": "Crear viaje grupal para 5 personas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ronda 2\",\n  \"destino\": \"Guanajuato\",\n  \"tipo\": \"Grupal\",\n  \"fechaInicio\": \"2027-03-01\",\n  \"fechaFin\": \"2027-03-03\",\n  \"presupuestoPorPersona\": 3000,\n  \"numeroPersonas\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"numeroPersonas = 5\", () => pm.expect(d.numeroPersonas).to.eql(5));",
+                  "pm.collectionVariables.set(\"viajeRonda2Id\", d.id);",
+                  "pm.collectionVariables.set(\"codigoRonda2\", d.codigoInvitacion);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar con 9 personas (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/{{viajeRonda2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "{{viajeRonda2Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ronda 2\",\n  \"destino\": \"Guanajuato\",\n  \"fechaInicio\": \"2027-03-01\",\n  \"fechaFin\": \"2027-03-03\",\n  \"presupuestoPorPersona\": 3000,\n  \"numeroPersonas\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catálogo ampliado con clima y categoría",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalogo"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const l = pm.response.json().data;",
+                  "pm.test(\"más de 20 plantillas\", () => pm.expect(l.length).to.be.above(20));",
+                  "pm.test(\"traen clima y categoría\", () => pm.expect(l.filter(p => p.clima && p.categoria).length).to.be.above(20));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El extraño se une al viaje",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/unirse",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "unirse"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoRonda2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenExtrano}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Un participante no puede pasar el rol (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/{{viajeRonda2Id}}/organizador",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "{{viajeRonda2Id}}",
+                "organizador"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": \"{{anaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenExtrano}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"error.code = SOLO_ORGANIZADOR\", () => pm.expect(pm.response.json().error.code).to.eql(\"SOLO_ORGANIZADOR\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El organizador pasa su rol (RF-06)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/{{viajeRonda2Id}}/organizador",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "{{viajeRonda2Id}}",
+                "organizador"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": \"{{extranoId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ahora soy participante\", () => pm.expect(pm.response.json().data.miRol).to.eql(\"Participante\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ya como participante, sale del viaje",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/{{viajeRonda2Id}}/miembros/{{anaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "{{viajeRonda2Id}}",
+                "miembros",
+                "{{anaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El nuevo organizador elimina el viaje",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/{{viajeRonda2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "{{viajeRonda2Id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenExtrano}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quitar la foto de perfil (RF-03)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/me/foto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "me",
+                "foto"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"sin foto\", () => pm.expect(pm.response.json().data.fotoUrl).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Foto con nombre inválido (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/fotos/..%2Fsecreto.jpg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "fotos",
+                "..%2Fsecreto.jpg"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAna}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. Limpieza",
       "item": [
         {
           "name": "Eliminar el viaje creado desde la plantilla",
@@ -5210,6 +5714,14 @@
     },
     {
       "key": "actividadMapaId",
+      "value": ""
+    },
+    {
+      "key": "viajeRonda2Id",
+      "value": ""
+    },
+    {
+      "key": "codigoRonda2",
       "value": ""
     }
   ]

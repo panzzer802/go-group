@@ -379,8 +379,38 @@ ia = {
     ],
 }
 
+ronda2 = {
+    "name": "10. Personas, organizador y foto",
+    "item": [
+        peticion("Crear viaje grupal para 5 personas", "POST", "api/viajes", "tokenAna",
+                 {"nombre": "Ronda 2", "destino": "Guanajuato", "tipo": "Grupal", "fechaInicio": "2027-03-01",
+                  "fechaFin": "2027-03-03", "presupuestoPorPersona": 3000, "numeroPersonas": 5},
+                 [status(201), "const d = pm.response.json().data;",
+                  'pm.test("numeroPersonas = 5", () => pm.expect(d.numeroPersonas).to.eql(5));',
+                  'pm.collectionVariables.set("viajeRonda2Id", d.id);', 'pm.collectionVariables.set("codigoRonda2", d.codigoInvitacion);']),
+        peticion("Editar con 9 personas (400)", "PUT", "api/viajes/{{viajeRonda2Id}}", "tokenAna",
+                 {"nombre": "Ronda 2", "destino": "Guanajuato", "fechaInicio": "2027-03-01", "fechaFin": "2027-03-03",
+                  "presupuestoPorPersona": 3000, "numeroPersonas": 9}, [status(400)]),
+        peticion("Catálogo ampliado con clima y categoría", "GET", "api/catalogo", "tokenAna",
+                 pruebas=[status(200), "const l = pm.response.json().data;",
+                          'pm.test("más de 20 plantillas", () => pm.expect(l.length).to.be.above(20));',
+                          'pm.test("traen clima y categoría", () => pm.expect(l.filter(p => p.clima && p.categoria).length).to.be.above(20));']),
+        peticion("El extraño se une al viaje", "POST", "api/viajes/unirse", "tokenExtrano", {"codigo": "{{codigoRonda2}}"}, [status(200)]),
+        peticion("Un participante no puede pasar el rol (403)", "PUT", "api/viajes/{{viajeRonda2Id}}/organizador", "tokenExtrano",
+                 {"usuarioId": "{{anaId}}"}, [status(403), codigo_error("SOLO_ORGANIZADOR")]),
+        peticion("El organizador pasa su rol (RF-06)", "PUT", "api/viajes/{{viajeRonda2Id}}/organizador", "tokenAna",
+                 {"usuarioId": "{{extranoId}}"},
+                 [status(200), 'pm.test("ahora soy participante", () => pm.expect(pm.response.json().data.miRol).to.eql("Participante"));']),
+        peticion("Ya como participante, sale del viaje", "DELETE", "api/viajes/{{viajeRonda2Id}}/miembros/{{anaId}}", "tokenAna", pruebas=[status(204)]),
+        peticion("El nuevo organizador elimina el viaje", "DELETE", "api/viajes/{{viajeRonda2Id}}", "tokenExtrano", pruebas=[status(204)]),
+        peticion("Quitar la foto de perfil (RF-03)", "DELETE", "api/usuarios/me/foto", "tokenAna",
+                 pruebas=[status(200), 'pm.test("sin foto", () => pm.expect(pm.response.json().data.fotoUrl).to.eql(null));']),
+        peticion("Foto con nombre inválido (404)", "GET", "api/usuarios/fotos/..%2Fsecreto.jpg", "tokenAna", pruebas=[status(404)]),
+    ],
+}
+
 limpieza = {
-    "name": "10. Limpieza",
+    "name": "11. Limpieza",
     "item": [
         peticion("Eliminar el viaje creado desde la plantilla", "DELETE", "api/viajes/{{viajePlantillaId}}", "tokenExtrano", pruebas=[status(204)]),
         peticion("Eliminar el viaje grupal", "DELETE", "api/viajes/{{viajeId}}", "tokenOrganizador", pruebas=[status(204)]),
@@ -390,18 +420,18 @@ limpieza = {
 
 VARIABLES = ["baseUrl", "sufijo", "tokenOrganizador", "tokenParticipante", "tokenAna", "tokenExtrano",
              "organizadorId", "participanteId", "anaId", "extranoId", "viajeId", "codigo", "gastoId", "viajeIndividualId",
-             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword", "articuloId", "actividadMapaId"]
+             "viajePlantillaId", "votacionId", "opcion1Id", "opcion2Id", "paseId", "tokenAdmin", "adminId", "plantillaNuevaId", "adminPassword", "articuloId", "actividadMapaId", "viajeRonda2Id", "codigoRonda2"]
 
 coleccion = {
     "info": {
         "name": "GO-GROUP · Fase final",
         "description": "Bloques de la fase final, en orden: preparación (4 usuarios y un viaje grupal), gastos y balance, "
-                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, itinerario con IA y asistente (sin llamar a la IA), y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
+                       "notas por día y modo individual, catálogo y votaciones, vaca, pase de lista y administración, accesorios del avatar, lista de equipaje, convertidor de monedas, mapa del itinerario, itinerario con IA y asistente (sin llamar a la IA), personas del viaje, cambio de organizador y foto de perfil, y limpieza. Ejecuta la colección completa con el Collection Runner. Cambia baseUrl si la API no "
                        "está en http://localhost:5080. La carpeta 4 necesita la variable adminPassword (la de Seed:AdminPassword; no se guarda en el repositorio). "
                        "Se genera con docs/postman/generar_fase_final.py.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, mapa, ia, limpieza],
+    "item": [preparacion, gastos, pendientes, catalogo_votaciones, vaca_pase_admin, accesorios, equipaje, monedas, mapa, ia, ronda2, limpieza],
     "variable": [{"key": k, "value": "http://localhost:5080" if k == "baseUrl" else ""} for k in VARIABLES],
 }
 
