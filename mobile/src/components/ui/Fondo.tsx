@@ -8,10 +8,14 @@ interface Props {
   className?: string;
 }
 
-/** Fondo sólido de todas las pantallas, con área segura (notch, barra de estado y gestos). */
+/**
+ * Fondo sólido de todas las pantallas, con área segura (notch, barra de estado y gestos).
+ * Si className trae otro color (p. ej. bg-black en Inicio), ese reemplaza al de siempre.
+ */
 export function Fondo({ children, bordes = ['top'], className = '' }: Props) {
+  const color = /(^|\s)bg-/.test(className) ? '' : 'bg-fondo';
   return (
-    <SafeAreaView edges={bordes} className={`flex-1 bg-fondo ${className}`}>
+    <SafeAreaView edges={bordes} className={`flex-1 ${color} ${className}`}>
       {children}
     </SafeAreaView>
   );

@@ -1,7 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { KeyRound, Luggage, Plus, WifiOff } from '../../components/ui/iconos';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { RefreshControl, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
 import { TarjetaViaje } from '../../components/trip/TarjetaViaje';
@@ -9,6 +9,7 @@ import {
   AvisoDemo, Avatar,
   BotonAnimado,
   EstadoVacio,
+  Estrellas,
   Fondo,
   Planeta,
   Presionable,
@@ -40,6 +41,9 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
   // Mientras se gira el planeta con el dedo, la lista no se desplaza (en iOS el scroll nativo
   // reconocería el movimiento vertical a la vez). Solo cambia al empezar y al terminar el arrastre.
   const [girandoPlaneta, setGirandoPlaneta] = useState(false);
+  const { width } = useWindowDimensions();
+  // El dibujo mide 1.56 × el diámetro de ancho (por la órbita): el más grande que cabe, hasta 240.
+  const tamanoPlaneta = Math.min(240, Math.floor(width / 1.56));
   const primerNombre = usuario?.nombre.split(' ')[0] ?? 'viajero';
 
   // Visibilidad del planeta, calculada en el hilo de UI.
@@ -98,18 +102,16 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
 
       <Animated.View entering={entrada(60)} className="mt-8">
         <Texto variante="display">¿A dónde vamos?</Texto>
-        <Texto variante="secundario" className="mt-1">
-          Organiza tu próximo viaje, solo o con tu grupo.
-        </Texto>
       </Animated.View>
 
+      {/* El planeta usa todo el ancho (-mx-5) para que quepa más grande con la órbita del avión. */}
       <View
-        className="my-4 items-center"
+        className="-mx-5 my-2 items-center"
         onLayout={(e) => {
           finPlaneta.value = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
         }}
       >
-        <Planeta tamano={176} activo={enfocada} fueraDeVista={fueraDeVista} onArrastre={setGirandoPlaneta} />
+        <Planeta tamano={tamanoPlaneta} activo={enfocada} fueraDeVista={fueraDeVista} onArrastre={setGirandoPlaneta} />
       </View>
 
       <Animated.View entering={entrada(120)} className="gap-3">
@@ -147,7 +149,8 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
   );
 
   return (
-    <Fondo>
+    <Fondo className="bg-black">
+      <Estrellas activo={enfocada} />
       <Animated.FlatList
         data={viajes.data ?? []}
         keyExtractor={clave}
