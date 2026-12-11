@@ -47,9 +47,9 @@ export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
       {(cerrar) =>
         viaje ? (
           <Animated.View key="ok" entering={FadeIn.duration(250)} className="items-center">
-            <Animated.View
+            <Animated.View style={{ backgroundColor: 'rgba(85,148,247,0.10)' }}
               entering={ZoomIn.duration(300)}
-              className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-acento/40 bg-acento/10"
+              className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-acento/40"
             >
               <Check size={26} color={colores.acento} strokeWidth={2} />
             </Animated.View>

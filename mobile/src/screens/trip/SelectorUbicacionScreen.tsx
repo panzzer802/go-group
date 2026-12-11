@@ -162,7 +162,7 @@ export function SelectorUbicacionScreen({ navigation, route }: PantallaViaje<'Se
         )}
 
         {listaVisible ? (
-          <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)} className="absolute left-5 right-5 top-0 rounded-xl border border-borde bg-superficie">
+          <Animated.View style={{ backgroundColor: colores.superficie }} entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)} className="absolute left-5 right-5 top-0 rounded-xl border border-borde">
             {lugares.isFetching || busqueda !== texto.trim() ? (
               <Texto variante="secundario" className="p-4">
                 Buscando…

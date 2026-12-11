@@ -25,7 +25,7 @@ interface Consulta {
 /** Una pregunta con su respuesta. */
 function Tarjeta({ c }: { c: Consulta }) {
   return (
-    <Animated.View entering={FadeInDown.duration(250)} className="mb-4 rounded-xl border border-borde bg-superficie p-4">
+    <Animated.View style={{ backgroundColor: colores.superficie }} entering={FadeInDown.duration(250)} className="mb-4 rounded-xl border border-borde p-4">
       <Texto peso="medium">{c.pregunta}</Texto>
       <View className="mt-3 flex-row gap-3">
         <Gogo tamano={30} />
@@ -142,7 +142,7 @@ export function AsistenteScreen({ navigation, route }: PantallaViaje<'Asistente'
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             preguntar.isPending ? (
-              <Animated.View entering={FadeIn.duration(200)} className="mb-4 rounded-xl border border-borde bg-superficie p-4" accessibilityLiveRegion="polite">
+              <Animated.View style={{ backgroundColor: colores.superficie }} entering={FadeIn.duration(200)} className="mb-4 rounded-xl border border-borde p-4" accessibilityLiveRegion="polite">
                 <Texto peso="medium">{preguntar.variables}</Texto>
                 <View className="mb-3 mt-3 flex-row items-center gap-2">
                   <Gogo tamano={24} />

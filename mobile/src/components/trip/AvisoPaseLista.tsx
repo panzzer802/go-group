@@ -19,7 +19,7 @@ export function AvisoPaseLista({ viajeId }: { viajeId: number }) {
   if (!p || p.yoConfirme) return null;
 
   return (
-    <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} className="mt-4 gap-3 rounded-xl border border-acento/40 bg-acento/10 p-4">
+    <Animated.View style={{ backgroundColor: 'rgba(85,148,247,0.10)' }} entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} className="mt-4 gap-3 rounded-xl border border-acento/40 p-4">
       <View className="flex-row items-center gap-2">
         <Megaphone size={18} color={colores.acento} strokeWidth={TRAZO_ICONO} />
         <Texto variante="etiqueta" className="text-acento">
