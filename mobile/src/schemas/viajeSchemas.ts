@@ -19,6 +19,7 @@ export const viajeSchema = z
     nombre: z.string().trim().min(2, 'Ponle un nombre a tu viaje.').max(80, 'Máximo 80 caracteres.'),
     destino: z.string().trim().min(2, '¿A dónde van?').max(120, 'Máximo 120 caracteres.'),
     tipo: z.enum(['Individual', 'Grupal']),
+    personas: z.number().int().min(1, 'Mínimo 1 persona.').max(8, 'Máximo 8 personas.'),
     fechaInicio: z.date({ error: 'Elige la fecha de inicio.' }),
     fechaFin: z.date({ error: 'Elige la fecha de fin.' }),
     presupuesto: z

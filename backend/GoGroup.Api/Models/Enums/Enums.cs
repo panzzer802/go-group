@@ -29,3 +29,9 @@ public enum InteresViaje { Comida, Playa, Cultura, Aventura, VidaNocturna, Desca
 
 /// <summary>Ritmo del itinerario propuesto con IA (RF-23).</summary>
 public enum RitmoViaje { Tranquilo, Normal, Intenso }
+
+/// <summary>PlantillasCatalogo.Clima: para ordenar las recomendaciones de Explorar.</summary>
+public enum ClimaViaje { Calor, Templado, Frio }
+
+/// <summary>PlantillasCatalogo.Categoria: tipo de destino.</summary>
+public enum CategoriaDestino { Playa, Ciudad, Montana, PuebloMagico, Desierto }

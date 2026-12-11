@@ -1,4 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { MapPin, Pencil, User, Users, Wallet } from '../../components/ui/iconos';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
@@ -17,11 +19,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AvisoError,
   BotonAnimado,
-  CampoFecha,
+  CalendarioRango,
+  Contador,
   CampoTexto,
   Encabezado,
   Fondo,
   PestanasAnimadas,
+  Plegable,
   Skeleton,
   Texto,
   type OpcionPestana,
@@ -29,13 +33,13 @@ import {
 import { haptica } from '../../hooks/haptica';
 import { useCrearViaje, useEditarViaje, useViaje } from '../../hooks/useViajes';
 import type { PantallaRaiz } from '../../navigation/tipos';
-import { viajeSchema, type ViajeForm } from '../../schemas/viajeSchemas';
+import { MAX_DIAS_VIAJE, viajeSchema, type ViajeForm } from '../../schemas/viajeSchemas';
 import { curvas } from '../../theme';
 import type { TipoViaje } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaLarga, fechaParaApi, pesos } from '../../utils/formato';
 
 const PASOS: { titulo: string; subtitulo: string; campos: FieldPath<ViajeForm>[] }[] = [
-  { titulo: 'Lo básico', subtitulo: '¿Cómo se llama y a dónde van?', campos: ['nombre', 'destino', 'tipo'] },
+  { titulo: 'Lo básico', subtitulo: '¿Cómo se llama y a dónde van?', campos: ['nombre', 'destino', 'tipo', 'personas'] },
   { titulo: 'Las fechas', subtitulo: '¿Cuándo salen y cuándo regresan?', campos: ['fechaInicio', 'fechaFin'] },
   { titulo: 'El presupuesto', subtitulo: 'Un objetivo por persona (opcional).', campos: ['presupuesto'] },
 ];
@@ -100,10 +104,12 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
     trigger,
     watch,
     reset,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<ViajeForm>({
     resolver: zodResolver(viajeSchema),
-    defaultValues: { nombre: '', destino: '', tipo: 'Grupal', presupuesto: '' },
+    defaultValues: { nombre: '', destino: '', tipo: 'Grupal', personas: 2, presupuesto: '' },
   });
 
   // En modo edición, se llenan los campos con los datos del viaje.
@@ -116,6 +122,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
       tipo: datosExistentes.tipo,
       fechaInicio: fechaDesdeApi(datosExistentes.fechaInicio),
       fechaFin: fechaDesdeApi(datosExistentes.fechaFin),
+      personas: datosExistentes.numeroPersonas ?? 1,
       presupuesto: datosExistentes.presupuestoPorPersona?.toString() ?? '',
     });
   }, [esEdicion, datosExistentes, reset]);
@@ -146,6 +153,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
         fechaInicio: fechaParaApi(d.fechaInicio),
         fechaFin: fechaParaApi(d.fechaFin),
         presupuestoPorPersona: d.presupuesto === '' ? null : Number(d.presupuesto),
+        numeroPersonas: d.tipo === 'Grupal' ? d.personas : 1,
       };
       const alFallar = (e: Error) => {
         haptica.error();
@@ -254,6 +262,15 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                         <PestanasAnimadas opciones={OPCIONES_TIPO} valor={field.value} onCambiar={field.onChange} deshabilitado={esEdicion} />
                       )}
                     />
+                    {valores.tipo === 'Grupal' ? (
+                      <Controller
+                        control={control}
+                        name="personas"
+                        render={({ field }) => (
+                          <Contador etiqueta="¿Cuántas personas van?" ayuda="Para calcular el presupuesto total." valor={field.value} onCambiar={field.onChange} minimo={1} maximo={8} icono={Users} />
+                        )}
+                      />
+                    ) : null}
                     <Texto variante="secundario">
                       {esEdicion
                         ? 'El tipo de viaje no se puede cambiar después de crearlo.'
@@ -267,32 +284,42 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
 
               {paso === 1 && (
                 <>
-                  <Controller
-                    control={control}
-                    name="fechaInicio"
-                    render={({ field }) => (
-                      <CampoFecha etiqueta="Salida" valor={field.value} onCambiar={field.onChange} error={errors.fechaInicio?.message} sacudir={intentos} />
-                    )}
+                  <View className="flex-row gap-3">
+                    <View className="flex-1 rounded-xl border border-borde bg-superficie px-3 py-2">
+                      <Texto variante="etiqueta">Salida</Texto>
+                      <Texto peso="semibold" className="mt-0.5 capitalize" numberOfLines={1}>
+                        {valores.fechaInicio ? format(valores.fechaInicio, 'EEE d MMM', { locale: es }) : '—'}
+                      </Texto>
+                    </View>
+                    <View className={`flex-1 rounded-xl border bg-superficie px-3 py-2 ${valores.fechaInicio && !valores.fechaFin ? 'border-acento' : 'border-borde'}`}>
+                      <Texto variante="etiqueta">Regreso</Texto>
+                      <Texto peso="semibold" className="mt-0.5 capitalize" numberOfLines={1}>
+                        {valores.fechaFin ? format(valores.fechaFin, 'EEE d MMM', { locale: es }) : '—'}
+                      </Texto>
+                    </View>
+                  </View>
+                  <CalendarioRango
+                    inicio={valores.fechaInicio}
+                    fin={valores.fechaFin}
+                    maxDias={MAX_DIAS_VIAJE}
+                    onCambiar={(ini, fin) => {
+                      setValue('fechaInicio', ini as Date);
+                      setValue('fechaFin', fin as Date);
+                      if (fin) void trigger(['fechaInicio', 'fechaFin']);
+                      else clearErrors(['fechaInicio', 'fechaFin']);
+                    }}
+                    error={errors.fechaInicio?.message ?? errors.fechaFin?.message}
+                    sacudir={intentos}
                   />
-                  <Controller
-                    control={control}
-                    name="fechaFin"
-                    render={({ field }) => (
-                      <CampoFecha
-                        etiqueta="Regreso"
-                        valor={field.value}
-                        minimo={valores.fechaInicio}
-                        onCambiar={field.onChange}
-                        error={errors.fechaFin?.message}
-                        sacudir={intentos}
-                      />
-                    )}
-                  />
-                  {valores.fechaInicio && valores.fechaFin && valores.fechaFin >= valores.fechaInicio ? (
-                    <Texto variante="secundario">
-                      {duracionDias(fechaParaApi(valores.fechaInicio), fechaParaApi(valores.fechaFin))} días de viaje
-                    </Texto>
-                  ) : null}
+                  <Texto variante="secundario" className={errors.fechaInicio || errors.fechaFin ? 'text-peligro' : ''}>
+                    {errors.fechaInicio?.message ??
+                      errors.fechaFin?.message ??
+                      (valores.fechaInicio && valores.fechaFin
+                        ? `${duracionDias(fechaParaApi(valores.fechaInicio), fechaParaApi(valores.fechaFin))} días de viaje`
+                        : valores.fechaInicio
+                          ? 'Ahora toca el día de regreso.'
+                          : 'Toca el día de salida y después el de regreso.')}
+                  </Texto>
                 </>
               )}
 
@@ -314,20 +341,26 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                       />
                     )}
                   />
-                  <View className="rounded-xl border border-borde bg-superficie px-4 py-2">
-                    <Texto variante="etiqueta" className="pb-1 pt-2">
-                      Resumen
+                  {valores.tipo === 'Grupal' && presupuestoValido ? (
+                    <Texto variante="secundario">
+                      {pesos(Number(valores.presupuesto))} por persona × {valores.personas} {valores.personas === 1 ? 'persona' : 'personas'} ={' '}
+                      <Texto peso="semibold">{pesos(Number(valores.presupuesto) * valores.personas)}</Texto>
                     </Texto>
-                    <FilaResumen etiqueta="Nombre" valor={valores.nombre || 'Sin nombre'} />
+                  ) : null}
+                  <Plegable titulo="Resumen" detalle={valores.nombre || undefined}>
                     <FilaResumen etiqueta="Destino" valor={valores.destino || '—'} />
                     <FilaResumen etiqueta="Salida" valor={valores.fechaInicio ? fechaLarga(valores.fechaInicio) : '—'} />
                     <FilaResumen etiqueta="Regreso" valor={valores.fechaFin ? fechaLarga(valores.fechaFin) : '—'} />
                     <FilaResumen etiqueta="Tipo" valor={valores.tipo === 'Grupal' ? 'Grupal' : 'Individual'} />
+                    {valores.tipo === 'Grupal' ? <FilaResumen etiqueta="Personas" valor={String(valores.personas)} /> : null}
                     <FilaResumen
                       etiqueta={valores.tipo === 'Grupal' ? 'Por persona' : 'Presupuesto'}
                       valor={presupuestoValido ? pesos(Number(valores.presupuesto)) : 'Sin presupuesto'}
                     />
-                  </View>
+                    {valores.tipo === 'Grupal' && presupuestoValido ? (
+                      <FilaResumen etiqueta="Total del grupo" valor={`${pesos(Number(valores.presupuesto))} × ${valores.personas} = ${pesos(Number(valores.presupuesto) * valores.personas)}`} />
+                    ) : null}
+                  </Plegable>
                   <AvisoError mensaje={errorApi} sacudir={intentos} />
                 </>
               )}

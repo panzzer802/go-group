@@ -24,7 +24,7 @@ public sealed class CatalogoService(ICatalogoRepository catalogo, IViajeService 
 
         var lista = await catalogo.ListarAsync(personas, diasMin, diasMax, ct);
         return lista.Select(p => new PlantillaResumenResponse(p.Id, p.Titulo, p.Destino, p.DuracionDias, p.PersonasMin, p.PersonasMax,
-            p.CostoEstimadoPorPersona, p.ImagenUrl, p.Actividades.Count)).ToList();
+            p.CostoEstimadoPorPersona, p.ImagenUrl, p.Actividades.Count, p.Clima, p.Categoria)).ToList();
     }
 
     public async Task<PlantillaDetalleResponse> ObtenerAsync(int id, CancellationToken ct = default) =>
@@ -39,7 +39,8 @@ public sealed class CatalogoService(ICatalogoRepository catalogo, IViajeService 
         var nombre = string.IsNullOrWhiteSpace(req.Nombre) ? p.Titulo : req.Nombre.Trim();
         if (nombre.Length > 80) nombre = nombre[..80];
 
-        var crear = new CrearViajeRequest(nombre, p.Destino, req.Tipo, inicio, inicio.AddDays(p.DuracionDias - 1), p.CostoEstimadoPorPersona);
+        var crear = new CrearViajeRequest(nombre, p.Destino, req.Tipo, inicio, inicio.AddDays(p.DuracionDias - 1), p.CostoEstimadoPorPersona,
+            req.NumeroPersonas ?? p.PersonasMin);
         return await viajes.CrearDesdePlantillaAsync(usuarioId, crear, p, ct);
     }
 
@@ -55,5 +56,5 @@ public sealed class CatalogoService(ICatalogoRepository catalogo, IViajeService 
     internal static PlantillaDetalleResponse ADetalle(PlantillaCatalogo p) =>
         new(p.Id, p.Titulo, p.Destino, p.DuracionDias, p.PersonasMin, p.PersonasMax, p.CostoEstimadoPorPersona, p.Descripcion, p.ImagenUrl, p.Activa,
             p.Actividades.OrderBy(a => a.Dia).ThenBy(a => a.Hora)
-                .Select(a => new ActividadPlantillaResponse(a.Id, a.Dia, a.Hora, a.Titulo, a.CostoEstimado)).ToList());
+                .Select(a => new ActividadPlantillaResponse(a.Id, a.Dia, a.Hora, a.Titulo, a.CostoEstimado)).ToList(), p.Clima, p.Categoria);
 }

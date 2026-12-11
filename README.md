@@ -15,7 +15,7 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 **Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
 varios organizadores y vista de calendario). De los 7 nuevos de la v1.3 (RF-18 a RF-24) están hechos RF-22 (lista de
 equipaje), RF-21 (convertidor de monedas), RF-18 (mapa del itinerario), RF-23 (itinerario con IA), RF-24 (asistente del viaje), RF-19 (notificaciones push) y RF-20 (widget de Android).
-En total: 60 endpoints, 31 pantallas y 148 casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
+En total: 64 endpoints, 32 pantallas y 153 casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -135,7 +135,7 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 148 casos xUnit (dos usan SQL Server real y se omiten si no está)
+dotnet test                                   # 153 casos xUnit (dos usan SQL Server real y se omiten si no está)
 dotnet test --filter "Categoria!=Integracion" # solo las unitarias (146, segundos; sin SQL Server)
 ```
 

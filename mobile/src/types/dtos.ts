@@ -57,6 +57,8 @@ export interface ViajeResumen {
   miRol: RolEnViaje;
   /** Progreso de la vaca: integrantes que ya aportaron de un total (null en viajes individuales). */
   vaca: Vaca | null;
+  /** Personas que viajan (1 a 8); 1 en viajes individuales. */
+  numeroPersonas: number;
 }
 
 export interface Vaca {
@@ -87,6 +89,7 @@ export interface ViajePeticion {
   fechaInicio: string;
   fechaFin: string;
   presupuestoPorPersona: number | null;
+  numeroPersonas?: number;
 }
 
 /** Al editar no se cambia el tipo (un viaje grupal con integrantes no puede volverse individual). */
@@ -229,7 +232,12 @@ export interface PlantillaResumen {
   costoEstimadoPorPersona: number;
   imagenUrl: string | null;
   totalActividades: number;
+  clima: ClimaViaje | null;
+  categoria: CategoriaDestino | null;
 }
+
+export type ClimaViaje = 'Calor' | 'Templado' | 'Frio';
+export type CategoriaDestino = 'Playa' | 'Ciudad' | 'Montana' | 'PuebloMagico' | 'Desierto';
 
 export interface ActividadPlantilla {
   id: number;
@@ -256,6 +264,7 @@ export interface UsarPlantillaPeticion {
   nombre: string | null;
   tipo: TipoViaje;
   fechaInicio: string;
+  numeroPersonas?: number;
 }
 
 export interface OpcionVotacion {

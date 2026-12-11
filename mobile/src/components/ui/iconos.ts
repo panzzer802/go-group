@@ -15,6 +15,8 @@ export { default as CalendarDays } from 'lucide-react-native/icons/calendar-days
 export { default as Car } from 'lucide-react-native/icons/car';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
+export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
+export { default as Minus } from 'lucide-react-native/icons/minus';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
@@ -22,6 +24,7 @@ export { default as Clock } from 'lucide-react-native/icons/clock';
 export { default as CloudOff } from 'lucide-react-native/icons/cloud-off';
 export { default as Coins } from 'lucide-react-native/icons/coins';
 export { default as Compass } from 'lucide-react-native/icons/compass';
+export { default as Crown } from 'lucide-react-native/icons/crown';
 export { default as Dices } from 'lucide-react-native/icons/dices';
 export { default as EllipsisVertical } from 'lucide-react-native/icons/ellipsis-vertical';
 export { default as Eye } from 'lucide-react-native/icons/eye';

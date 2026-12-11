@@ -95,6 +95,8 @@ public class PlantillaCatalogoConfiguration : IEntityTypeConfiguration<Plantilla
         b.Property(p => p.Descripcion).HasMaxLength(1000);
         b.Property(p => p.ImagenUrl).HasMaxLength(300);
         b.Property(p => p.Activa).HasDefaultValue(true).ValueGeneratedNever();
+        b.Property(p => p.Clima).EsEnumTexto(10);
+        b.Property(p => p.Categoria).EsEnumTexto(15);
     }
 }
 

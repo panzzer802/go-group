@@ -289,6 +289,960 @@ namespace GoGroup.Api.Data.Migrations
                             Hora = new TimeOnly(15, 0, 0),
                             PlantillaId = 3,
                             Titulo = "Coyoacán y Museo Frida Kahlo"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(16, 0, 0),
+                            PlantillaId = 4,
+                            Titulo = "Playa Delfines y mirador de la Zona Hotelera"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            CostoEstimado = 700m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 4,
+                            Titulo = "Ferry a Isla Mujeres y Playa Norte"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            CostoEstimado = 1600m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(7, 30, 0),
+                            PlantillaId = 4,
+                            Titulo = "Chichén Itzá y Cenote Ik Kil"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            CostoEstimado = 900m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 4,
+                            Titulo = "Snorkel en el arrecife de Puerto Morelos"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            CostoEstimado = 300m,
+                            Dia = (byte)5,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 4,
+                            Titulo = "Quinta Avenida en Playa del Carmen"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 5,
+                            Titulo = "Atardecer en Playa Zicatela"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            CostoEstimado = 800m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 5,
+                            Titulo = "Clase de surf en Playa Carrizalillo"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            CostoEstimado = 600m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(20, 0, 0),
+                            PlantillaId = 5,
+                            Titulo = "Laguna de Manialtepec bioluminiscente"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            CostoEstimado = 150m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(17, 30, 0),
+                            PlantillaId = 5,
+                            Titulo = "Liberación de tortugas en Bacocho"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 6,
+                            Titulo = "Bahía de Santa Cruz y su mercado"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            CostoEstimado = 650m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 6,
+                            Titulo = "Tour en lancha por las bahías"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            CostoEstimado = 450m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 6,
+                            Titulo = "Cascadas de Copalitilla"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            CostoEstimado = 200m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 6,
+                            Titulo = "Snorkel en Playa La Entrega"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            CostoEstimado = 500m,
+                            Dia = (byte)5,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 6,
+                            Titulo = "Finca cafetalera en Pluma Hidalgo"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 7,
+                            Titulo = "Malecón de Puerto Vallarta"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            CostoEstimado = 1800m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 7,
+                            Titulo = "Islas Marietas y Playa del Amor"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            CostoEstimado = 300m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 7,
+                            Titulo = "Sayulita: surf y pueblo"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            CostoEstimado = 250m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 7,
+                            Titulo = "Jardín Botánico de Vallarta"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 8,
+                            Titulo = "Zona Arqueológica de Tulum"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            CostoEstimado = 500m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 8,
+                            Titulo = "Gran Cenote"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            CostoEstimado = 450m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 8,
+                            Titulo = "Velero en la Laguna de Bacalar"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            CostoEstimado = 150m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 8,
+                            Titulo = "Cenote Azul y Canal de los Piratas"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            CostoEstimado = 0m,
+                            Dia = (byte)5,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 8,
+                            Titulo = "Playa Paraíso"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 9,
+                            Titulo = "Malecón de La Paz"
+                        },
+                        new
+                        {
+                            Id = 44,
+                            CostoEstimado = 150m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 9,
+                            Titulo = "Playa Balandra y el Hongo"
+                        },
+                        new
+                        {
+                            Id = 45,
+                            CostoEstimado = 2200m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 9,
+                            Titulo = "Nado con lobos marinos en Isla Espíritu Santo"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            CostoEstimado = 300m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 9,
+                            Titulo = "Playa El Tecolote y mariscos"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Playa del Carmen y Quinta Avenida"
+                        },
+                        new
+                        {
+                            Id = 48,
+                            CostoEstimado = 1500m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Ferry a Cozumel y snorkel en Palancar"
+                        },
+                        new
+                        {
+                            Id = 49,
+                            CostoEstimado = 400m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Cobá en bicicleta"
+                        },
+                        new
+                        {
+                            Id = 50,
+                            CostoEstimado = 450m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Cenote Dos Ojos"
+                        },
+                        new
+                        {
+                            Id = 51,
+                            CostoEstimado = 600m,
+                            Dia = (byte)5,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Akumal: nado con tortugas"
+                        },
+                        new
+                        {
+                            Id = 52,
+                            CostoEstimado = 650m,
+                            Dia = (byte)6,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Chichén Itzá"
+                        },
+                        new
+                        {
+                            Id = 53,
+                            CostoEstimado = 0m,
+                            Dia = (byte)7,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 10,
+                            Titulo = "Día libre en Playa Xpu-Há"
+                        },
+                        new
+                        {
+                            Id = 54,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 11,
+                            Titulo = "Catedral y Hospicio Cabañas"
+                        },
+                        new
+                        {
+                            Id = 55,
+                            CostoEstimado = 150m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 11,
+                            Titulo = "Tlaquepaque y el Parián"
+                        },
+                        new
+                        {
+                            Id = 56,
+                            CostoEstimado = 900m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 11,
+                            Titulo = "Tequila: campos de agave y destilería"
+                        },
+                        new
+                        {
+                            Id = 57,
+                            CostoEstimado = 150m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(12, 0, 0),
+                            PlantillaId = 11,
+                            Titulo = "Tortas ahogadas en el Mercado San Juan de Dios"
+                        },
+                        new
+                        {
+                            Id = 58,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 12,
+                            Titulo = "Paseo Santa Lucía en lancha"
+                        },
+                        new
+                        {
+                            Id = 59,
+                            CostoEstimado = 200m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(19, 0, 0),
+                            PlantillaId = 12,
+                            Titulo = "Parque Fundidora y Horno3"
+                        },
+                        new
+                        {
+                            Id = 60,
+                            CostoEstimado = 250m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 12,
+                            Titulo = "Grutas de García en teleférico"
+                        },
+                        new
+                        {
+                            Id = 61,
+                            CostoEstimado = 150m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 12,
+                            Titulo = "Cascada Cola de Caballo"
+                        },
+                        new
+                        {
+                            Id = 62,
+                            CostoEstimado = 80m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 13,
+                            Titulo = "Catedral y Biblioteca Palafoxiana"
+                        },
+                        new
+                        {
+                            Id = 63,
+                            CostoEstimado = 250m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(14, 0, 0),
+                            PlantillaId = 13,
+                            Titulo = "Mole poblano en el Centro"
+                        },
+                        new
+                        {
+                            Id = 64,
+                            CostoEstimado = 100m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 13,
+                            Titulo = "Gran Pirámide de Cholula"
+                        },
+                        new
+                        {
+                            Id = 65,
+                            CostoEstimado = 150m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(15, 0, 0),
+                            PlantillaId = 13,
+                            Titulo = "Talavera Uriarte y Barrio del Artista"
+                        },
+                        new
+                        {
+                            Id = 66,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 14,
+                            Titulo = "Paseo de Montejo y Plaza Grande"
+                        },
+                        new
+                        {
+                            Id = 67,
+                            CostoEstimado = 500m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 14,
+                            Titulo = "Zona Arqueológica de Uxmal"
+                        },
+                        new
+                        {
+                            Id = 68,
+                            CostoEstimado = 400m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 14,
+                            Titulo = "Cenotes de Cuzamá en truck"
+                        },
+                        new
+                        {
+                            Id = 69,
+                            CostoEstimado = 100m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 14,
+                            Titulo = "Izamal y su convento"
+                        },
+                        new
+                        {
+                            Id = 70,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 15,
+                            Titulo = "Templo de Santo Domingo y Andador Turístico"
+                        },
+                        new
+                        {
+                            Id = 71,
+                            CostoEstimado = 200m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(14, 0, 0),
+                            PlantillaId = 15,
+                            Titulo = "Mercado 20 de Noviembre"
+                        },
+                        new
+                        {
+                            Id = 72,
+                            CostoEstimado = 100m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 15,
+                            Titulo = "Zona Arqueológica de Monte Albán"
+                        },
+                        new
+                        {
+                            Id = 73,
+                            CostoEstimado = 200m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 15,
+                            Titulo = "Hierve el Agua"
+                        },
+                        new
+                        {
+                            Id = 74,
+                            CostoEstimado = 400m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 15,
+                            Titulo = "Mezcalería en Santiago Matatlán"
+                        },
+                        new
+                        {
+                            Id = 75,
+                            CostoEstimado = 30m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 16,
+                            Titulo = "Callejón del Beso y Jardín de la Unión"
+                        },
+                        new
+                        {
+                            Id = 76,
+                            CostoEstimado = 150m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(20, 0, 0),
+                            PlantillaId = 16,
+                            Titulo = "Callejoneada con estudiantina"
+                        },
+                        new
+                        {
+                            Id = 77,
+                            CostoEstimado = 30m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 16,
+                            Titulo = "Funicular al Pípila"
+                        },
+                        new
+                        {
+                            Id = 78,
+                            CostoEstimado = 150m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(13, 0, 0),
+                            PlantillaId = 16,
+                            Titulo = "Museo de las Momias"
+                        },
+                        new
+                        {
+                            Id = 79,
+                            CostoEstimado = 100m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 16,
+                            Titulo = "Mina de Valenciana"
+                        },
+                        new
+                        {
+                            Id = 80,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 17,
+                            Titulo = "Parroquia de San Miguel Arcángel y el Centro"
+                        },
+                        new
+                        {
+                            Id = 81,
+                            CostoEstimado = 150m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 17,
+                            Titulo = "Jardín Botánico El Charco del Ingenio"
+                        },
+                        new
+                        {
+                            Id = 82,
+                            CostoEstimado = 800m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(12, 0, 0),
+                            PlantillaId = 17,
+                            Titulo = "Viñedo con cata"
+                        },
+                        new
+                        {
+                            Id = 83,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 18,
+                            Titulo = "Templo de Santa Prisca"
+                        },
+                        new
+                        {
+                            Id = 84,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(13, 0, 0),
+                            PlantillaId = 18,
+                            Titulo = "Taller de platería"
+                        },
+                        new
+                        {
+                            Id = 85,
+                            CostoEstimado = 120m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 18,
+                            Titulo = "Teleférico de Taxco"
+                        },
+                        new
+                        {
+                            Id = 86,
+                            CostoEstimado = 120m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 18,
+                            Titulo = "Grutas de Cacahuamilpa"
+                        },
+                        new
+                        {
+                            Id = 87,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 19,
+                            Titulo = "Acueducto y Centro de Querétaro"
+                        },
+                        new
+                        {
+                            Id = 88,
+                            CostoEstimado = 120m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(16, 0, 0),
+                            PlantillaId = 19,
+                            Titulo = "Gorditas de maíz quebrado en Bernal"
+                        },
+                        new
+                        {
+                            Id = 89,
+                            CostoEstimado = 50m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 19,
+                            Titulo = "Subida a la Peña de Bernal"
+                        },
+                        new
+                        {
+                            Id = 90,
+                            CostoEstimado = 600m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(13, 0, 0),
+                            PlantillaId = 19,
+                            Titulo = "Ruta del Queso y Vino con cata"
+                        },
+                        new
+                        {
+                            Id = 91,
+                            CostoEstimado = 150m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 20,
+                            Titulo = "Prismas Basálticos"
+                        },
+                        new
+                        {
+                            Id = 92,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(14, 0, 0),
+                            PlantillaId = 20,
+                            Titulo = "Hacienda Santa María Regla"
+                        },
+                        new
+                        {
+                            Id = 93,
+                            CostoEstimado = 120m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 20,
+                            Titulo = "Mina de Acosta"
+                        },
+                        new
+                        {
+                            Id = 94,
+                            CostoEstimado = 100m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(13, 0, 0),
+                            PlantillaId = 20,
+                            Titulo = "Pastes en Real del Monte"
+                        },
+                        new
+                        {
+                            Id = 95,
+                            CostoEstimado = 400m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 21,
+                            Titulo = "Paseo en velero por la presa"
+                        },
+                        new
+                        {
+                            Id = 96,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 21,
+                            Titulo = "Centro y muelle"
+                        },
+                        new
+                        {
+                            Id = 97,
+                            CostoEstimado = 50m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 21,
+                            Titulo = "Cascada Velo de Novia"
+                        },
+                        new
+                        {
+                            Id = 98,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 22,
+                            Titulo = "Subida a la pirámide del Tepozteco"
+                        },
+                        new
+                        {
+                            Id = 99,
+                            CostoEstimado = 200m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(13, 0, 0),
+                            PlantillaId = 22,
+                            Titulo = "Mercado, quesadillas y nieves"
+                        },
+                        new
+                        {
+                            Id = 100,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 23,
+                            Titulo = "Andador Real de Guadalupe"
+                        },
+                        new
+                        {
+                            Id = 101,
+                            CostoEstimado = 300m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 23,
+                            Titulo = "Lancha en el Cañón del Sumidero"
+                        },
+                        new
+                        {
+                            Id = 102,
+                            CostoEstimado = 100m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 23,
+                            Titulo = "San Juan Chamula y Zinacantán"
+                        },
+                        new
+                        {
+                            Id = 103,
+                            CostoEstimado = 400m,
+                            Dia = (byte)4,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 23,
+                            Titulo = "Lagos de Montebello"
+                        },
+                        new
+                        {
+                            Id = 104,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(7, 0, 0),
+                            PlantillaId = 24,
+                            Titulo = "Lagunas del Sol y de la Luna"
+                        },
+                        new
+                        {
+                            Id = 105,
+                            CostoEstimado = 250m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(15, 0, 0),
+                            PlantillaId = 24,
+                            Titulo = "Comida en Metepec"
+                        },
+                        new
+                        {
+                            Id = 106,
+                            CostoEstimado = 80m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 25,
+                            Titulo = "Parque Los Cazos y cascada El Salto"
+                        },
+                        new
+                        {
+                            Id = 107,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(20, 0, 0),
+                            PlantillaId = 25,
+                            Titulo = "Fogata en la cabaña"
+                        },
+                        new
+                        {
+                            Id = 108,
+                            CostoEstimado = 300m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 25,
+                            Titulo = "Tirolesa en el bosque"
+                        },
+                        new
+                        {
+                            Id = 109,
+                            CostoEstimado = 300m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 26,
+                            Titulo = "Bosque de Monterreal"
+                        },
+                        new
+                        {
+                            Id = 110,
+                            CostoEstimado = 150m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 26,
+                            Titulo = "Huertas de manzana y sidra"
+                        },
+                        new
+                        {
+                            Id = 111,
+                            CostoEstimado = 50m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 26,
+                            Titulo = "Cañón de San Lorenzo"
+                        },
+                        new
+                        {
+                            Id = 112,
+                            CostoEstimado = 200m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(11, 0, 0),
+                            PlantillaId = 27,
+                            Titulo = "Pozas termales y río"
+                        },
+                        new
+                        {
+                            Id = 113,
+                            CostoEstimado = 0m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 27,
+                            Titulo = "Gruta, túnel de vapor y puente colgante"
+                        },
+                        new
+                        {
+                            Id = 114,
+                            CostoEstimado = 30m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(12, 0, 0),
+                            PlantillaId = 28,
+                            Titulo = "Túnel Ogarrio y el pueblo"
+                        },
+                        new
+                        {
+                            Id = 115,
+                            CostoEstimado = 350m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 28,
+                            Titulo = "Cabalgata al Pueblo Fantasma"
+                        },
+                        new
+                        {
+                            Id = 116,
+                            CostoEstimado = 300m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(15, 0, 0),
+                            PlantillaId = 28,
+                            Titulo = "Willys al desierto de Wadley"
+                        },
+                        new
+                        {
+                            Id = 117,
+                            CostoEstimado = 0m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(18, 0, 0),
+                            PlantillaId = 28,
+                            Titulo = "Atardecer en el Cerro del Quemado"
+                        },
+                        new
+                        {
+                            Id = 118,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 29,
+                            Titulo = "Poza Azul"
+                        },
+                        new
+                        {
+                            Id = 119,
+                            CostoEstimado = 100m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 29,
+                            Titulo = "Dunas de yeso"
+                        },
+                        new
+                        {
+                            Id = 120,
+                            CostoEstimado = 100m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 29,
+                            Titulo = "Nado en el Río Mezquites"
+                        },
+                        new
+                        {
+                            Id = 121,
+                            CostoEstimado = 100m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 29,
+                            Titulo = "Poza de la Becerra"
+                        },
+                        new
+                        {
+                            Id = 122,
+                            CostoEstimado = 150m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(8, 0, 0),
+                            PlantillaId = 30,
+                            Titulo = "Cráter El Elegante en El Pinacate"
+                        },
+                        new
+                        {
+                            Id = 123,
+                            CostoEstimado = 0m,
+                            Dia = (byte)1,
+                            Hora = new TimeOnly(17, 0, 0),
+                            PlantillaId = 30,
+                            Titulo = "Dunas del Gran Desierto de Altar"
+                        },
+                        new
+                        {
+                            Id = 124,
+                            CostoEstimado = 0m,
+                            Dia = (byte)2,
+                            Hora = new TimeOnly(10, 0, 0),
+                            PlantillaId = 30,
+                            Titulo = "Playa Sandy Beach"
+                        },
+                        new
+                        {
+                            Id = 125,
+                            CostoEstimado = 350m,
+                            Dia = (byte)3,
+                            Hora = new TimeOnly(9, 0, 0),
+                            PlantillaId = 30,
+                            Titulo = "Malecón y mariscos en Puerto Peñasco"
                         });
                 });
 
@@ -660,6 +1614,16 @@ namespace GoGroup.Api.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(15)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<string>("Clima")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
                     b.Property<decimal>("CostoEstimadoPorPersona")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
@@ -709,6 +1673,8 @@ namespace GoGroup.Api.Data.Migrations
                         {
                             Id = 1,
                             Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
                             CostoEstimadoPorPersona = 4200.00m,
                             Descripcion = "Malecón, Isla de la Piedra, el Faro y mariscos en el Centro Histórico. Costo estimado por persona con hospedaje compartido y transporte local; no incluye vuelos ni autobús. Todos los costos son estimados y pueden variar.",
                             Destino = "Mazatlán, Sinaloa",
@@ -721,6 +1687,8 @@ namespace GoGroup.Api.Data.Migrations
                         {
                             Id = 2,
                             Activa = true,
+                            Categoria = "Montana",
+                            Clima = "Templado",
                             CostoEstimadoPorPersona = 9800.00m,
                             Descripcion = "Tren El Chepe Express, Parque de Aventura Barrancas del Cobre, Lago de Arareko y la Cascada de Cusárare. Costo estimado por persona con tren, hospedaje y entradas. Todos los costos son estimados y pueden variar.",
                             Destino = "Creel y Divisadero, Chihuahua",
@@ -733,6 +1701,8 @@ namespace GoGroup.Api.Data.Migrations
                         {
                             Id = 3,
                             Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Templado",
                             CostoEstimadoPorPersona = 3500.00m,
                             Descripcion = "Centro Histórico, Bellas Artes, Museo Nacional de Antropología, Chapultepec, Coyoacán y trajineras en Xochimilco. Costo estimado por persona con hospedaje compartido y Metro/Metrobús. Todos los costos son estimados y pueden variar.",
                             Destino = "Ciudad de México",
@@ -740,6 +1710,384 @@ namespace GoGroup.Api.Data.Migrations
                             PersonasMax = (byte)8,
                             PersonasMin = (byte)2,
                             Titulo = "CDMX cultural de fin de semana"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 8900m,
+                            Descripcion = "Playas de la Zona Hotelera, Isla Mujeres, Chichén Itzá con cenote y snorkel en el arrecife. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Cancún, Quintana Roo",
+                            DuracionDias = (byte)5,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Cancún e Isla Mujeres"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 5200m,
+                            Descripcion = "Olas de Zicatela, clase de surf, la laguna bioluminiscente de Manialtepec y liberación de tortugas. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Puerto Escondido, Oaxaca",
+                            DuracionDias = (byte)4,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Puerto Escondido: surf y laguna"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 6500m,
+                            Descripcion = "Recorrido en lancha por las bahías, snorkel en La Entrega, cascadas de Copalitilla y una finca cafetalera. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Huatulco, Oaxaca",
+                            DuracionDias = (byte)5,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Huatulco y sus bahías"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 6200m,
+                            Descripcion = "El Malecón, Islas Marietas y la Playa del Amor, el ambiente surfero de Sayulita y el Jardín Botánico. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Puerto Vallarta, Jalisco",
+                            DuracionDias = (byte)4,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Puerto Vallarta y Sayulita"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 7800m,
+                            Descripcion = "Zona arqueológica frente al mar, Gran Cenote, velero en la Laguna de los Siete Colores y Cenote Azul. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Tulum y Bacalar, Quintana Roo",
+                            DuracionDias = (byte)5,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Tulum y Bacalar"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 7200m,
+                            Descripcion = "Malecón, Playa Balandra, nado con lobos marinos en Isla Espíritu Santo y Playa El Tecolote. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "La Paz, Baja California Sur",
+                            DuracionDias = (byte)4,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "La Paz: Balandra y lobos marinos"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Activa = true,
+                            Categoria = "Playa",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 12500m,
+                            Descripcion = "Una semana entre cenotes, ruinas mayas, playas y la isla de Cozumel. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Riviera Maya, Quintana Roo",
+                            DuracionDias = (byte)7,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Riviera Maya a fondo"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 4200m,
+                            Descripcion = "Centro Histórico, Hospicio Cabañas, Tlaquepaque y un día en el pueblo de Tequila con destilería. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Guadalajara, Jalisco",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Guadalajara y Tequila"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 4500m,
+                            Descripcion = "Paseo Santa Lucía, Parque Fundidora, Grutas de García y la cascada Cola de Caballo. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Monterrey, Nuevo León",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Monterrey y sus montañas"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 2300m,
+                            Descripcion = "Catedral, Biblioteca Palafoxiana, mole poblano, Talavera y la Gran Pirámide de Cholula. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Puebla, Puebla",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)1,
+                            Titulo = "Puebla y Cholula exprés"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 5600m,
+                            Descripcion = "Paseo de Montejo, la zona arqueológica de Uxmal, cenotes de Cuzamá e Izamal, la ciudad amarilla. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Mérida, Yucatán",
+                            DuracionDias = (byte)4,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Mérida, Uxmal y cenotes"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 4800m,
+                            Descripcion = "Santo Domingo, Monte Albán, Hierve el Agua, una mezcalería en Matatlán y tlayudas en el mercado. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Oaxaca de Juárez, Oaxaca",
+                            DuracionDias = (byte)4,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Oaxaca: cultura y mezcal"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Activa = true,
+                            Categoria = "Ciudad",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 3200m,
+                            Descripcion = "Callejón del Beso, Museo de las Momias, funicular al Pípila, Mina de Valenciana y callejoneada. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Guanajuato, Guanajuato",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Guanajuato de callejones"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 3800m,
+                            Descripcion = "La Parroquia, El Charco del Ingenio y un viñedo con cata. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "San Miguel de Allende, Guanajuato",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "San Miguel de Allende"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 2500m,
+                            Descripcion = "Santa Prisca, el teleférico, talleres de plata y las Grutas de Cacahuamilpa. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Taxco, Guerrero",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)1,
+                            Titulo = "Taxco: plata y grutas"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 2600m,
+                            Descripcion = "Acueducto de Querétaro, subida a la Peña de Bernal y la Ruta del Queso y Vino. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Bernal, Querétaro",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Peña de Bernal y Querétaro"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Frio",
+                            CostoEstimadoPorPersona = 2200m,
+                            Descripcion = "Prismas Basálticos, Hacienda Santa María Regla, Mina de Acosta y pastes en Real del Monte. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Huasca de Ocampo, Hidalgo",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Huasca y Real del Monte"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 3000m,
+                            Descripcion = "Velero en la presa, la cascada Velo de Novia y el centro del pueblo. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Valle de Bravo, Estado de México",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Valle de Bravo"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 700m,
+                            Descripcion = "Un día: subida al Tepozteco, mercado y nieves. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Tepoztlán, Morelos",
+                            DuracionDias = (byte)1,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)1,
+                            Titulo = "Tepoztlán exprés"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Activa = true,
+                            Categoria = "PuebloMagico",
+                            Clima = "Frio",
+                            CostoEstimadoPorPersona = 5000m,
+                            Descripcion = "Lancha por el Cañón del Sumidero, San Juan Chamula, artesanías y los Lagos de Montebello. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "San Cristóbal de las Casas, Chiapas",
+                            DuracionDias = (byte)4,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "San Cristóbal y Cañón del Sumidero"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Activa = true,
+                            Categoria = "Montana",
+                            Clima = "Frio",
+                            CostoEstimadoPorPersona = 900m,
+                            Descripcion = "Un día en el volcán: lagunas del Sol y de la Luna, y comida en Metepec. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Nevado de Toluca, Estado de México",
+                            DuracionDias = (byte)1,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)1,
+                            Titulo = "Nevado de Toluca exprés"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Activa = true,
+                            Categoria = "Montana",
+                            Clima = "Frio",
+                            CostoEstimadoPorPersona = 2400m,
+                            Descripcion = "Cabañas en el bosque, cascada El Salto en Los Cazos, tirolesa y fogata. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Mazamitla, Jalisco",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Mazamitla entre pinos"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Activa = true,
+                            Categoria = "Montana",
+                            Clima = "Frio",
+                            CostoEstimadoPorPersona = 3500m,
+                            Descripcion = "Bosque de Monterreal, huertas de manzana y el Cañón de San Lorenzo. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Arteaga, Coahuila",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Sierra de Arteaga"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Activa = true,
+                            Categoria = "Montana",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 1900m,
+                            Descripcion = "Pozas termales en el cañón, la gruta, el túnel de vapor y el puente colgante. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Cardonal, Hidalgo",
+                            DuracionDias = (byte)2,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Grutas de Tolantongo"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Activa = true,
+                            Categoria = "Desierto",
+                            Clima = "Templado",
+                            CostoEstimadoPorPersona = 3400m,
+                            Descripcion = "Túnel Ogarrio, cabalgata al Pueblo Fantasma, Willys al desierto y el atardecer en el Cerro del Quemado. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Real de Catorce, San Luis Potosí",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Real de Catorce y el desierto"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Activa = true,
+                            Categoria = "Desierto",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 3800m,
+                            Descripcion = "Pozas de agua cristalina en pleno desierto y dunas de yeso blanco. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Cuatro Ciénegas, Coahuila",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)6,
+                            PersonasMin = (byte)2,
+                            Titulo = "Cuatro Ciénegas"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Activa = true,
+                            Categoria = "Desierto",
+                            Clima = "Calor",
+                            CostoEstimadoPorPersona = 4600m,
+                            Descripcion = "Reserva de la Biosfera El Pinacate, cráter El Elegante, dunas y playa en Puerto Peñasco. Costos estimados por persona; no incluyen el viaje de ida y vuelta y pueden variar.",
+                            Destino = "Puerto Peñasco, Sonora",
+                            DuracionDias = (byte)3,
+                            PersonasMax = (byte)8,
+                            PersonasMin = (byte)2,
+                            Titulo = "Gran Desierto de Altar y Puerto Peñasco"
                         });
                 });
 
@@ -943,6 +2291,10 @@ namespace GoGroup.Api.Data.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<byte>("NumeroPersonas")
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1);
+
                     b.Property<int?>("PlantillaId")
                         .HasColumnType("int");
 
@@ -969,6 +2321,8 @@ namespace GoGroup.Api.Data.Migrations
                     b.ToTable("Viajes", null, t =>
                         {
                             t.HasCheckConstraint("CK_Viajes_Fechas", "[FechaFin] >= [FechaInicio]");
+
+                            t.HasCheckConstraint("CK_Viajes_NumeroPersonas", "[NumeroPersonas] BETWEEN 1 AND 8");
 
                             t.HasCheckConstraint("CK_Viajes_Presupuesto", "[PresupuestoPorPersona] >= 0");
 

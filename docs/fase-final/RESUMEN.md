@@ -1630,3 +1630,71 @@ Rama `feature/diseno-feria`. No se tocó el backend ni la base de datos.
 | 2 | 1.7 RF-23 | "Proponer con IA" se llama "Planeador IA" y está arriba del itinerario, no en cada día. | Diseño para la feria. |
 | 3 | Diseño | Se quedan los textos de ayuda que no son ejemplos ("Opcional", "Mínimo 8, con letras y números", "Buscar…", "Escribe una nota"). | No son ejemplos y ayudan a llenar el campo. |
 | 4 | Diseño | El código de invitación y el QR ya no están en "Más": se abren con "Compartir". | Para que "Más" no quede amontonado. |
+
+## Ronda 2 de la feria
+
+Rama `feature/feria-ronda2`.
+
+**Migración:** `20261211063048_AgregarPersonasYCatalogoFeria`. Solo agrega datos, no borra nada:
+- agrega las columnas `Viajes.NumeroPersonas` (de 1 a 8), `PlantillasCatalogo.Clima` y `PlantillasCatalogo.Categoria`;
+- inserta 27 plantillas nuevas con sus actividades, así que el catálogo queda con 30;
+- a cada viaje grupal que ya existía le pone como número de personas el número de integrantes que tiene.
+
+### Qué se hizo
+
+1. **Crear viaje:** un solo calendario para el rango. El primer toque marca la salida, el segundo el regreso, y los días de en medio se resaltan.
+2. **Personas y presupuesto:**
+   - al crear un viaje grupal se pregunta cuántas personas van (contador de 1 a 8);
+   - se puede cambiar después en "Ajustes del viaje";
+   - el presupuesto es por persona y se muestra "por persona × personas = total";
+   - el resumen del formulario y el "Resumen del viaje" del detalle se pueden plegar.
+3. **Perfil:** el editor de avatar y accesorios se abre en una hoja desplegable.
+4. **Explorar:**
+   - se titula "Viajes recomendados";
+   - al entrar aparece un mini cuestionario que se puede saltar: personas, clima, tipo de viaje, presupuesto por persona e intereses;
+   - con esas respuestas se ordenan las plantillas y las que más coinciden llevan la marca "Para ti";
+   - el catálogo incluye playa, ciudad, montaña, pueblos mágicos y desierto.
+5. **RF-06:**
+   - nuevo endpoint `PUT /api/viajes/{id}/organizador {usuarioId}`: el organizador pasa su rol a otro integrante y queda como participante;
+   - en "Más", cada integrante tiene un botón de corona; después de pasar el rol, la app ofrece salir del viaje.
+6. **RF-03, foto de perfil:**
+   - `PUT /api/usuarios/me/foto`: acepta JPG o PNG de hasta 5 MB y valida el contenido igual que en los comprobantes;
+   - `DELETE /api/usuarios/me/foto` quita la foto;
+   - `GET /api/usuarios/fotos/{nombre}` la sirve y solo funciona con sesión iniciada;
+   - si no hay foto, se usa el avatar de animal.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | Viajes | Nuevo campo **NumeroPersonas** (1 a 8). En un viaje individual siempre vale 1. Si al editar no se manda, se conserva el que había. | Para calcular el presupuesto total. El tope de 8 coincide con el máximo de integrantes. |
+| 2 | RF-14 | Las plantillas tienen **Clima** y **Categoría**, ambos opcionales. Las recomendaciones se ordenan en la app y no se esconde ninguna plantilla. | Lo más sencillo para recomendar sin crear un servicio nuevo. |
+| 3 | RF-14 | El cuestionario de Explorar se guarda solo en memoria: al abrir la app de nuevo se vuelve a ofrecer. | No hace falta guardarlo en la base de datos. |
+| 4 | RF-06 | El organizador puede pasar su rol. Solo hay un organizador a la vez. | Así puede salir del viaje sin tener que eliminarlo. |
+| 5 | RF-03 | La foto subida se guarda en `Usuarios.FotoUrl` como una ruta de la API, sin columna nueva. Al editar el perfil solo se acepta la ruta de la foto propia. | Reutiliza la columna y el almacenamiento de los comprobantes. |
+| 6 | Admin | El formulario de plantillas del administrador todavía no edita el clima ni la categoría. | Pendiente menor: las 30 plantillas del catálogo ya los traen. |
+
+### Verificación
+
+| Prueba | Resultado |
+|---|---|
+| `dotnet test` | 153 de 153 |
+| `tsc` | Sin errores |
+| Bundle de Android | 7.7 MB |
+| gastos | 20 |
+| pendientes | 19 |
+| catálogo y votaciones | 37 |
+| vaca, pase de lista y admin | 37, sin la parte de admin |
+| accesorios | 11 |
+| equipaje | 29 |
+| monedas | 8 |
+| mapa | 23 de 24 (ver nota) |
+| ia | 20 |
+| push | 17 |
+| feria | 29 |
+| Postman | 101 de 110; las 9 que fallan son del login del administrador |
+
+**Notas:**
+- Las comprobaciones de administración necesitan `GOGROUP_ADMIN_PASSWORD` y se corren en la máquina donde está esa contraseña.
+- En mapa falla 1 comprobación de tiempo al repetir el script en el mismo proceso: las búsquedas ya quedaron en caché.
+- Los scripts deben usar `http://127.0.0.1:…`. Con `localhost`, Python intenta primero IPv6 y cada petición tarda 2 s.

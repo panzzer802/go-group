@@ -1,3 +1,5 @@
+using GoGroup.Api.Models.Enums;
+
 namespace GoGroup.Api.Models.Entities;
 
 /// <summary>Tabla PlantillasCatalogo: viajes recomendados que administra el equipo.</summary>
@@ -14,6 +16,9 @@ public class PlantillaCatalogo
     public string? Descripcion { get; set; }
     public string? ImagenUrl { get; set; }
     public bool Activa { get; set; } = true;
+    /// <summary>Clima del destino y tipo de destino (opcionales): sirven para ordenar las recomendaciones.</summary>
+    public ClimaViaje? Clima { get; set; }
+    public CategoriaDestino? Categoria { get; set; }
 
     public ICollection<ActividadPlantilla> Actividades { get; set; } = new List<ActividadPlantilla>();
     public ICollection<Viaje> Viajes { get; set; } = new List<Viaje>();

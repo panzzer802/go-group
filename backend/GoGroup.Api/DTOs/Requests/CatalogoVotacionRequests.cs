@@ -11,7 +11,9 @@ public sealed record UsarPlantillaRequest(
     [Required(ErrorMessage = "El tipo es obligatorio (Individual o Grupal).")]
     TipoViaje? Tipo,
     [Required(ErrorMessage = "La fecha de inicio es obligatoria.")]
-    DateOnly? FechaInicio);
+    DateOnly? FechaInicio,
+    [Range(1, 8, ErrorMessage = "El número de personas debe estar entre 1 y 8.")]
+    byte? NumeroPersonas = null);
 
 /// <summary>Crear una votación con sus opciones (RF-12).</summary>
 public sealed record CrearVotacionRequest(

@@ -21,6 +21,10 @@ export const viajesService = {
 
   miembros: async (id: number) => desenvolver(await api.get<ApiResponse<Miembro[]>>(`/viajes/${id}/miembros`)),
 
+  /** RF-06: pasar el rol de organizador a otro integrante. */
+  transferirOrganizador: async (viajeId: number, usuarioId: number) =>
+    desenvolver(await api.put<ApiResponse<ViajeDetalle>>(`/viajes/${viajeId}/organizador`, { usuarioId })),
+
   quitarMiembro: async (viajeId: number, usuarioId: number) => {
     await api.delete(`/viajes/${viajeId}/miembros/${usuarioId}`);
   },
