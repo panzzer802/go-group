@@ -1,4 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { MapPin, Pencil, User, Users, Wallet } from '../../components/ui/iconos';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
@@ -17,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AvisoError,
   BotonAnimado,
-  CampoFecha,
+  CalendarioRango,
   CampoTexto,
   Encabezado,
   Fondo,
@@ -29,7 +31,7 @@ import {
 import { haptica } from '../../hooks/haptica';
 import { useCrearViaje, useEditarViaje, useViaje } from '../../hooks/useViajes';
 import type { PantallaRaiz } from '../../navigation/tipos';
-import { viajeSchema, type ViajeForm } from '../../schemas/viajeSchemas';
+import { MAX_DIAS_VIAJE, viajeSchema, type ViajeForm } from '../../schemas/viajeSchemas';
 import { curvas } from '../../theme';
 import type { TipoViaje } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaLarga, fechaParaApi, pesos } from '../../utils/formato';
@@ -100,6 +102,8 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
     trigger,
     watch,
     reset,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<ViajeForm>({
     resolver: zodResolver(viajeSchema),
@@ -267,32 +271,42 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
 
               {paso === 1 && (
                 <>
-                  <Controller
-                    control={control}
-                    name="fechaInicio"
-                    render={({ field }) => (
-                      <CampoFecha etiqueta="Salida" valor={field.value} onCambiar={field.onChange} error={errors.fechaInicio?.message} sacudir={intentos} />
-                    )}
+                  <View className="flex-row gap-3">
+                    <View className="flex-1 rounded-xl border border-borde bg-superficie px-3 py-2">
+                      <Texto variante="etiqueta">Salida</Texto>
+                      <Texto peso="semibold" className="mt-0.5 capitalize" numberOfLines={1}>
+                        {valores.fechaInicio ? format(valores.fechaInicio, 'EEE d MMM', { locale: es }) : '—'}
+                      </Texto>
+                    </View>
+                    <View className={`flex-1 rounded-xl border bg-superficie px-3 py-2 ${valores.fechaInicio && !valores.fechaFin ? 'border-acento' : 'border-borde'}`}>
+                      <Texto variante="etiqueta">Regreso</Texto>
+                      <Texto peso="semibold" className="mt-0.5 capitalize" numberOfLines={1}>
+                        {valores.fechaFin ? format(valores.fechaFin, 'EEE d MMM', { locale: es }) : '—'}
+                      </Texto>
+                    </View>
+                  </View>
+                  <CalendarioRango
+                    inicio={valores.fechaInicio}
+                    fin={valores.fechaFin}
+                    maxDias={MAX_DIAS_VIAJE}
+                    onCambiar={(ini, fin) => {
+                      setValue('fechaInicio', ini as Date);
+                      setValue('fechaFin', fin as Date);
+                      if (fin) void trigger(['fechaInicio', 'fechaFin']);
+                      else clearErrors(['fechaInicio', 'fechaFin']);
+                    }}
+                    error={errors.fechaInicio?.message ?? errors.fechaFin?.message}
+                    sacudir={intentos}
                   />
-                  <Controller
-                    control={control}
-                    name="fechaFin"
-                    render={({ field }) => (
-                      <CampoFecha
-                        etiqueta="Regreso"
-                        valor={field.value}
-                        minimo={valores.fechaInicio}
-                        onCambiar={field.onChange}
-                        error={errors.fechaFin?.message}
-                        sacudir={intentos}
-                      />
-                    )}
-                  />
-                  {valores.fechaInicio && valores.fechaFin && valores.fechaFin >= valores.fechaInicio ? (
-                    <Texto variante="secundario">
-                      {duracionDias(fechaParaApi(valores.fechaInicio), fechaParaApi(valores.fechaFin))} días de viaje
-                    </Texto>
-                  ) : null}
+                  <Texto variante="secundario" className={errors.fechaInicio || errors.fechaFin ? 'text-peligro' : ''}>
+                    {errors.fechaInicio?.message ??
+                      errors.fechaFin?.message ??
+                      (valores.fechaInicio && valores.fechaFin
+                        ? `${duracionDias(fechaParaApi(valores.fechaInicio), fechaParaApi(valores.fechaFin))} días de viaje`
+                        : valores.fechaInicio
+                          ? 'Ahora toca el día de regreso.'
+                          : 'Toca el día de salida y después el de regreso.')}
+                  </Texto>
                 </>
               )}
 
