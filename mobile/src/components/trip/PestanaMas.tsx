@@ -5,7 +5,7 @@ import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro, ViajeDetalle } from '../../types/dtos';
 import { Avatar, BotonAnimado, BotonIcono, Presionable, Texto } from '../ui';
 import { MAX_INTEGRANTES } from './Invitacion';
-import { ChevronRight, Crown, LogOut, Luggage, Megaphone, Pencil, PiggyBank, Receipt, Trash2, UserMinus, Users, Vote, type LucideIcon } from '../ui/iconos';
+import { ChevronRight, Crown, LogOut, Megaphone, Pencil, Trash2, UserMinus, Users, type LucideIcon } from '../ui/iconos';
 
 
 function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar, onHacerOrganizador }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void; onHacerOrganizador: () => void }) {
@@ -41,11 +41,7 @@ interface Props {
   onSalir: () => void;
   onQuitar: (m: Miembro) => void;
   onHacerOrganizador: (m: Miembro) => void;
-  onVaca: () => void;
   onPaseLista: () => void;
-  onEquipaje: () => void;
-  onVotaciones: () => void;
-  onGastos: () => void;
   ocupado: boolean;
 }
 
@@ -82,7 +78,7 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
  * Pestaña "Más", en secciones: Grupo (integrantes, pase de lista, votaciones), Dinero (gastos y
  * vaca) y Viaje (equipaje y ajustes). El código y el QR están en el botón "Compartir" de arriba.
  */
-export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onHacerOrganizador, onVaca, onPaseLista, onEquipaje, onVotaciones, onGastos, ocupado }: Props) {
+export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onHacerOrganizador, onPaseLista, ocupado }: Props) {
   const soyOrganizador = viaje.miRol === 'Organizador';
   const grupal = viaje.tipo === 'Grupal';
   return (
@@ -101,20 +97,16 @@ export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuita
               <FilaMiembro key={m.usuarioId} miembro={m} esYo={m.usuarioId === miId} puedeQuitar={soyOrganizador && m.usuarioId !== miId} onQuitar={() => onQuitar(m)} onHacerOrganizador={() => onHacerOrganizador(m)} />
             ))}
           </View>
-          <FilaMenu icono={Megaphone} titulo="Pase de lista" onPress={onPaseLista} />
-          <FilaMenu icono={Vote} titulo="Votaciones" onPress={onVotaciones} ultima />
+          <FilaMenu icono={Megaphone} titulo="Pase de lista" onPress={onPaseLista} ultima />
         </Seccion>
       ) : null}
 
-      <Seccion titulo="Dinero">
-        <FilaMenu icono={Receipt} titulo="Gastos" onPress={onGastos} ultima={!grupal} />
-        {grupal ? <FilaMenu icono={PiggyBank} titulo="Vaca" detalle={viaje.vaca ? `${viaje.vaca.aportaron} de ${viaje.vaca.total}` : undefined} onPress={onVaca} ultima /> : null}
-      </Seccion>
-
-      <Seccion titulo="Viaje">
-        <FilaMenu icono={Luggage} titulo="Lista de equipaje" onPress={onEquipaje} ultima={!soyOrganizador} />
-        {soyOrganizador ? <FilaMenu icono={Pencil} titulo="Ajustes del viaje" detalle={grupal ? `${viaje.numeroPersonas ?? 1} personas` : undefined} onPress={onEditar} ultima /> : null}
-      </Seccion>
+      {/* Gastos y vaca están en la pestaña Gastos; votaciones y equipaje, en la pestaña Grupo. */}
+      {soyOrganizador ? (
+        <Seccion titulo="Viaje">
+          <FilaMenu icono={Pencil} titulo="Ajustes del viaje" detalle={grupal ? `${viaje.numeroPersonas ?? 1} personas` : undefined} onPress={onEditar} ultima />
+        </Seccion>
+      ) : null}
 
       {soyOrganizador ? (
         <BotonAnimado titulo="Eliminar viaje" icono={Trash2} variante="peligro" onPress={onEliminar} cargando={ocupado} />

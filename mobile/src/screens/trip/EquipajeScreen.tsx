@@ -1,3 +1,5 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, RefreshControl, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -8,7 +10,7 @@ import { Check, ChevronRight, Luggage, Plus, WifiOff } from '../../components/ui
 import { haptica } from '../../hooks/haptica';
 import { useCrearArticulo, useEditarArticulo, useEquipaje } from '../../hooks/useEquipaje';
 import { useViaje } from '../../hooks/useViajes';
-import type { PantallaViaje } from '../../navigation/tipos';
+import type { PantallaViaje, TripStackParamList } from '../../navigation/tipos';
 import { useAuthStore } from '../../store/authStore';
 import { colores, familias, MAX_ESCALA_LETRA, TRAZO_ICONO } from '../../theme';
 import type { ArticuloEquipaje } from '../../types/dtos';
@@ -76,8 +78,16 @@ function Fila({ a, grupal, miId, onMarcar, onAbrir, bloqueado }: { a: ArticuloEq
  * Lista de equipaje compartida (RF-22): qué lleva cada quien y qué ya está empacado.
  * En un viaje individual es una lista personal, sin asignar personas.
  */
-export function EquipajeScreen({ navigation, route }: PantallaViaje<'Equipaje'>) {
-  const { viajeId } = route.params;
+export function EquipajeScreen({ route }: PantallaViaje<'Equipaje'>) {
+  return <ContenidoEquipaje viajeId={route.params.viajeId} />;
+}
+
+/**
+ * Lista de equipaje (RF-22). `incrustado` = dentro de la pestaña "Grupo" o "Equipaje" del viaje: sin
+ * encabezado ni scroll propio, y el campo para agregar va arriba de la lista.
+ */
+export function ContenidoEquipaje({ viajeId, incrustado = false }: { viajeId: number; incrustado?: boolean }) {
+  const navigation = useNavigation<NativeStackNavigationProp<TripStackParamList>>();
   const { bottom } = useSafeAreaInsets();
   const miId = useAuthStore((s) => s.usuario?.id ?? 0);
   const invitado = useAuthStore((s) => s.soloLectura);
@@ -154,10 +164,49 @@ export function EquipajeScreen({ navigation, route }: PantallaViaje<'Equipaje'>)
     </Texto>
   );
 
-  return (
-    <Fondo>
-      <Encabezado titulo="Equipaje" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+  // Campo para agregar: abajo en la pantalla propia; arriba de la lista dentro de la pestaña del viaje.
+  const campo = (
+    <>
+      {error ? (
+        <Texto variante="secundario" className="mb-2 text-peligro">
+          {error}
+        </Texto>
+      ) : null}
+      <View className="flex-row items-center gap-2">
+        <TextInput
+          value={texto}
+          onChangeText={(t) => {
+            setTexto(t);
+            setError(null);
+          }}
+          onSubmitEditing={agregar}
+          submitBehavior="submit"
+          returnKeyType="done"
+          placeholder={filtro === 'mio' ? 'Algo que llevarás tú' : 'Agregar artículo'}
+          placeholderTextColor={colores.texto3}
+          selectionColor={colores.acento}
+          cursorColor={colores.acento}
+          maxLength={80}
+          maxFontSizeMultiplier={MAX_ESCALA_LETRA}
+          accessibilityLabel="Nuevo artículo"
+          className="h-12 flex-1 rounded-xl border border-borde bg-superficie px-4"
+          style={{ fontFamily: familias.regular, fontSize: 15, color: colores.texto }}
+        />
+        <BotonIcono onPress={agregar} etiqueta="Agregar artículo" deshabilitado={!texto.trim() || crear.isPending}>
+          <Plus size={22} color={texto.trim() ? colores.acento : colores.texto3} strokeWidth={TRAZO_ICONO} />
+        </BotonIcono>
+      </View>
+    </>
+  );
+  const barra = invitado ? null : incrustado ? (
+    <View className="mb-4">{campo}</View>
+  ) : (
+    <View className="border-t border-borde bg-fondo px-5 pt-3" style={{ paddingBottom: Math.max(bottom, 12) }}>
+      {campo}
+    </View>
+  );
+
+  const listaVista = (
         <FlatList
           data={visibles}
           keyExtractor={clave}
@@ -181,47 +230,33 @@ export function EquipajeScreen({ navigation, route }: PantallaViaje<'Equipaje'>)
               </View>
             ) : undefined
           }
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, flexGrow: 1 }}
+          contentContainerStyle={incrustado ? undefined : { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, flexGrow: 1 }}
+          scrollEnabled={!incrustado}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[colores.acento]} tintColor={colores.acento} progressBackgroundColor={colores.superficie} />
+            incrustado ? undefined : (
+              <RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[colores.acento]} tintColor={colores.acento} progressBackgroundColor={colores.superficie} />
+            )
           }
         />
+  );
 
-        {invitado ? null : (
-          <View className="border-t border-borde bg-fondo px-5 pt-3" style={{ paddingBottom: Math.max(bottom, 12) }}>
-            {error ? (
-              <Texto variante="secundario" className="mb-2 text-peligro">
-                {error}
-              </Texto>
-            ) : null}
-            <View className="flex-row items-center gap-2">
-              <TextInput
-                value={texto}
-                onChangeText={(t) => {
-                  setTexto(t);
-                  setError(null);
-                }}
-                onSubmitEditing={agregar}
-                submitBehavior="submit"
-                returnKeyType="done"
-                placeholder={filtro === 'mio' ? 'Algo que llevarás tú' : 'Agregar artículo'}
-                placeholderTextColor={colores.texto3}
-                selectionColor={colores.acento}
-                cursorColor={colores.acento}
-                maxLength={80}
-                maxFontSizeMultiplier={MAX_ESCALA_LETRA}
-                accessibilityLabel="Nuevo artículo"
-                className="h-12 flex-1 rounded-xl border border-borde bg-superficie px-4"
-                style={{ fontFamily: familias.regular, fontSize: 15, color: colores.texto }}
-              />
-              <BotonIcono onPress={agregar} etiqueta="Agregar artículo" deshabilitado={!texto.trim() || crear.isPending}>
-                <Plus size={22} color={texto.trim() ? colores.acento : colores.texto3} strokeWidth={TRAZO_ICONO} />
-              </BotonIcono>
-            </View>
-          </View>
-        )}
+  if (incrustado) {
+    return (
+      <View>
+        {barra}
+        {listaVista}
+      </View>
+    );
+  }
+
+  return (
+    <Fondo>
+      <Encabezado titulo="Equipaje" onAtras={() => navigation.goBack()} />
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        {listaVista}
+        {barra}
       </KeyboardAvoidingView>
     </Fondo>
   );

@@ -24,6 +24,8 @@ import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
 import { PestanaMas } from '../../components/trip/PestanaMas';
 import { ResumenViaje } from '../../components/trip/ResumenViaje';
+import { ContenidoEquipaje } from './EquipajeScreen';
+import { ContenidoVaca } from './VacaScreen';
 import { PestanaVotos } from '../../components/trip/PestanaVotos';
 import {
   AvisoDemo,
@@ -46,7 +48,7 @@ import type { Miembro } from '../../types/dtos';
 import { accesoPerdido, fallaDePantalla } from '../../utils/errores';
 import { rangoFechas } from '../../utils/formato';
 
-type Pestana = 'itinerario' | 'gastos' | 'votos' | 'mas';
+type Pestana = 'itinerario' | 'gastos' | 'grupo' | 'mas';
 
 /**
  * Detalle del viaje. La barra superior es FIJA (no flota sobre el contenido): el título
@@ -62,6 +64,8 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   const transferir = useTransferirOrganizador(id);
   const qc = useQueryClient();
   const [pestana, setPestana] = useState<Pestana>('itinerario');
+  const [seccionGastos, setSeccionGastos] = useState<'gastos' | 'vaca'>('gastos');
+  const [seccionGrupo, setSeccionGrupo] = useState<'votaciones' | 'equipaje'>('votaciones');
 
   const perdido = accesoPerdido(viaje.error);
 
@@ -137,7 +141,8 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
     { valor: 'itinerario', etiqueta: 'Itinerario' },
     { valor: 'gastos', etiqueta: 'Gastos' },
     // RF-17: en un viaje individual se ocultan las funciones de grupo.
-    ...(grupal ? [{ valor: 'votos' as Pestana, etiqueta: 'Votos' }] : []),
+    // Grupo: votaciones y equipaje. En un viaje individual solo hay equipaje y la pestaña se llama así.
+    { valor: 'grupo', etiqueta: grupal ? 'Grupo' : 'Equipaje' },
     { valor: 'mas', etiqueta: 'Más' },
   ];
 
@@ -219,7 +224,6 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   };
 
   const editarViaje = () => navigation.navigate('FormularioViaje', { id: v.id });
-  const irVaca = () => navigation.navigate('Vaca', { viajeId: v.id });
 
   // Menú de la barra superior (antes había botones de editar y eliminar flotando sobre el encabezado).
   const abrirMenu = () => {
@@ -301,12 +305,39 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
           {pestana === 'itinerario' && (
             usuario ? <PestanaItinerario viaje={v} miId={usuario.id} /> : null
           )}
-          {pestana === 'gastos' && (
-            usuario ? <PestanaGastos viaje={v} miId={usuario.id} /> : null
-          )}
-          {pestana === 'votos' && (
-            <PestanaVotos viaje={v} />
-          )}
+          {pestana === 'gastos' && usuario ? (
+            grupal ? (
+              <View className="gap-5">
+                <PestanasAnimadas<'gastos' | 'vaca'>
+                  opciones={[
+                    { valor: 'gastos', etiqueta: 'Gastos' },
+                    { valor: 'vaca', etiqueta: 'Vaca' },
+                  ]}
+                  valor={seccionGastos}
+                  onCambiar={setSeccionGastos}
+                />
+                {seccionGastos === 'gastos' ? <PestanaGastos viaje={v} miId={usuario.id} /> : <ContenidoVaca viajeId={v.id} incrustado />}
+              </View>
+            ) : (
+              <PestanaGastos viaje={v} miId={usuario.id} />
+            )
+          ) : null}
+          {pestana === 'grupo' &&
+            (grupal ? (
+              <View className="gap-5">
+                <PestanasAnimadas<'votaciones' | 'equipaje'>
+                  opciones={[
+                    { valor: 'votaciones', etiqueta: 'Votaciones' },
+                    { valor: 'equipaje', etiqueta: 'Equipaje' },
+                  ]}
+                  valor={seccionGrupo}
+                  onCambiar={setSeccionGrupo}
+                />
+                {seccionGrupo === 'votaciones' ? <PestanaVotos viaje={v} /> : <ContenidoEquipaje viajeId={v.id} incrustado />}
+              </View>
+            ) : (
+              <ContenidoEquipaje viajeId={v.id} incrustado />
+            ))}
           {pestana === 'mas' && usuario && (
             <PestanaMas
               viaje={v}
@@ -316,11 +347,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onSalir={confirmarSalir}
               onQuitar={confirmarQuitar}
               onHacerOrganizador={confirmarOrganizador}
-              onVaca={irVaca}
               onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
-              onEquipaje={() => navigation.navigate('Equipaje', { viajeId: v.id })}
-              onVotaciones={() => navigation.navigate('Votaciones', { viajeId: v.id })}
-              onGastos={() => navigation.navigate('Gastos', { viajeId: v.id })}
               ocupado={eliminar.isPending || quitar.isPending || transferir.isPending}
             />
           )}
