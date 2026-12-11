@@ -2,8 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, FlatList, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { Alert, FlatList, KeyboardAvoidingView, View } from 'react-native';
 
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Encabezado, EstadoVacio, Fondo, Skeleton, Texto } from '../../components/ui';
 import { Hand, Megaphone, UserCheck, WifiOff } from '../../components/ui/iconos';
@@ -139,7 +138,7 @@ export function PaseListaScreen({ navigation, route }: PantallaViaje<'PaseLista'
     );
   } else {
     cuerpo = (
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <FlatList
           data={filas}
           keyExtractor={(f, i) => (f.tipo === 'titulo' ? `t${i}` : `p${f.p.usuarioId}`)}

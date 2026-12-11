@@ -2,8 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays, startOfToday } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { FlatList, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { FlatList, KeyboardAvoidingView, View } from 'react-native';
 
 import {
   AvisoError,
@@ -166,7 +165,7 @@ export function DetallePlantillaScreen({ navigation, route }: PantallaRaiz<'Deta
     }
     const personas = p.personasMin === p.personasMax ? `${p.personasMin} personas` : `${p.personasMin} a ${p.personasMax} personas`;
     return (
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <FlatList
           data={filas}
           keyExtractor={(f) => (f.tipo === 'dia' ? `d${f.dia}` : `a${f.actividad.id}`)}

@@ -1,5 +1,5 @@
 import { cssInterop } from 'nativewind';
-import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
 /**
@@ -11,6 +11,5 @@ cssInterop(Animated.View, { className: 'style' });
 cssInterop(Animated.Text, { className: 'style' });
 cssInterop(Animated.ScrollView, { className: 'style', contentContainerClassName: 'contentContainerStyle' });
 
-// Formularios: el scroll que sigue al campo enfocado y la vista que se recorre con el teclado.
+// Formularios: el scroll que sigue al campo enfocado.
 cssInterop(KeyboardAwareScrollView, { className: 'style', contentContainerClassName: 'contentContainerStyle' });
-cssInterop(KeyboardAvoidingView, { className: 'style' });
