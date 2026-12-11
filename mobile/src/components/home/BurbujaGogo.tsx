@@ -13,7 +13,6 @@ const BURBUJA = 64;
 const CIRCULO = 48;
 /** Alto de la barra de pestañas sin el área segura (TabBarAnimada). */
 const ALTO_BARRA = 62;
-const MARGEN = 20;
 const COLOR_OPACO = '#16161A';
 
 interface Props {
@@ -23,10 +22,10 @@ interface Props {
 }
 
 /**
- * Burbuja flotante de Inicio con Gogo. Al tocarla aparece, justo encima del botón, una columna
- * alineada a la derecha: Ruleta, Convertidor y Asistente Gogo (de arriba hacia abajo). Cada opción es
- * una fila con su etiqueta en una píldora opaca y un círculo con el ícono. Sin cálculos de posición:
- * un solo contenedor absoluto con flexDirection 'column'. Se cierra al tocar fuera, al elegir o con atrás.
+ * Burbuja flotante de Inicio con Gogo. Un solo contenedor absoluto (abajo a la derecha, encima de la
+ * barra de pestañas) con todo en flujo normal: primero las opciones (Ruleta, Convertidor, Asistente
+ * Gogo) y al final el botón del zorro, así las opciones quedan justo encima del botón y alineadas a
+ * su borde derecho. El backdrop va antes del contenedor y cierra al tocar. Todo con style.
  */
 export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
   const { bottom } = useSafeAreaInsets();
@@ -52,8 +51,7 @@ export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
     accion();
   };
 
-  const abajo = ALTO_BARRA + Math.max(bottom, 8) + 16;
-  const estiloColumna = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * 16 }] }));
+  const estiloOpciones = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * 12 }] }));
 
   const opciones: { clave: string; etiqueta: string; icono?: LucideIcon; accion: () => void }[] = [
     { clave: 'ruleta', etiqueta: 'Ruleta', icono: Dices, accion: onRuleta },
@@ -67,46 +65,52 @@ export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
         <Pressable style={[StyleSheet.absoluteFill, styles.fondo]} onPress={() => setAbierta(false)} accessibilityRole="button" accessibilityLabel="Cerrar el menú" />
       ) : null}
 
-      {abierta ? (
-        <Animated.View style={[styles.columna, { bottom: abajo + BURBUJA + 12 }, estiloColumna]}>
-          {opciones.map((o) => {
-            const Icono = o.icono;
-            return (
-              <Pressable key={o.clave} onPress={() => elegir(o.accion)} accessibilityRole="button" accessibilityLabel={o.etiqueta} style={styles.fila}>
-                <View style={styles.pildora}>
-                  <Texto peso="semibold" style={{ fontSize: 14 }} numberOfLines={1}>
-                    {o.etiqueta}
-                  </Texto>
-                </View>
-                <View style={styles.circulo}>
-                  {Icono ? <Icono size={22} color={colores.texto} strokeWidth={TRAZO_ICONO} /> : <Gogo tamano={CIRCULO - 4} borde={false} />}
-                </View>
-              </Pressable>
-            );
-          })}
-        </Animated.View>
-      ) : null}
+      <View style={[styles.contenedor, { bottom: ALTO_BARRA + Math.max(bottom, 8) + 16 }]} pointerEvents="box-none">
+        {abierta ? (
+          <Animated.View style={[styles.opciones, estiloOpciones]}>
+            {opciones.map((o) => {
+              const Icono = o.icono;
+              return (
+                <Pressable key={o.clave} onPress={() => elegir(o.accion)} accessibilityRole="button" accessibilityLabel={o.etiqueta} style={styles.fila}>
+                  <View style={styles.pildora}>
+                    <Texto peso="semibold" style={{ fontSize: 14, color: colores.texto }} numberOfLines={1}>
+                      {o.etiqueta}
+                    </Texto>
+                  </View>
+                  {/* Caja del ancho del botón: el círculo queda centrado con el zorro. */}
+                  <View style={styles.cajaCirculo}>
+                    <View style={styles.circulo}>
+                      {Icono ? <Icono size={22} color={colores.texto} strokeWidth={TRAZO_ICONO} /> : <Gogo tamano={CIRCULO - 4} borde={false} />}
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Animated.View>
+        ) : null}
 
-      <Pressable
-        onPress={() => {
-          haptica.seleccion();
-          setAbierta((a) => !a);
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={abierta ? 'Cerrar el menú' : `Abrir a ${NOMBRE_MASCOTA}: asistente, convertidor y ruleta`}
-        accessibilityState={{ expanded: abierta }}
-        style={[styles.burbuja, { bottom: abajo }]}
-      >
-        {abierta ? <X size={26} color={colores.texto} strokeWidth={TRAZO_ICONO} /> : <Gogo tamano={BURBUJA - 6} borde={false} />}
-      </Pressable>
+        <Pressable
+          onPress={() => {
+            haptica.seleccion();
+            setAbierta((a) => !a);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={abierta ? 'Cerrar el menú' : `Abrir a ${NOMBRE_MASCOTA}: asistente, convertidor y ruleta`}
+          accessibilityState={{ expanded: abierta }}
+          style={styles.burbuja}
+        >
+          {abierta ? <X size={26} color={colores.texto} strokeWidth={TRAZO_ICONO} /> : <Gogo tamano={BURBUJA - 6} borde={false} />}
+        </Pressable>
+      </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  fondo: { backgroundColor: 'rgba(0,0,0,0.6)' },
-  columna: { position: 'absolute', right: MARGEN + (BURBUJA - CIRCULO) / 2, flexDirection: 'column', alignItems: 'flex-end', gap: 12 },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fondo: { backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 40, elevation: 40 },
+  contenedor: { position: 'absolute', right: 20, alignItems: 'flex-end', zIndex: 50, elevation: 50 },
+  opciones: { alignItems: 'flex-end', gap: 12, marginBottom: 16 },
+  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
   pildora: {
     backgroundColor: COLOR_OPACO,
     borderWidth: StyleSheet.hairlineWidth,
@@ -115,6 +119,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
+  cajaCirculo: { width: BURBUJA, alignItems: 'center' },
   circulo: {
     width: CIRCULO,
     height: CIRCULO,
@@ -127,8 +132,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   burbuja: {
-    position: 'absolute',
-    right: MARGEN,
     width: BURBUJA,
     height: BURBUJA,
     borderRadius: BURBUJA / 2,
@@ -137,7 +140,6 @@ const styles = StyleSheet.create({
     borderColor: colores.acento,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 8,
     shadowColor: colores.acento,
     shadowOpacity: 0.35,
     shadowRadius: 12,
