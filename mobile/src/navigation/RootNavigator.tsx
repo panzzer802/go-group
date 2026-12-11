@@ -9,11 +9,15 @@ import { UnirseScreen } from '../screens/home/UnirseScreen';
 import { AdminScreen } from '../screens/admin/AdminScreen';
 import { FormularioPlantillaScreen } from '../screens/admin/FormularioPlantillaScreen';
 import { DetallePlantillaScreen } from '../screens/explore/DetallePlantillaScreen';
+import { ConvertidorScreen } from '../screens/home/ConvertidorScreen';
+import { ServidorScreen } from '../screens/profile/ServidorScreen';
 import { RuletaScreen } from '../screens/home/RuletaScreen';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
 import { colores } from '../theme';
 import { SoloLecturaScreen } from '../screens/home/SoloLecturaScreen';
+import { useNotificaciones } from '../hooks/useNotificaciones';
+import { useWidget } from '../widget/useWidget';
 import { navegacion, useDestinoPendiente, useEnlaces } from './destinos';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './tipos';
@@ -40,6 +44,10 @@ export function RootNavigator() {
   const invitado = useAuthStore((s) => s.soloLectura);
   const autenticado = estado === 'autenticado' && splashTerminada;
   useEnlaces();
+  // RF-19: no en la demo (la cuenta de la demo es compartida).
+  useNotificaciones(autenticado && !invitado);
+  // RF-20: el widget se actualiza al abrir la app (en la demo muestra el viaje de la demo).
+  useWidget(autenticado);
   useDestinoPendiente(autenticado, splashTerminada);
 
   return (
@@ -59,6 +67,7 @@ export function RootNavigator() {
             <Stack.Screen name="FormularioViaje" component={invitado ? SoloLecturaScreen : FormularioViajeScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="DetallePlantilla" component={DetallePlantillaScreen} options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="Ruleta" component={RuletaScreen} options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="Convertidor" component={ConvertidorScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="Admin" component={AdminScreen} options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="FormularioPlantilla" component={FormularioPlantillaScreen} options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen
@@ -68,6 +77,8 @@ export function RootNavigator() {
             />
           </Stack.Group>
         )}
+        {/* Con o sin sesión: en la feria la IP de la laptop puede cambiar antes de iniciar sesión. */}
+        <Stack.Screen name="Servidor" component={ServidorScreen} options={{ animation: 'slide_from_right' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -27,6 +27,13 @@ interface AuthState {
   cerrarSesion: () => Promise<void>;
 }
 
+/** Funciones que se ejecutan ANTES de cerrar sesión, con el token todavía válido (p. ej. dar de baja el push). */
+const antesDeCerrarSesion = new Set<() => Promise<unknown>>();
+export function registrarAntesDeCerrarSesion(fn: () => Promise<unknown>) {
+  antesDeCerrarSesion.add(fn);
+  return () => antesDeCerrarSesion.delete(fn);
+}
+
 /** Funciones que se ejecutan al cerrar sesión (p. ej. limpiar la caché de React Query). */
 const alCerrarSesion = new Set<() => void>();
 export function registrarAlCerrarSesion(fn: () => void) {
@@ -71,6 +78,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   cerrarSesion: async () => {
+    // Como máximo 3 s: sin internet, cerrar sesión no debe quedarse esperando.
+    await Promise.race([Promise.allSettled([...antesDeCerrarSesion].map((fn) => fn())), new Promise((r) => setTimeout(r, 3000))]);
     await SecureStore.deleteItemAsync(CLAVE_SESION);
     set({ estado: 'anonimo', token: null, usuario: null, soloLectura: false });
     alCerrarSesion.forEach((fn) => fn());

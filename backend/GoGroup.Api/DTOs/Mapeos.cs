@@ -20,7 +20,7 @@ public static class Mapeos
 
     public static ViajeResumenResponse AResumen(this Viaje v, int totalMiembros, RolEnViaje miRol, int aportaron) =>
         new(v.Id, v.Nombre, v.Destino, v.Tipo, v.FechaInicio, v.FechaFin, v.PresupuestoPorPersona, v.CodigoInvitacion,
-            totalMiembros, miRol, CalcularVaca(v, totalMiembros, aportaron));
+            totalMiembros, miRol, CalcularVaca(v, totalMiembros, aportaron), v.NumeroPersonas);
 
     /// <summary>Requiere el viaje con sus Miembros (y el Usuario de cada uno) ya cargados.</summary>
     public static ViajeDetalleResponse ADetalle(this Viaje v, RolEnViaje miRol)
@@ -28,7 +28,7 @@ public static class Mapeos
         var miembros = v.Miembros.OrderBy(m => m.FechaUnion).Select(m => m.ARespuesta()).ToList();
         var aportaron = v.Miembros.Count(m => v.Aportaciones.Any(a => a.UsuarioId == m.UsuarioId && a.Estado == EstadoAportacion.Confirmada));
         return new(v.Id, v.Nombre, v.Destino, v.Tipo, v.FechaInicio, v.FechaFin, v.PresupuestoPorPersona, v.CodigoInvitacion,
-            miembros.Count, miRol, CalcularVaca(v, miembros.Count, aportaron), v.CreadoPorId, v.FechaCreacion, miembros);
+            miembros.Count, miRol, CalcularVaca(v, miembros.Count, aportaron), v.CreadoPorId, v.FechaCreacion, miembros, v.NumeroPersonas);
     }
 
     /// <summary>

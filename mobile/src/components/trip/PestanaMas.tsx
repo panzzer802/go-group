@@ -1,30 +1,14 @@
-import * as Linking from 'expo-linking';
-import { Share, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro, ViajeDetalle } from '../../types/dtos';
-import { duracionDias, pesos, rangoFechas } from '../../utils/formato';
-import { Avatar, BotonAnimado, BotonIcono, CodigoQr, Texto } from '../ui';
-import { CalendarDays, Clock, Dices, LogOut, Megaphone, Pencil, PiggyBank, Share2, Trash2, UserMinus, Wallet, type LucideIcon } from '../ui/iconos';
+import { Avatar, BotonAnimado, BotonIcono, Presionable, Texto } from '../ui';
+import { MAX_INTEGRANTES } from './Invitacion';
+import { ChevronRight, Crown, LogOut, Luggage, Megaphone, Pencil, PiggyBank, Receipt, Trash2, UserMinus, Users, Vote, type LucideIcon } from '../ui/iconos';
 
-const MAX_INTEGRANTES = 8;
 
-/** Fila "ícono · etiqueta · valor" de la lista de datos del viaje. */
-function FilaDato({ icono: Icono, etiqueta, valor, ultima = false }: { icono: LucideIcon; etiqueta: string; valor: string; ultima?: boolean }) {
-  return (
-    <View className={`flex-row items-center gap-3 py-3.5 ${ultima ? '' : 'border-b border-borde'}`}>
-      <Icono size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
-      <Texto variante="secundario" className="flex-1">
-        {etiqueta}
-      </Texto>
-      <Texto className="max-w-[60%] text-right" numberOfLines={1}>
-        {valor}
-      </Texto>
-    </View>
-  );
-}
-
-function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void }) {
+function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar, onHacerOrganizador }: { miembro: Miembro; esYo: boolean; puedeQuitar: boolean; onQuitar: () => void; onHacerOrganizador: () => void }) {
   return (
     <View className="flex-row items-center gap-3 py-2.5">
       <Avatar animal={miembro.avatarAnimal} fotoUrl={miembro.fotoUrl} accesorios={miembro.avatarAccesorios} tamano={40} />
@@ -36,41 +20,15 @@ function FilaMiembro({ miembro, esYo, puedeQuitar, onQuitar }: { miembro: Miembr
         <Texto variante="secundario">{miembro.rolEnViaje === 'Organizador' ? 'Organizador' : 'Participante'}</Texto>
       </View>
       {puedeQuitar ? (
+        <BotonIcono onPress={onHacerOrganizador} etiqueta={`Hacer organizador a ${miembro.nombre}`}>
+          <Crown size={18} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+        </BotonIcono>
+      ) : null}
+      {puedeQuitar ? (
         <BotonIcono onPress={onQuitar} etiqueta={`Quitar a ${miembro.nombre}`}>
           <UserMinus size={18} color={colores.peligro} strokeWidth={TRAZO_ICONO} />
         </BotonIcono>
       ) : null}
-    </View>
-  );
-}
-
-/**
- * Código de invitación con su QR. El QR lleva un enlace que abre GO-GROUP en "Unirme con código"
- * con el código ya escrito (en Expo Go: exp://…/--/unirse; en la app instalada: gogroup://unirse).
- */
-function Invitacion({ viaje, codigo }: { viaje: ViajeDetalle; codigo: string }) {
-  const enlace = Linking.createURL('unirse', { queryParams: { codigo } });
-  const compartir = () =>
-    Share.share({
-      message: `Únete a mi viaje "${viaje.nombre}" a ${viaje.destino} en GO-GROUP.\nAbre la app, toca "Unirme con código" y escribe: ${codigo}`,
-    });
-  return (
-    <View className="rounded-xl border border-borde bg-superficie p-4">
-      <Texto variante="etiqueta">Código de invitación</Texto>
-      <Texto
-        peso="semibold"
-        className="mb-4 mt-2 text-center"
-        style={{ fontSize: 28, lineHeight: 34, letterSpacing: 4 }}
-        selectable
-        accessibilityLabel={`Código ${codigo.split('').join(' ')}`}
-      >
-        {codigo}
-      </Texto>
-      <CodigoQr texto={enlace} tamano={200} etiqueta={`Código QR para unirse al viaje con el código ${codigo}`} />
-      <Texto variante="secundario" className="mt-3 text-center">
-        {viaje.miembros.length >= MAX_INTEGRANTES ? 'El viaje está lleno.' : 'Escanéalo para unirte con el código ya escrito.'}
-      </Texto>
-      <BotonAnimado titulo="Compartir código" icono={Share2} variante="secundario" compacto onPress={compartir} className="mt-4" />
     </View>
   );
 }
@@ -82,57 +40,84 @@ interface Props {
   onEliminar: () => void;
   onSalir: () => void;
   onQuitar: (m: Miembro) => void;
-  onRuleta: () => void;
+  onHacerOrganizador: (m: Miembro) => void;
   onVaca: () => void;
   onPaseLista: () => void;
+  onEquipaje: () => void;
+  onVotaciones: () => void;
+  onGastos: () => void;
   ocupado: boolean;
 }
 
-/** Pestaña "Más": herramientas del grupo, datos del viaje, código con QR, integrantes y acciones. */
-export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, onVaca, onPaseLista, ocupado }: Props) {
+/** Fila tocable de una sección: ícono, título, detalle opcional y flecha. */
+function FilaMenu({ icono: Icono, titulo, detalle, onPress, ultima = false }: { icono: LucideIcon; titulo: string; detalle?: string; onPress: () => void; ultima?: boolean }) {
+  return (
+    <Presionable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={detalle ? `${titulo}, ${detalle}` : titulo}
+      className={`flex-row items-center gap-3 py-3.5 ${ultima ? '' : 'border-b border-borde'}`}
+    >
+      <Icono size={20} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+      <Texto className="flex-1">{titulo}</Texto>
+      {detalle ? <Texto variante="secundario">{detalle}</Texto> : null}
+      <ChevronRight size={18} color={colores.texto3} strokeWidth={TRAZO_ICONO} />
+    </Presionable>
+  );
+}
+
+/** Sección con título y tarjeta. */
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <View>
+      <Texto variante="etiqueta" className="mb-2">
+        {titulo}
+      </Texto>
+      <View className="rounded-xl border border-borde bg-superficie px-4">{children}</View>
+    </View>
+  );
+}
+
+/**
+ * Pestaña "Más", en secciones: Grupo (integrantes, pase de lista, votaciones), Dinero (gastos y
+ * vaca) y Viaje (equipaje y ajustes). El código y el QR están en el botón "Compartir" de arriba.
+ */
+export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onHacerOrganizador, onVaca, onPaseLista, onEquipaje, onVotaciones, onGastos, ocupado }: Props) {
   const soyOrganizador = viaje.miRol === 'Organizador';
   const grupal = viaje.tipo === 'Grupal';
   return (
-    <View className="gap-6">
-      <View className="gap-3">
-        {grupal ? (
-          <>
-            <BotonAnimado titulo={viaje.vaca ? `Vaca · ${viaje.vaca.aportaron} de ${viaje.vaca.total}` : 'Vaca'} icono={PiggyBank} variante="secundario" onPress={onVaca} />
-            <BotonAnimado titulo="Pase de lista" icono={Megaphone} variante="secundario" onPress={onPaseLista} />
-          </>
-        ) : null}
-        <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
-      </View>
-
-      <View className="rounded-xl border border-borde bg-superficie px-4">
-        <FilaDato icono={CalendarDays} etiqueta="Fechas" valor={rangoFechas(viaje.fechaInicio, viaje.fechaFin)} />
-        <FilaDato icono={Clock} etiqueta="Duración" valor={`${duracionDias(viaje.fechaInicio, viaje.fechaFin)} días`} />
-        <FilaDato
-          icono={Wallet}
-          etiqueta={grupal ? 'Presupuesto por persona' : 'Presupuesto'}
-          valor={viaje.presupuestoPorPersona === null ? 'Sin presupuesto' : pesos(viaje.presupuestoPorPersona)}
-          ultima
-        />
-      </View>
-
-      {grupal && viaje.codigoInvitacion ? <Invitacion viaje={viaje} codigo={viaje.codigoInvitacion} /> : null}
-
+    <View className="gap-7">
       {grupal ? (
-        <View>
-          <Texto variante="etiqueta" className="mb-1">
-            Integrantes · {viaje.miembros.length}/{MAX_INTEGRANTES}
-          </Texto>
-          {viaje.miembros.map((m) => (
-            <FilaMiembro key={m.usuarioId} miembro={m} esYo={m.usuarioId === miId} puedeQuitar={soyOrganizador && m.usuarioId !== miId} onQuitar={() => onQuitar(m)} />
-          ))}
-        </View>
+        <Seccion titulo="Grupo">
+          <View className="border-b border-borde pb-1 pt-3">
+            <View className="flex-row items-center gap-3">
+              <Users size={20} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+              <Texto className="flex-1">Integrantes</Texto>
+              <Texto variante="secundario">
+                {viaje.miembros.length}/{MAX_INTEGRANTES}
+              </Texto>
+            </View>
+            {viaje.miembros.map((m) => (
+              <FilaMiembro key={m.usuarioId} miembro={m} esYo={m.usuarioId === miId} puedeQuitar={soyOrganizador && m.usuarioId !== miId} onQuitar={() => onQuitar(m)} onHacerOrganizador={() => onHacerOrganizador(m)} />
+            ))}
+          </View>
+          <FilaMenu icono={Megaphone} titulo="Pase de lista" onPress={onPaseLista} />
+          <FilaMenu icono={Vote} titulo="Votaciones" onPress={onVotaciones} ultima />
+        </Seccion>
       ) : null}
 
+      <Seccion titulo="Dinero">
+        <FilaMenu icono={Receipt} titulo="Gastos" onPress={onGastos} ultima={!grupal} />
+        {grupal ? <FilaMenu icono={PiggyBank} titulo="Vaca" detalle={viaje.vaca ? `${viaje.vaca.aportaron} de ${viaje.vaca.total}` : undefined} onPress={onVaca} ultima /> : null}
+      </Seccion>
+
+      <Seccion titulo="Viaje">
+        <FilaMenu icono={Luggage} titulo="Lista de equipaje" onPress={onEquipaje} ultima={!soyOrganizador} />
+        {soyOrganizador ? <FilaMenu icono={Pencil} titulo="Ajustes del viaje" detalle={grupal ? `${viaje.numeroPersonas ?? 1} personas` : undefined} onPress={onEditar} ultima /> : null}
+      </Seccion>
+
       {soyOrganizador ? (
-        <View className="gap-3">
-          <BotonAnimado titulo="Editar viaje" icono={Pencil} variante="secundario" onPress={onEditar} />
-          <BotonAnimado titulo="Eliminar viaje" icono={Trash2} variante="peligro" onPress={onEliminar} cargando={ocupado} />
-        </View>
+        <BotonAnimado titulo="Eliminar viaje" icono={Trash2} variante="peligro" onPress={onEliminar} cargando={ocupado} />
       ) : (
         <BotonAnimado titulo="Salir del viaje" icono={LogOut} variante="peligro" onPress={onSalir} cargando={ocupado} />
       )}

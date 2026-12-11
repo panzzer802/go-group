@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GoGroup.Api.Data;
 
 /// <summary>
-/// Contexto de Entity Framework Core con las 16 tablas del diccionario de datos.
+/// Contexto de Entity Framework Core con las 17 tablas del diccionario de datos (ArticulosEquipaje desde la v1.3).
 /// La configuración de cada tabla (tipos, CHECK, UNIQUE, cascadas) está en Data/Configurations
 /// y los datos semilla en Data/Seed.
 /// </summary>
@@ -27,6 +27,9 @@ public class GoGroupDbContext(DbContextOptions<GoGroupDbContext> options) : DbCo
     public DbSet<ConfirmacionPase> ConfirmacionesPase => Set<ConfirmacionPase>();
     public DbSet<PlantillaCatalogo> PlantillasCatalogo => Set<PlantillaCatalogo>();
     public DbSet<ActividadPlantilla> ActividadesPlantilla => Set<ActividadPlantilla>();
+    public DbSet<ArticuloEquipaje> ArticulosEquipaje => Set<ArticuloEquipaje>();
+    public DbSet<UsoIA> UsosIA => Set<UsoIA>();
+    public DbSet<TokenPush> TokensPush => Set<TokenPush>();
 
     /// <summary>
     /// Todas las fechas DATETIME2 se guardan en UTC. Al leerlas, SQL Server no dice la zona,
@@ -46,5 +49,6 @@ public class GoGroupDbContext(DbContextOptions<GoGroupDbContext> options) : DbCo
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GoGroupDbContext).Assembly);
         SeedData.Aplicar(modelBuilder);
+        SeedCatalogo.Aplicar(modelBuilder);
     }
 }

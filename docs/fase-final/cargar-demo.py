@@ -120,11 +120,47 @@ def main():
         exigir(llamar("POST", "/viajes/unirse", t, {"codigo": viaje["codigoInvitacion"]}), 200)
     print(f"Viaje grupal: {VIAJE_GRUPAL} (código {viaje['codigoInvitacion']})")
 
-    # Notas
-    actividades = exigir(llamar("GET", f"/viajes/{vid}/actividades", jose), 200)
+    # Mapa del itinerario (RF-18): coordenadas reales (OpenStreetMap) para las actividades de la plantilla
+    # y algunas más, para que cada día tenga varios puntos. "Regreso a casa" queda sin ubicación a propósito.
+    coordenadas = {
+        "Atardecer en el Malecón y Olas Altas": (23.194639, -106.426980),
+        "Cena de mariscos en el Centro Histórico": (23.198237, -106.423350),
+        "Lancha a la Isla de la Piedra y día de playa": (23.188372, -106.410330),
+        "Paseo en pulmonía por la Zona Dorada": (23.244872, -106.452210),
+        "Subida al Faro de Mazatlán": (23.177601, -106.427480),
+        "Aguachile en el Mercado Pino Suárez": (23.202213, -106.421120),
+        "Acuario Mar de Cortés": (23.230147, -106.428180),
+    }
+    for a in exigir(llamar("GET", f"/viajes/{vid}/actividades", jose), 200):
+        if a["titulo"] in coordenadas:
+            lat, lon = coordenadas[a["titulo"]]
+            campos = {k: a[k] for k in ("titulo", "descripcion", "fecha", "horaInicio", "lugar", "costoEstimado")}
+            exigir(llamar("PUT", f"/actividades/{a['id']}", jose, {**campos, "latitud": lat, "longitud": lon}), 200)
+    dia = lambda n: (inicio + datetime.timedelta(days=n - 1)).isoformat()
+    extras = [
+        (jose, 1, "15:00:00", "Check-in en el Hotel Belmar", "Hotel Belmar, Olas Altas", 23.196869, -106.426530),
+        (ana, 2, "08:30:00", "Embarcadero a la Isla de la Piedra", "Embarcadero Playa Sur", 23.187566, -106.417930),
+        (jesus, 3, "10:00:00", "Clavadistas en la Glorieta Sánchez Taboada", "Paseo Claussen", 23.201618, -106.430360),
+        (luis, 3, "18:30:00", "Atardecer en el Cerro del Vigía", "Cerro del Vigía", 23.189280, -106.425990),
+        (jose, 4, "17:00:00", "Regreso a casa", None, None, None),
+    ]
+    for token, n, hora, titulo, lugar, lat, lon in extras:
+        exigir(llamar("POST", f"/viajes/{vid}/actividades", token, {"titulo": titulo, "descripcion": None, "fecha": dia(n), "horaInicio": hora,
+                                                                     "lugar": lugar, "costoEstimado": None, "latitud": lat, "longitud": lon}), 201)
+    print(f"Mapa: {len(coordenadas) + 4} actividades con ubicación y 1 sin ubicación")
+
+    # Notas (por título: el orden cambió al agregar actividades)
+    por_titulo = {a["titulo"]: a["id"] for a in exigir(llamar("GET", f"/viajes/{vid}/actividades", jose), 200)}
     exigir(llamar("POST", f"/viajes/{vid}/notas", ana, {"contenido": "Check-in del hotel a las 15:00; lleven INE.", "fecha": inicio.isoformat()}), 201)
-    exigir(llamar("POST", f"/viajes/{vid}/notas", jesus, {"contenido": "Reservé mesa para 4 a las 20:30.", "actividadId": actividades[1]["id"]}), 201)
-    exigir(llamar("POST", f"/viajes/{vid}/notas", luis, {"contenido": "Lleven bloqueador y efectivo para la lancha.", "actividadId": actividades[2]["id"]}), 201)
+    exigir(llamar("POST", f"/viajes/{vid}/notas", jesus, {"contenido": "Reservé mesa para 4 a las 20:30.", "actividadId": por_titulo["Cena de mariscos en el Centro Histórico"]}), 201)
+    exigir(llamar("POST", f"/viajes/{vid}/notas", luis, {"contenido": "Lleven bloqueador y efectivo para la lancha.", "actividadId": por_titulo["Lancha a la Isla de la Piedra y día de playa"]}), 201)
+
+    # Lista de equipaje (RF-22): asignada y con algo ya empacado
+    for token, nombre, quien, empacado in ((jose, "Bocina portátil", jesus_id, True), (ana, "Bloqueador solar", ana_id, True),
+                                          (luis, "Hielera", luis_id, False), (jesus, "Toallas de playa", None, False),
+                                          (jose, "Efectivo para la lancha", jose_id, False)):
+        exigir(llamar("POST", f"/viajes/{vid}/equipaje", token, {"nombre": nombre, "asignadoAId": quien, "empacado": empacado}), 201)
+    print("Equipaje: 5 artículos, 2 empacados")
 
     # Gastos (algunos opcionales: no todos participan)
     todos = [jose_id, jesus_id, ana_id, luis_id]

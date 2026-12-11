@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock, Mail, User } from '../../components/ui/iconos';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
 import { AvisoError, BotonAnimado, CampoTexto, Encabezado, Fondo, Texto } from '../../components/ui';
@@ -50,8 +51,7 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
   return (
     <Fondo bordes={['top', 'bottom']}>
       <Encabezado titulo="" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="flex-grow px-5 pb-8" keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="flex-grow px-5 pb-8" keyboardShouldPersistTaps="handled">
           <Animated.View entering={entrada()}>
             <Texto variante="display">Crea tu cuenta</Texto>
             <Texto variante="secundario" className="mb-6 mt-1">
@@ -68,7 +68,6 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                 render={({ field }) => (
                   <CampoTexto
                     etiqueta="Nombre"
-                    placeholder="¿Cómo te llamas?"
                     autoComplete="name"
                     returnKeyType="next"
                     onSubmitEditing={() => refCorreo.current?.focus()}
@@ -89,7 +88,6 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                   <CampoTexto
                     ref={refCorreo}
                     etiqueta="Correo"
-                    placeholder="tu@correo.com"
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoComplete="email"
@@ -134,7 +132,6 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                   <CampoTexto
                     ref={refConfirmar}
                     etiqueta="Confirmar contraseña"
-                    placeholder="Repite tu contraseña"
                     esPassword
                     returnKeyType="go"
                     onSubmitEditing={() => enviar()}
@@ -160,8 +157,7 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
               </View>
             </View>
           </Animated.View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }

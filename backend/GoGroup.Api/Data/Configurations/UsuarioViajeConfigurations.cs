@@ -41,6 +41,7 @@ public class ViajeConfiguration : IEntityTypeConfiguration<Viaje>
             t.HasCheckConstraint("CK_Viajes_Tipo", $"[Tipo] IN {ValoresSql<TipoViaje>()}");
             t.HasCheckConstraint("CK_Viajes_Fechas", "[FechaFin] >= [FechaInicio]");
             t.HasCheckConstraint("CK_Viajes_Presupuesto", "[PresupuestoPorPersona] >= 0");
+            t.HasCheckConstraint("CK_Viajes_NumeroPersonas", "[NumeroPersonas] BETWEEN 1 AND 8");
         });
         b.HasKey(v => v.Id);
         b.Property(v => v.Nombre).HasMaxLength(80).IsRequired();
@@ -49,6 +50,7 @@ public class ViajeConfiguration : IEntityTypeConfiguration<Viaje>
         b.Property(v => v.FechaInicio).HasColumnType("date");
         b.Property(v => v.FechaFin).HasColumnType("date");
         b.Property(v => v.PresupuestoPorPersona).EsDinero();
+        b.Property(v => v.NumeroPersonas).HasColumnType("tinyint").HasDefaultValue((byte)1).ValueGeneratedNever();
         b.Property(v => v.CodigoInvitacion).HasColumnType("char(6)").IsFixedLength().HasMaxLength(6).IsUnicode(false);
         // UNIQUE con índice filtrado: varios viajes individuales pueden tener código NULL.
         b.HasIndex(v => v.CodigoInvitacion).IsUnique().HasFilter("[CodigoInvitacion] IS NOT NULL");

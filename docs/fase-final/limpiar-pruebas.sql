@@ -29,6 +29,8 @@ DELETE FROM Notas WHERE ViajeId IN (SELECT Id FROM @Viajes);
 DELETE FROM Viajes WHERE Id IN (SELECT Id FROM @Viajes);
 
 -- Lo que esos usuarios dejaron en viajes ajenos.
+DELETE FROM ArticulosEquipaje WHERE CreadoPorId IN (SELECT Id FROM @Usuarios);
+UPDATE ArticulosEquipaje SET AsignadoAId = NULL WHERE AsignadoAId IN (SELECT Id FROM @Usuarios);
 DELETE FROM Votos WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 DELETE FROM ConfirmacionesPase WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 DELETE FROM Notas WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
@@ -38,6 +40,8 @@ DELETE FROM Liquidaciones WHERE DeUsuarioId IN (SELECT Id FROM @Usuarios) OR AUs
 DELETE FROM Aportaciones WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 DELETE FROM MiembrosViaje WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 
+DELETE FROM UsosIA WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
+DELETE FROM TokensPush WHERE UsuarioId IN (SELECT Id FROM @Usuarios);
 DELETE FROM Usuarios WHERE Id IN (SELECT Id FROM @Usuarios);
 
 SELECT (SELECT COUNT(*) FROM @Usuarios) AS UsuariosBorrados, (SELECT COUNT(*) FROM @Viajes) AS ViajesBorrados;

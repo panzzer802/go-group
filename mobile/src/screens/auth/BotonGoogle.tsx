@@ -1,11 +1,10 @@
 import { useCallback } from 'react';
-import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { BotonAnimado, Texto } from '../../components/ui';
+import { BotonAnimado } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
 import { useLoginGoogle } from '../../hooks/useAuth';
-import { GOOGLE_CONFIGURADO, useGoogleAuth } from '../../hooks/useGoogleAuth';
+import { useGoogleAuth } from '../../hooks/useGoogleAuth';
 
 function LogoGoogle() {
   return (
@@ -18,7 +17,7 @@ function LogoGoogle() {
   );
 }
 
-/** "Continuar con Google": deshabilitado si no hay client IDs en el .env. */
+/** "Continuar con Google". LoginScreen solo lo muestra si hay client IDs (GOOGLE_CONFIGURADO). */
 export function BotonGoogle({ onError }: { onError: (mensaje: string) => void }) {
   const login = useLoginGoogle();
 
@@ -38,20 +37,13 @@ export function BotonGoogle({ onError }: { onError: (mensaje: string) => void })
   const google = useGoogleAuth(alObtenerIdToken);
 
   return (
-    <View className="gap-1.5">
-      <BotonAnimado
-        titulo="Continuar con Google"
-        variante="secundario"
-        adorno={<LogoGoogle />}
-        deshabilitado={!google.disponible}
-        cargando={login.isPending}
-        onPress={() => google.iniciar()}
-      />
-      {!GOOGLE_CONFIGURADO ? (
-        <Texto variante="secundario" className="text-center text-texto-3">
-          Google no está configurado (falta el client ID en .env).
-        </Texto>
-      ) : null}
-    </View>
+    <BotonAnimado
+      titulo="Continuar con Google"
+      variante="secundario"
+      adorno={<LogoGoogle />}
+      deshabilitado={!google.disponible}
+      cargando={login.isPending}
+      onPress={() => google.iniciar()}
+    />
   );
 }

@@ -1074,3 +1074,627 @@ if (!consulta && ctx.User.HasClaim(Claims.SoloLectura, "true"))
 6. Revisar que los botones y chips no se vean separados de más (ahora miden 44 dp).
 
 **Capturas:** login con "Probar la demo", viaje en modo demo, QR de invitación, pestañas arriba y `verificar-feria.py` en 29/29.
+
+---
+
+# Semana 5 · Requerimientos nuevos de la v1.3 (RF-18 a RF-24)
+
+Una rama `feature/*` por requerimiento desde `develop`, en este orden: RF-22, RF-21, RF-18, RF-23 y RF-24. RF-19 y RF-20
+esperan aprobación porque necesitan una compilación propia. Cada rama se integra en `develop`; `main` solo con aprobación.
+
+## RF-22 · Lista de equipaje compartida
+
+Rama `feature/rf22-equipaje`.
+
+### Qué se hizo
+
+- **Tabla nueva `ArticulosEquipaje`** con la migración `20261207153708_AgregarEquipaje`. Columnas: `ViajeId` (cascada al
+  eliminar el viaje), `Nombre` (80), `AsignadoAId` (opcional), `Empacado`, `CreadoPorId` y `FechaCreacion`. Solo crea
+  la tabla y no toca datos existentes. `iniciar.ps1` la aplica sola con `dotnet ef database update`.
+- **Backend** en 3 capas (`EquipajeController` → `EquipajeService` → `EquipajeRepository`) y 7 pruebas xUnit.
+- **App:** pantalla "Equipaje" desde **Más → Lista de equipaje**, también en viajes individuales. Muestra la barra de
+  avance, los filtros Todo / Lo que llevo / Pendiente (solo en grupales) y una casilla que se marca al instante y se
+  revierte si el servidor falla. Para agregar hay un campo fijo abajo. Al tocar un artículo se abre una hoja para
+  renombrarlo, elegir quién lo lleva o eliminarlo.
+- La demo carga 5 artículos (2 empacados). En la demo de invitado la lista solo se consulta.
+
+### Endpoints
+
+| Método | Ruta | Quién |
+|---|---|---|
+| GET | `/api/viajes/{id}/equipaje` | Integrante |
+| POST | `/api/viajes/{id}/equipaje` | Integrante (201) |
+| PUT | `/api/equipaje/{id}` | Cualquier integrante: renombrar, asignar y marcar |
+| DELETE | `/api/equipaje/{id}` | Quien lo agregó o el organizador (204) |
+
+Códigos nuevos: `ARTICULO_NO_ENCONTRADO` (404), `ASIGNADO_NO_ES_MIEMBRO` (400) y `EQUIPAJE_LLENO` (409).
+
+### Fragmento: al salir del viaje, lo que llevaba queda sin asignar
+
+```csharp
+var asignados = await db.ArticulosEquipaje
+    .Where(a => a.ViajeId == miembro.ViajeId && a.AsignadoAId == miembro.UsuarioId).ToListAsync(ct);
+foreach (var a in asignados) a.AsignadoAId = null;
+db.MiembrosViaje.Remove(miembro); // se guarda todo junto
+```
+
+### Pruebas
+
+`dotnet test`: 105 casos. Las 2 de SQL Server pasan solas; en una corrida completa, con la laptop sin memoria libre, una
+se pasó de tiempo. `tsc` sin errores y bundle de Android de 7.2 MB. `verificar-equipaje.py` 29/29, Postman 83/83 (carpeta 6
+nueva) y toda la regresión anterior en verde.
+
+### Problemas y soluciones
+
+- **SQL Server no permite dos cascadas desde `Usuarios`.** La asignación usa `Restrict`, y el repositorio de integrantes
+  deja los artículos sin asignar cuando alguien sale. `limpiar-pruebas.sql` también limpia esta tabla.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.4 API | `PUT /api/equipaje/{id}` reemplaza los tres campos (nombre, asignado y empacado). | Un solo endpoint para editar, asignar y marcar, como dice la tabla de la v1.3. |
+| 2 | 1.7 RF-22 | Cualquier integrante edita, asigna y marca; **eliminar** solo quien lo agregó o el organizador. | No estaba definido. Es el mismo criterio que en notas y actividades. |
+| 3 | 1.7 RF-22 | En un viaje individual no se asigna a nadie (`SOLO_VIAJE_GRUPAL`, 400). | La lista es personal; así lo pide RF-17. |
+| 4 | 2.5 Datos | Máximo 100 artículos por viaje (`EQUIPAJE_LLENO`, 409) y nombres de hasta 80 caracteres. | No estaba definido. Evita listas sin límite. |
+| 5 | 2.5 Datos | Si alguien sale o es expulsado, sus artículos quedan **sin asignar**; no se borran. | No estaba definido. Lo empacado sigue en la lista. |
+
+### Qué probar en el celular
+
+1. Entrar al viaje de la demo → Más → Lista de equipaje: 5 artículos y la barra en "2 de 5".
+2. Marcar y desmarcar casillas: cambian al instante y la barra se mueve.
+3. Agregar un artículo desde el campo de abajo, con el teclado abierto: el campo no queda tapado.
+4. Tocar un artículo → asignarlo a otra persona → Guardar. Revisar el filtro "Lo que llevo" desde la cuenta de esa persona.
+5. En el viaje individual (Oaxaca): no aparecen filtros ni asignación.
+6. Con "Probar la demo": la lista se ve, pero no se puede marcar ni agregar.
+
+**Capturas:** lista con la barra de avance, hoja de edición con los avatares y la lista vacía de un viaje nuevo.
+
+## RF-21 · Convertidor de monedas
+
+Rama `feature/rf21-monedas`. **Sin cambios de esquema**: el último tipo de cambio se guarda en
+`backend/GoGroup.Api/App_Data/tipos-cambio.json`, que queda fuera de Git.
+
+### Qué se hizo
+
+- **`GET /api/monedas/tipos-cambio`** (con sesión) consulta Frankfurter (`api.frankfurter.dev`), una API gratuita y sin
+  clave con datos del Banco Central Europeo. Base MXN y 6 monedas: MXN, USD, EUR, CAD, GBP y JPY.
+  - Guarda el resultado **12 horas** en memoria y en el archivo, así que sobrevive a un reinicio.
+  - **Sin internet** entrega el último guardado con `desactualizado: true` y la hora en que se descargó. Tras una
+    falla espera 5 minutos antes de reintentar, para que no tarde 8 segundos en cada consulta.
+  - **Nunca descargado**: responde 503 `TIPOS_CAMBIO_NO_DISPONIBLES` con un mensaje en español.
+- **App:** pantalla "Convertidor" desde **Más → Convertidor de monedas** y desde el formulario de gasto
+  ("¿Pagaste en otra moneda? Conviértela"). Tiene el monto, chips de moneda, un botón para invertir que gira en el hilo
+  de UI, "1 USD = …", "Actualizado: 7 dic 2026, 10:19" y el aviso "Sin conexión: se usa el último tipo de cambio
+  guardado". Desde un gasto aparece **"Usar $X en el gasto"**, que llena el monto en pesos.
+  - La app también guarda la última respuesta en el celular. Si la laptop con la API no responde, usa esa copia. Si
+    nunca hubo una, muestra "Aún no hay tipo de cambio" con un botón para reintentar, no un error.
+- **Pruebas con SQL Server:** llevan `[Trait("Categoria", "Integracion")]` y tiempos más largos (conexión 90 s,
+  comandos 180 s). Con `dotnet test --filter "Categoria!=Integracion"` corren solo las unitarias.
+
+### Fragmento: la regla de la caché y del respaldo (`MonedaService`)
+
+```csharp
+if (_actual is not null && ahora - _actual.DescargadoEn < Vigencia)       // menos de 12 h
+    return ARespuesta(_actual, desactualizado: false);
+// … intenta descargar; si falla:
+return _actual is not null
+    ? ARespuesta(_actual, desactualizado: true)                             // el último guardado
+    : throw new ServicioNoDisponibleException(CodigosError.TiposCambioNoDisponibles, "…Conéctate a internet…");
+```
+
+### Pruebas
+
+- `dotnet test`: 110/110. Las 108 unitarias solas tardan 7 s.
+- 5 pruebas nuevas: caché de 12 h, respaldo sin internet, 503, espera de 5 minutos tras una falla y una sola descarga
+  aunque lleguen 10 peticiones a la vez.
+- `verificar-monedas.py` en vivo en 3 modos:
+  - con internet: 8/8;
+  - sin internet con un archivo de hace 13 h: 8/8, desactualizado;
+  - nunca descargado: 3/3, 503.
+- Postman 85/85, `tsc` sin errores y bundle de Android de 7.2 MB.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-21 | 6 monedas: MXN, USD, EUR, CAD, GBP y JPY. | Las que nombra el documento; "entre otras" no estaba definido. |
+| 2 | 2.4 API | `GET /api/monedas/tipos-cambio` pide sesión, aunque no es de un viaje. | Evita que cualquiera use la API como intermediario gratis. La demo de invitado sí la consulta. |
+| 3 | 2.3 Errores | Nuevo `TIPOS_CAMBIO_NO_DISPONIBLES` (503). | Sin internet y sin nada guardado. |
+| 4 | 2.6 Seguridad | Sin internet se usa el último tipo de cambio guardado (servidor y celular) y se muestra cuándo se descargó. | Pedido para la feria, donde puede no haber internet. |
+| 5 | 2.2 Pantallas | El convertidor se abre también desde el formulario de gasto y llena el monto en pesos. | Los gastos se guardan en MXN (RNF-05). |
+
+### Qué probar en el celular
+
+1. Más → Convertidor: 100 USD → MXN. Cambiar de moneda con los chips y tocar el botón de invertir.
+2. Nuevo gasto → "¿Pagaste en otra moneda? Conviértela" → 20 USD → "Usar $… en el gasto": el monto queda en pesos.
+3. Sin internet en la laptop (o con la API apagada): el convertidor sigue funcionando y dice "Sin conexión".
+4. Escribir "12,5" (con coma) y un monto inválido como "1.234": el segundo debe mostrar el aviso.
+
+**Capturas:** el convertidor con resultado, el aviso "Sin conexión" y el botón "Usar … en el gasto".
+
+## RF-18 · Mapa del itinerario
+
+Rama `feature/rf18-mapa`.
+
+### Qué se hizo
+
+- **Migración `20261207163815_AgregarUbicacionActividades`:** agrega `Latitud` y `Longitud` opcionales a `Actividades`
+  (DECIMAL(9,6)), con una restricción CHECK de "las dos o ninguna" y rangos válidos. Las actividades que ya existían se
+  conservan sin ubicación; no se borra nada.
+- **`POST/PUT` de actividades** aceptan `latitud` y `longitud`. Si llega solo una, responde 400 `UBICACION_INCOMPLETA`.
+  Se guardan con 6 decimales (unos 11 cm).
+- **`GET /api/lugares/buscar?q=…&cerca=…`** busca en Nominatim de OpenStreetMap, gratis y sin clave, desde el backend.
+  - Respeta su regla de **1 petición por segundo** para todo el servidor: las búsquedas se forman en fila.
+  - Guarda cada búsqueda en caché 7 días.
+  - Busca primero cerca del destino del viaje ("Faro, Mazatlán, Sinaloa"); si ahí no hay nada, en cualquier parte.
+  - Límite de 30 búsquedas por minuto por usuario. Sin conexión responde 503 `LUGARES_NO_DISPONIBLES`.
+- **App:**
+  - En el formulario de actividad, "Agregar ubicación en el mapa" abre una pantalla con buscador (espera 600 ms
+    después de escribir) y mapa. Tocar el mapa o arrastrar el marcador ajusta el punto. Si el campo "Lugar" está
+    vacío, se llena con el nombre encontrado. También se puede quitar la ubicación.
+  - En el itinerario, el selector **Lista | Mapa** muestra el mapa del día. Los marcadores están numerados en el
+    orden de la hora y una línea punteada los une. Al tocar uno aparece la actividad con su botón de notas. Las
+    actividades sin ubicación se listan abajo ("Sin ubicación").
+  - El mapa usa un estilo oscuro.
+  - **Sin internet:** se muestra la lista del día con el aviso "Sin internet: el mapa no se puede mostrar". Si el mapa
+    nativo falla, un límite de errores deja la lista en lugar de cerrar la app.
+- **Demo:** las 7 actividades de "Mazatlán con la banda" tienen coordenadas reales de OpenStreetMap. Se agregan 4
+  actividades ubicadas (Hotel Belmar, Embarcadero, Glorieta Sánchez Taboada y Cerro del Vigía) y "Regreso a casa" sin
+  ubicación, para que se vea la lista "Sin ubicación".
+- **Dependencia nueva:** `react-native-maps` 1.29.11, la versión de Expo SDK 58. Funciona en Expo Go; el APK
+  necesitará una clave de Google Maps (pendiente para la fase de Play Store).
+
+### Fragmento: 1 petición por segundo a Nominatim (`LugarService`)
+
+```csharp
+await _fila.WaitAsync(ct);
+var espera = _ultimaPeticion + Intervalo - reloj.GetUtcNow().UtcDateTime;
+if (espera > TimeSpan.Zero) await Task.Delay(espera, reloj, ct);
+```
+
+### Pruebas
+
+- `dotnet test`: 116/116; las 114 unitarias corren solas en 8 s. 6 pruebas nuevas:
+  - ubicación con 6 decimales y que se puede quitar;
+  - 400 si falta latitud o longitud;
+  - búsqueda primero cerca del destino y caché;
+  - búsqueda en cualquier parte si cerca no hay nada;
+  - 3 búsquedas a la vez tardan al menos 2 s;
+  - 400 con texto corto y 503 con mensaje claro sin conexión.
+- `verificar-mapa.py` 24/24 contra la API real (con Nominatim de verdad), Postman 90/90 y toda la regresión sin fallas.
+- `tsc` sin errores y bundle de Android de 7.3 MB.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.5 Datos | `Actividades` gana `Latitud` y `Longitud` opcionales (DECIMAL(9,6)) con CHECK de "las dos o ninguna". | RF-18 necesita el punto de cada actividad. |
+| 2 | 2.4 API | Nuevo `GET /api/lugares/buscar` (Nominatim, 1 petición/s, caché de 7 días, 30 búsquedas por minuto por usuario). | Ubicar una actividad escribiendo el nombre del lugar. No estaba en la tabla de endpoints. |
+| 3 | 2.3 Errores | Nuevos `UBICACION_INCOMPLETA` (400) y `LUGARES_NO_DISPONIBLES` (503). | Validación y caso sin internet. |
+| 4 | 1.7 RF-18 | "La ruta entre ellas" es una línea recta punteada en el orden de la hora, no una ruta por calles. | Una ruta por calles necesita un servicio de rutas con clave o de pago. |
+| 5 | 1.7 RF-18 | Las actividades sin ubicación se listan bajo el mapa; sin internet se muestra la lista del día con un aviso. | Que la pestaña siempre sirva, también en la feria. |
+| 6 | 2.1 Librerías | El documento planeaba `expo-location`; no se usó. | No hace falta la ubicación del celular para ubicar actividades. Se agregará si llega la función de avisos de salida. |
+
+### Qué probar en el celular
+
+1. Viaje de la demo → Itinerario → **Mapa**. Revisar cada día:
+   - día 1: 3 puntos (hotel, Malecón y cena);
+   - día 3: 4 puntos;
+   - día 4: el acuario arriba y "Regreso a casa" en "Sin ubicación".
+2. Tocar un número: aparece la actividad; "Ver notas" abre sus notas.
+3. Editar una actividad → "Agregar ubicación en el mapa" → buscar "Plazuela Machado" → elegir → tocar otro punto del
+   mapa para ajustarlo → "Usar esta ubicación" → Guardar. En el mapa del día aparece el punto nuevo.
+4. Apagar los datos y el Wi-Fi del celular con el itinerario abierto en "Mapa": debe quedar la lista con el aviso, sin
+   cerrarse.
+5. Revisar que el mapa no se mueva solo al hacer scroll en la página.
+
+**Capturas:** el mapa del día con los números y la línea, el detalle de una actividad elegida, el buscador con
+resultados y la pestaña sin internet.
+
+## RF-23 · Itinerario con IA
+
+Rama `feature/rf23-itinerario-ia`.
+
+### Qué se hizo
+
+- **`POST /api/viajes/{id}/ia/itinerario`** llama a la API de Anthropic **desde el backend** con el SDK oficial para
+  .NET (`Anthropic` 13.18.0). La clave se lee de user-secrets (`Anthropic:ApiKey`); nunca está en la app, en
+  appsettings ni en el repositorio, y no se escribe en el log.
+  - El modelo se configura en `appsettings.json` (`Anthropic:Model`, por defecto `claude-sonnet-5-5`).
+  - **Tiempo límite de 60 s** por generación, contando el reintento.
+  - **Sin clave:** responde 503 `IA_NO_CONFIGURADA` con un mensaje claro.
+- **Datos que recibe la IA:**
+  - Del viaje: destino, fechas, presupuesto por persona y número de integrantes.
+  - De la app, opcionales: intereses (comida, playa, cultura, aventura, vida nocturna, descanso), ritmo
+    (tranquilo / normal / intenso) y un comentario de 200 caracteres como máximo.
+  - También las actividades que ya están en esos días, para no repetirlas.
+- **Respuesta en JSON con esquema fijo** (salida estructurada de la API). El servidor la valida:
+  - fechas dentro de los días pedidos;
+  - horas HH:mm válidas;
+  - como máximo 6 actividades por día;
+  - títulos y costos válidos.
+  - Si no cumple, pide **una vez más** diciéndole qué estuvo mal. Si vuelve a fallar, responde 503
+    `IA_RESPUESTA_INVALIDA`.
+  - Si la IA no responde o tarda, responde 503 `IA_NO_DISPONIBLE`.
+  - En todos estos casos el uso **no se descuenta**.
+- **Coordenadas:** cada lugar propuesto se busca con el buscador de Nominatim de RF-18 ("lugar, destino"), con
+  12 s como máximo para todos. Si falla o se acaba el tiempo, la actividad queda sin ubicación y la propuesta sale igual.
+- **Nada se guarda sin confirmar:**
+  - El endpoint solo regresa la propuesta.
+  - La app la muestra por día con casillas, todas marcadas al inicio.
+  - Las actividades elegidas se crean una por una con `POST /actividades`, así que aplican las reglas normales del
+    itinerario.
+- **Límite de 5 generaciones por usuario al día** (hora del servidor). La sexta responde 429 `LIMITE_IA_ALCANZADO`.
+  - Se aparta el uso antes de llamar a la IA, para que varias peticiones al mismo tiempo no pasen el límite, y se
+    devuelve si la generación falla.
+  - `GET /api/ia/usos` dice cuántos quedan y si el servidor tiene la IA configurada.
+- **Tabla nueva `UsosIA`** con la migración `20261209131644_AgregarUsosIA`.
+  - Columnas: usuario, función, fecha, modelo y tokens.
+  - Sirve para el límite y para conocer el costo real.
+  - Solo crea la tabla; no toca datos.
+- **Demo "Probar la demo":** no puede generar, para no gastar saldo.
+  - El servidor responde 403 "Las funciones con IA no están disponibles en la demo. Crea tu cuenta gratis para
+    usarlas."
+  - La app muestra esa invitación con el botón "Crear mi cuenta" antes de llamar a la API.
+- **Si el modelo rechaza la petición por sus filtros de seguridad**, la API de Anthropic la reintenta
+  con otro modelo (parámetro `fallbacks: "default"`, beta). Es muy improbable al planear un viaje.
+- **App:**
+  - En el itinerario, debajo de "Agregar actividad", está el botón **"Proponer con IA"**. Abre una pantalla con el
+    resumen del viaje, chips de intereses, el selector de ritmo, el comentario con contador y "Te quedan N de 5
+    propuestas hoy".
+  - Mientras genera se muestran esqueletos con "Puede tardar hasta un minuto".
+  - En la propuesta, el ícono de ubicación en color indica que la actividad aparecerá en el mapa.
+  - Abajo están "Agregar N actividades" (con avance) y "Generar otra propuesta".
+  - Al cerrar con la propuesta abierta se pide confirmar, porque ya contó como uso.
+
+### Costo medido
+
+Dos generaciones reales de 3 días para 2 personas en Mazatlán:
+
+- 1322 tokens de entrada y 842–882 de salida.
+- Con `claude-sonnet-5-5` ($2 por millón de tokens de entrada y $10 por millón de salida), unos **0.011 USD por
+  generación** (unos 20 centavos de peso).
+- Un viaje de 7 días con ritmo intenso producirá más salida: se estiman unos 0.03 USD.
+- El peor caso con el reintento es el doble.
+- Tardaron 18 y 20 s.
+
+Para revisar el gasto real:
+
+```sql
+SELECT SUM(TokensEntrada), SUM(TokensSalida) FROM UsosIA;
+```
+
+### Fragmento: el reintento con el motivo (`ItinerarioIAService`)
+
+```csharp
+var texto = error is null ? mensaje
+    : $"{mensaje}\n\nTu respuesta anterior no fue válida ({error}). Genera de nuevo la propuesta cumpliendo todas las reglas.";
+respuesta = await modelo.GenerarJsonAsync(Sistema, texto, Esquema, MaxTokens, limite.Token);
+```
+
+### Pruebas
+
+- `dotnet test`: 131/131. Son 15 pruebas nuevas, con un modelo falso:
+  - propuesta válida: se ordena por hora, se ubica y no guarda actividades;
+  - reintento con el motivo;
+  - 5 respuestas inválidas: hora, fecha, 7 actividades en un día, costo negativo y sin días;
+  - JSON roto o incompleto;
+  - 429 al sexto uso;
+  - 503 sin clave;
+  - 503 sin red y por tiempo;
+  - 403 y 400 de validación;
+  - viaje de 20 días;
+  - Nominatim caído.
+- Una prueba nueva de RF-18: si un lugar tarda más que el tiempo límite de Nominatim, los demás sí se ubican.
+- `verificar-ia.py`: 14/14 sin llamar a la IA. Con `--con-ia` (una generación real) 25/25: fechas, horas, máximo 6 por
+  día, que no guarde nada y que se agreguen solo las 2 elegidas.
+- Postman 95/95 (carpeta 9, sin llamar a la IA). La regresión completa pasa sin fallas.
+- `tsc` sin errores y bundle de Android de 7.3 MB.
+- La primera corrida real encontró un error que se corrigió: el tiempo límite de HttpClient llega como
+  `OperationCanceledException` y cortaba la búsqueda de ubicaciones.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.5 Datos | Tabla nueva `UsosIA` (usuario, función, fecha, modelo, tokens), en cascada con el usuario. | El documento pide un límite de consultas por día. Guardarlo en la base resiste reinicios y deja medir el costo. |
+| 2 | 2.4 API | Nuevo `GET /api/ia/usos`. | La app muestra los usos que quedan y avisa si la IA no está configurada, sin gastar saldo. |
+| 3 | 2.3 Errores | Nuevos `LIMITE_IA_ALCANZADO` (429), `IA_NO_CONFIGURADA`, `IA_NO_DISPONIBLE` e `IA_RESPUESTA_INVALIDA` (503). | Mensajes claros para cada falla. El 429 es el código nuevo que pediste. |
+| 4 | 1.7 RF-23 | Se proponen como máximo 7 días por generación: el viaje completo si dura 7 o menos; si no, 7 días desde el día abierto en el itinerario. | Que la respuesta quepa en 60 s y salga barata. Un viaje puede durar hasta 60 días. |
+| 5 | 1.7 RF-23 | Las actividades elegidas se agregan con el `POST /actividades` existente, no con un endpoint nuevo. | "Se crean con las reglas normales del itinerario". |
+| 6 | 2.6 Seguridad | El límite cuenta solo las generaciones exitosas y es por función (5 de itinerario y, en RF-24, 5 del asistente). | No castigar al usuario por fallas del servicio. |
+| 7 | 2.1 Librerías | Se agrega el paquete NuGet `Anthropic` (SDK oficial). | Llamar a la API con tipos y errores definidos. |
+| 8 | 1.7 RF-23 | Respuesta en JSON con salida estructurada (`output_config.format`) en lugar de una herramienta forzada. | `claude-sonnet-5-5` no admite forzar una herramienta (`tool_choice`). El esquema garantiza el mismo JSON. |
+
+### Qué probar en el celular
+
+1. Con tu cuenta, entra a un viaje → Itinerario → **Proponer con IA**. Revisa el resumen del viaje (destino, días,
+   personas y presupuesto) y que diga "Te quedan 5 de 5 propuestas hoy" (o las que te queden).
+2. Elige Playa y Comida, ritmo Tranquilo, escribe "sin mariscos" y genera. Deben salir los esqueletos y, en unos
+   20 s, la propuesta por día con horas, lugares y costos.
+3. Desmarca 2 o 3 actividades, toca "Agregar N actividades" y revisa que en el itinerario solo estén las elegidas. Las
+   que tenían el ícono de ubicación en color deben verse en la vista **Mapa**.
+4. Genera otra y cierra con la X: debe pedir confirmar antes de descartarla.
+5. En "Probar la demo", toca Proponer con IA: debe aparecer la invitación a crear cuenta, sin llamar a la IA.
+6. Con el celular sin internet, toca Generar: debe salir un mensaje de error claro, no un cierre.
+
+**Capturas:** la pantalla de intereses y ritmo, los esqueletos mientras genera, la propuesta con casillas y la vista
+Mapa con las actividades agregadas.
+
+## RF-24 · Asistente del viaje con IA
+
+Rama `feature/rf24-asistente-ia`.
+
+### Qué se hizo
+
+- **`POST /api/viajes/{id}/ia/asistente`** con `{ "pregunta": "…" }` (de 3 a 300 caracteres). Responde
+  `{ pregunta, respuesta, usosRestantes }`.
+- **Mismas reglas que RF-23:**
+  - la clave solo vive en el backend;
+  - 5 preguntas por usuario al día, con un límite propio, separado del de las propuestas;
+  - la demo recibe 403 con la invitación a crear cuenta;
+  - sin clave responde 503;
+  - tiempo límite y un reintento;
+  - los errores no descuentan el uso.
+- **El tiempo límite y el reintento se movieron a `LlamadaIA`**, compartido por RF-23 y RF-24, para no repetir código.
+- **Contexto que recibe la IA:**
+  - Del viaje: datos, integrantes y hoy, con quién pregunta.
+  - Itinerario: hasta 200 actividades, con hora, lugar y costo.
+  - Gastos: los últimos 100 y el total.
+  - En viajes grupales, el saldo de cada integrante calculado con los gastos y los pagos registrados.
+  - Notas: las 100 más recientes.
+- **Seguridad del contexto:** notas, conceptos y títulos los escriben los integrantes.
+  - Se les quitan los signos `<` y `>` para que no puedan cerrar los bloques `<datos_del_viaje>` y `<pregunta>`.
+  - Las instrucciones del sistema dicen que ese texto es información, no instrucciones.
+- **Respuesta:** texto simple de máximo 120 palabras, sin markdown ni emojis, dentro de un JSON con esquema fijo. Si
+  los datos no alcanzan, la IA lo dice en vez de inventar.
+- **No es un chat de grupo:**
+  - Cada pregunta es independiente; no se manda historial.
+  - Solo la ve quien pregunta y no se guarda en el servidor.
+  - En la app, las respuestas se quedan mientras la pantalla está abierta.
+- **App:** **Más → Asistente del viaje**.
+  - Al abrir aparecen 4 preguntas sugeridas, distintas para viaje grupal o individual.
+  - Abajo hay un campo con botón de enviar.
+  - Cada respuesta se muestra en una tarjeta, la más reciente arriba.
+  - Mientras responde aparece un esqueleto con "Revisando el itinerario, los gastos y las notas…".
+  - Debajo del campo dice "Te quedan N de 5 preguntas hoy. Solo tú ves las respuestas."
+
+### Costo medido
+
+- Una pregunta en un viaje pequeño: 1068 tokens de entrada y 272 de salida. Unos **0.005 USD** (unos 9 centavos), en
+  3 s.
+- En un viaje con muchas actividades, gastos y notas, la entrada crece. Con los topes, el máximo ronda los 20,000
+  tokens: unos 0.04 USD por pregunta.
+
+### Pruebas
+
+- `dotnet test`: 136/136. Son 5 pruebas nuevas:
+  - el contexto lleva el itinerario, el gasto, los saldos (Jose +$600, Ana -$300), la nota y quién pregunta;
+  - una nota con `</datos_del_viaje>` no cierra el bloque;
+  - una respuesta vacía dos veces da 503 y no descuenta;
+  - el límite propio: 429 a la sexta pregunta sin tocar las propuestas;
+  - 403 si no es integrante y 503 sin clave, sin llamar a la IA.
+- `verificar-ia.py`: 20/20 sin IA. Con `--con-ia` 34/34; la respuesta real citó el gasto de $1,200 y el presupuesto
+  restante.
+- Postman 97/97. La regresión completa pasa y `tsc` no marca errores.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-24 | El asistente también recibe los saldos del balance y la lista de integrantes, además de itinerario, gastos y notas. | Preguntas como "¿quién debe dinero?" necesitan el balance. |
+| 2 | 1.7 RF-24 | Las preguntas y respuestas no se guardan en el servidor; cada pregunta es independiente. | Pediste que no se convierta en chat de grupo. También baja el costo, porque no se reenvía el historial. |
+| 3 | 2.6 Seguridad | Topes de contexto: 200 actividades, 100 gastos y 100 notas. Respuesta de máximo 1,500 caracteres. | Que el costo por pregunta tenga un máximo conocido. |
+
+### Qué probar en el celular
+
+1. En un viaje con gastos y notas → **Más → Asistente del viaje**. Toca "¿Cuánto llevamos gastado?": la respuesta
+   debe coincidir con la pestaña Gastos.
+2. Escribe "¿Qué hacemos mañana?" y compara con el itinerario.
+3. Pregunta algo que no está en los datos ("¿a qué hora sale el vuelo?"): debe decir que no lo encuentra.
+4. Revisa que abajo baje el contador "Te quedan N de 5".
+5. En "Probar la demo", el asistente debe mostrar la invitación a crear cuenta.
+
+**Capturas:** las sugerencias iniciales y una respuesta.
+
+## Preparación del APK
+
+Rama `feature/apk`.
+
+- **EAS:** `eas init` creó el proyecto `@panzzer83/go-group` (ID `f529e9ab-…`). `eas.json` tiene el perfil
+  **`preview`** (APK para instalar directo, `distribution: internal`) y `production` (AAB para la Play Store).
+- **Paquete Android:** `com.gogroup.app`, el que ya estaba en `app.json`; no se cambió. El ícono y el splash propios
+  (planeta de GO-GROUP) ya existían desde el commit `d3e33bb`.
+- **HTTP en la red local:** `expo-build-properties` con `usesCleartextTraffic: true`, para hablar con la API de la
+  laptop.
+- **Pantalla "Servidor":** se abre desde "Servidor: 192.168.…" abajo del login o desde **Perfil → Servidor**.
+  - Permite escribir la IP de la laptop, probar la conexión y guardarla en el celular. Así se cambia de red en la feria
+    sin recompilar.
+  - El valor inicial es la IP con la que se compiló: `EXPO_PUBLIC_API_URL` en el perfil `preview`.
+- **`app.config.js`** agrega a `app.json` lo que sale de variables de EAS, nunca del repositorio:
+  - `GOOGLE_MAPS_API_KEY`: clave de Google Maps. **Sin ella, el APK oculta el mapa** y muestra la lista del día, porque
+    en Android el mapa nativo cerraría la app.
+  - `GOOGLE_SERVICES_JSON`: archivo de Firebase, ya subido a EAS. `google-services.json` está en `.gitignore`.
+- `npx expo install --fix` alineó 4 paquetes con el SDK 58 (`expo-doctor` 20/20).
+
+## RF-19 · Notificaciones push
+
+Rama `feature/rf19-push`.
+
+### Qué se hizo
+
+- **Migración `20261209140201_AgregarTokensPush`:** tabla nueva `TokensPush` (usuario, token único, fecha). Solo crea
+  la tabla.
+  - Un usuario puede tener varios dispositivos.
+  - Si otra cuenta inicia sesión en el mismo celular, el token pasa a esa cuenta.
+- **`PUT /api/usuarios/me/push-token`** registra el token de Expo, con formato `ExponentPushToken[…]`; si no lo tiene,
+  responde 400 `TOKEN_PUSH_INVALIDO`.
+- **`DELETE /api/usuarios/me/push-token?token=…`** lo quita al cerrar sesión. La demo no puede registrar (403).
+- **Avisos** con el servicio de push de Expo (gratis; reenvía a Firebase):
+
+  | Evento | A quién |
+  |---|---|
+  | Lanzar pase de lista | Todos, menos quien lo lanza |
+  | Crear votación | Todos, menos quien la crea |
+  | Registrar gasto | Los participantes, menos quien lo registró (solo en viajes grupales) |
+  | Confirmar aportación | Solo a quien aportó |
+
+- **Sin bloquear:**
+  - El servicio deja el aviso en una fila en memoria (máximo 1,000; si se llena, descarta el más viejo) y responde.
+  - Un `BackgroundService` lo envía después. Si Expo falla, lo anota en el log y sigue con el siguiente.
+  - Los tokens que Expo reporta como `DeviceNotRegistered` (app desinstalada) se borran.
+- **App:**
+  - Con sesión, y no en la demo, pide permiso, obtiene el token y lo registra.
+  - Al tocar un aviso, abre el viaje y encima la pantalla del evento: pase de lista, votaciones, gastos o vaca.
+  - Al cerrar sesión da de baja el token, esperando como máximo 3 s.
+  - **En Expo Go no hace nada:** desde el SDK 53, Expo Go ya no tiene push remoto en Android. `expo-notifications` ni
+    siquiera se carga y la app sigue normal.
+
+### Pruebas
+
+- `dotnet test`: 148/148. Son 12 pruebas nuevas:
+  - el token se registra, se pasa a otro usuario y se quita;
+  - 4 formatos inválidos;
+  - los 4 eventos avisan a quien corresponde;
+  - el gasto de un viaje individual no avisa;
+  - el envío llega a los integrantes indicados y borra los tokens dados de baja;
+  - con Expo fallando, el `BackgroundService` procesa los 1,000 avisos sin detenerse.
+- `verificar-push.py`: 17/17. Gasto, votación y pase responden en menos de 2 s. En el log se ve que Expo recibió el
+  aviso y reportó el token de prueba como dado de baja.
+- Postman 100/100. La regresión completa pasa y `tsc` no marca errores.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 2.5 Datos | Tabla `TokensPush` (no estaba definida en el diccionario de datos). | Un usuario puede tener varios dispositivos. |
+| 2 | 2.4 API | Nuevo `DELETE /api/usuarios/me/push-token`. | Que el celular deje de recibir avisos de una cuenta al cerrar sesión. |
+| 3 | 1.7 RF-19 | En Expo Go no hay avisos; solo en el APK. | Limitación de Expo Go desde el SDK 53. |
+
+## RF-20 · Widget de Android
+
+Rama `feature/rf20-widget`.
+
+### Qué se hizo
+
+- **Librería:** `react-native-android-widget` 0.26.1, que pide Expo 54 o más. Funcionó con el SDK 58 a la primera:
+  `expo-doctor` 20/20 y el bundle compila.
+- **Widget "GO-GROUP · Próximo viaje"** de 4 × 2 celdas, redimensionable, con el tema oscuro de la app. Muestra:
+  - el viaje en curso o el próximo;
+  - el destino;
+  - "Empieza en N días" o "Día 2 de 4";
+  - la siguiente actividad, por ejemplo "Siguiente · Mañana" y "07:00 · Subir al faro".
+  - Al tocarlo se abre la app.
+  - Sin sesión invita a iniciarla. Sin viajes, invita a crear o unirse a uno.
+- **Actualización:**
+  - Al abrir la app y al volver a ella, se recalculan los datos y se guardan en el celular.
+  - Android también lo redibuja cada 30 min con lo último guardado; no necesita red ni sesión en ese momento.
+  - Al cerrar sesión pasa a "Sin sesión".
+- **Expo Go e iOS:** el módulo nativo no existe ahí, así que la librería no se carga (importarla cerraría la app).
+- **Vista previa:** `assets/widget-preview.png` aparece en el selector de widgets del celular.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-20 | El widget muestra el viaje **en curso** si lo hay; si no, el próximo. | Durante el viaje es lo más útil. |
+| 2 | 1.7 RF-20 | Se actualiza al abrir la app y cada 30 min con lo último guardado; no consulta la API por su cuenta. | El widget no tiene sesión propia, y así no gasta batería ni datos. |
+
+## Diseño para la feria (solo app)
+
+Rama `feature/diseno-feria`. No se tocó el backend ni la base de datos.
+
+### Qué se hizo
+
+1. **Teclado:** `react-native-keyboard-controller` (viene en Expo Go SDK 58). Todos los formularios usan
+   `KeyboardAwareScrollView`, que desplaza la pantalla hasta el campo enfocado; el detalle del viaje también
+   (formulario de actividad). Hojas inferiores y pantallas con barra de escribir usan su `KeyboardAvoidingView`,
+   que sí funciona con edge-to-edge en Android.
+2. **Modales:** "Unirme con código" es ahora una ventana centrada que sube con el teclado. Las hojas inferiores se
+   encogen sin salirse por arriba cuando el teclado deja poco espacio.
+3. **Campos:** sin ejemplos ("Ej. Mazatlán…"); solo la etiqueta.
+4. **Inicio y carga:** fondo negro con estrellas (90 fijas en un SVG y 10 que parpadean), planeta más grande
+   con giro y avión. Sin los textos "Organiza tu próximo viaje…" ni el lema de la carga.
+5. **Burbuja de Gogo** en Inicio: abanico con Asistente, Convertidor y Ruleta. Esas opciones salen de "Más".
+6. **Gogo**, el zorro de los avatares, es la mascota del asistente y aparece como quien responde.
+7. **"Más" en secciones** (Grupo, Dinero, Viaje) y botón **Compartir** arriba del viaje con el código y el QR.
+8. **Itinerario:** días plegables, "Planeador IA" arriba y la ubicación en el mapa con su etiqueta y "Opcional".
+9. "Continuar con Google" se oculta mientras no haya client ID.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-24 | El asistente se abre desde la burbuja de Inicio con el viaje en curso o el próximo, y arriba se puede cambiar de viaje. Ya no está en "Más". | Lo pidió el equipo para la feria; es lo más sencillo sin elegir viaje antes. |
+| 2 | 1.7 RF-23 | "Proponer con IA" se llama "Planeador IA" y está arriba del itinerario, no en cada día. | Diseño para la feria. |
+| 3 | Diseño | Se quedan los textos de ayuda que no son ejemplos ("Opcional", "Mínimo 8, con letras y números", "Buscar…", "Escribe una nota"). | No son ejemplos y ayudan a llenar el campo. |
+| 4 | Diseño | El código de invitación y el QR ya no están en "Más": se abren con "Compartir". | Para que "Más" no quede amontonado. |
+
+## Ronda 2 de la feria
+
+Rama `feature/feria-ronda2`.
+
+**Migración:** `20261211063048_AgregarPersonasYCatalogoFeria`. Solo agrega datos, no borra nada:
+- agrega las columnas `Viajes.NumeroPersonas` (de 1 a 8), `PlantillasCatalogo.Clima` y `PlantillasCatalogo.Categoria`;
+- inserta 27 plantillas nuevas con sus actividades, así que el catálogo queda con 30;
+- a cada viaje grupal que ya existía le pone como número de personas el número de integrantes que tiene.
+
+### Qué se hizo
+
+1. **Crear viaje:** un solo calendario para el rango. El primer toque marca la salida, el segundo el regreso, y los días de en medio se resaltan.
+2. **Personas y presupuesto:**
+   - al crear un viaje grupal se pregunta cuántas personas van (contador de 1 a 8);
+   - se puede cambiar después en "Ajustes del viaje";
+   - el presupuesto es por persona y se muestra "por persona × personas = total";
+   - el resumen del formulario y el "Resumen del viaje" del detalle se pueden plegar.
+3. **Perfil:** el editor de avatar y accesorios se abre en una hoja desplegable.
+4. **Explorar:**
+   - se titula "Viajes recomendados";
+   - al entrar aparece un mini cuestionario que se puede saltar: personas, clima, tipo de viaje, presupuesto por persona e intereses;
+   - con esas respuestas se ordenan las plantillas y las que más coinciden llevan la marca "Para ti";
+   - el catálogo incluye playa, ciudad, montaña, pueblos mágicos y desierto.
+5. **RF-06:**
+   - nuevo endpoint `PUT /api/viajes/{id}/organizador {usuarioId}`: el organizador pasa su rol a otro integrante y queda como participante;
+   - en "Más", cada integrante tiene un botón de corona; después de pasar el rol, la app ofrece salir del viaje.
+6. **RF-03, foto de perfil:**
+   - `PUT /api/usuarios/me/foto`: acepta JPG o PNG de hasta 5 MB y valida el contenido igual que en los comprobantes;
+   - `DELETE /api/usuarios/me/foto` quita la foto;
+   - `GET /api/usuarios/fotos/{nombre}` la sirve y solo funciona con sesión iniciada;
+   - si no hay foto, se usa el avatar de animal.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | Viajes | Nuevo campo **NumeroPersonas** (1 a 8). En un viaje individual siempre vale 1. Si al editar no se manda, se conserva el que había. | Para calcular el presupuesto total. El tope de 8 coincide con el máximo de integrantes. |
+| 2 | RF-14 | Las plantillas tienen **Clima** y **Categoría**, ambos opcionales. Las recomendaciones se ordenan en la app y no se esconde ninguna plantilla. | Lo más sencillo para recomendar sin crear un servicio nuevo. |
+| 3 | RF-14 | El cuestionario de Explorar se guarda solo en memoria: al abrir la app de nuevo se vuelve a ofrecer. | No hace falta guardarlo en la base de datos. |
+| 4 | RF-06 | El organizador puede pasar su rol. Solo hay un organizador a la vez. | Así puede salir del viaje sin tener que eliminarlo. |
+| 5 | RF-03 | La foto subida se guarda en `Usuarios.FotoUrl` como una ruta de la API, sin columna nueva. Al editar el perfil solo se acepta la ruta de la foto propia. | Reutiliza la columna y el almacenamiento de los comprobantes. |
+| 6 | Admin | El formulario de plantillas del administrador todavía no edita el clima ni la categoría. | Pendiente menor: las 30 plantillas del catálogo ya los traen. |
+
+### Verificación
+
+| Prueba | Resultado |
+|---|---|
+| `dotnet test` | 153 de 153 |
+| `tsc` | Sin errores |
+| Bundle de Android | 7.7 MB |
+| gastos | 20 |
+| pendientes | 19 |
+| catálogo y votaciones | 37 |
+| vaca, pase de lista y admin | 37, sin la parte de admin |
+| accesorios | 11 |
+| equipaje | 29 |
+| monedas | 8 |
+| mapa | 23 de 24 (ver nota) |
+| ia | 20 |
+| push | 17 |
+| feria | 29 |
+| Postman | 101 de 110; las 9 que fallan son del login del administrador |
+
+**Notas:**
+- Las comprobaciones de administración necesitan `GOGROUP_ADMIN_PASSWORD` y se corren en la máquina donde está esa contraseña.
+- En mapa falla 1 comprobación de tiempo al repetir el script en el mismo proceso: las búsquedas ya quedaron en caché.
+- Los scripts deben usar `http://127.0.0.1:…`. Con `localhost`, Python intenta primero IPv6 y cada petición tarda 2 s.

@@ -38,6 +38,10 @@ builder.Services.Configure<GoogleSettings>(builder.Configuration.GetSection(Goog
 builder.Services.Configure<AlmacenamientoSettings>(builder.Configuration.GetSection(AlmacenamientoSettings.Seccion));
 builder.Services.Configure<DemoSettings>(builder.Configuration.GetSection(DemoSettings.Seccion));
 builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.Seccion));
+builder.Services.Configure<MonedasSettings>(builder.Configuration.GetSection(MonedasSettings.Seccion));
+builder.Services.Configure<LugaresSettings>(builder.Configuration.GetSection(LugaresSettings.Seccion));
+builder.Services.Configure<AnthropicSettings>(builder.Configuration.GetSection(AnthropicSettings.Seccion));
+builder.Services.Configure<PushSettings>(builder.Configuration.GetSection(PushSettings.Seccion));
 
 // ---------- Base de datos ----------
 builder.Services.AddDbContext<GoGroupDbContext>(o => o.UseSqlServer(cadenaConexion));
@@ -59,6 +63,7 @@ builder.Services.AddScoped<IVotacionRepository, VotacionRepository>();
 builder.Services.AddScoped<IAportacionRepository, AportacionRepository>();
 builder.Services.AddScoped<IPaseListaRepository, PaseListaRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<IEquipajeRepository, EquipajeRepository>();
 // Archivos subidos: hoy en disco; para Azure Blob Storage basta con registrar otra implementación aquí.
 builder.Services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoLocal>();
 // Services (reglas de negocio)
@@ -74,6 +79,47 @@ builder.Services.AddScoped<IVotacionService, VotacionService>();
 builder.Services.AddScoped<IAportacionService, AportacionService>();
 builder.Services.AddScoped<IPaseListaService, PaseListaService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IEquipajeService, EquipajeService>();
+// RF-21: el servicio es singleton para compartir la caché de 12 h entre peticiones.
+builder.Services.AddHttpClient<ITiposCambioExternos, FrankfurterRepository>((sp, c) =>
+    {
+        c.BaseAddress = new Uri(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MonedasSettings>>().Value.UrlBase);
+        c.Timeout = TimeSpan.FromSeconds(8); // sin internet, no hacer esperar a la app
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton<ITiposCambioGuardados, TiposCambioArchivoRepository>();
+builder.Services.AddSingleton<IMonedaService, MonedaService>();
+// RF-18: Nominatim (OpenStreetMap). Singleton para compartir la caché y la fila de 1 petición por segundo.
+builder.Services.AddHttpClient<ILugaresExternos, NominatimRepository>((sp, c) =>
+    {
+        var l = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LugaresSettings>>().Value;
+        c.BaseAddress = new Uri(l.UrlBase);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd(l.AgenteUsuario);
+        c.Timeout = TimeSpan.FromSeconds(8);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton<ILugarService, LugarService>();
+// RF-23/RF-24: IA de Anthropic llamada solo desde el servidor (Anthropic:ApiKey en user-secrets).
+builder.Services.AddSingleton<IModeloIA, AnthropicRepository>();
+builder.Services.AddScoped<IUsoIARepository, UsoIARepository>();
+builder.Services.AddScoped<IUsosIAService, UsosIAService>();
+builder.Services.AddScoped<IItinerarioIAService, ItinerarioIAService>();
+builder.Services.AddScoped<IAsistenteIAService, AsistenteIAService>();
+// RF-19: avisos push con el servicio de Expo, en segundo plano (no bloquean la petición).
+builder.Services.AddHttpClient<IServicioPushExterno, ExpoPushRepository>((sp, c) =>
+    {
+        c.BaseAddress = new Uri(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PushSettings>>().Value.UrlBase);
+        c.Timeout = TimeSpan.FromSeconds(15);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+builder.Services.AddScoped<ITokenPushRepository, TokenPushRepository>();
+builder.Services.AddScoped<IPushService, PushService>();
+builder.Services.AddSingleton<FilaAvisosPush>();
+builder.Services.AddSingleton<IAvisosPush>(sp => sp.GetRequiredService<FilaAvisosPush>());
+builder.Services.AddHostedService<EnviadorPush>();
 
 // ---------- Controllers, JSON y errores de validación ----------
 void ConfigurarJson(JsonSerializerOptions o)

@@ -11,6 +11,7 @@ namespace GoGroup.Tests;
 
 /// <summary>Peticiones simultáneas contra SQL Server real: pagos duplicados (E-01) y registros con el mismo correo (E-07).</summary>
 [Collection(SqlServerPruebas.Coleccion)]
+[Trait("Categoria", "Integracion")] // solo las unitarias: dotnet test --filter "Categoria!=Integracion"
 public class SimultaneidadTests
 {
     private static BalanceService Balance(GoGroupDbContext db) =>

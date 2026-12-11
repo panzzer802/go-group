@@ -24,7 +24,8 @@ public sealed class AportacionService(
     IMiembroViajeRepository miembros,
     IAportacionRepository aportaciones,
     IAlmacenamientoArchivos almacenamiento,
-    TimeProvider reloj) : IAportacionService
+    TimeProvider reloj,
+    IAvisosPush? avisos = null) : IAportacionService
 {
     public const long TamanoMaximo = 5 * 1024 * 1024;
     public const string Carpeta = "comprobantes";
@@ -76,7 +77,7 @@ public sealed class AportacionService(
     public async Task<AportacionResponse> ConfirmarAsync(int aportacionId, int usuarioId, CancellationToken ct = default)
     {
         var aportacion = await aportaciones.ObtenerAsync(aportacionId, ct) ?? throw AportacionNoEncontrada();
-        var (_, yo) = await ExigirIntegranteGrupalAsync(aportacion.ViajeId, usuarioId, ct);
+        var (viaje, yo) = await ExigirIntegranteGrupalAsync(aportacion.ViajeId, usuarioId, ct);
         if (!yo.EsOrganizador())
             throw new ProhibidoException(CodigosError.SoloOrganizador, "Solo el organizador puede confirmar aportaciones.");
         if (aportacion.Estado == EstadoAportacion.Confirmada)
@@ -87,6 +88,10 @@ public sealed class AportacionService(
         var aportante = await miembros.ObtenerAsync(aportacion.ViajeId, aportacion.UsuarioId, ct);
         if (aportante is not null) aportante.Confirmado = true;
         await aportaciones.GuardarCambiosAsync(ct);
+        // RF-19: aviso solo a quien aportó.
+        avisos?.Encolar(new AvisoPush(aportacion.ViajeId, $"Aportación confirmada · {viaje.Nombre}",
+            $"El organizador confirmó tu aportación de {aportacion.Monto.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("es-MX"))} a la vaca.",
+            new Dictionary<string, string> { ["tipo"] = "aportacion", ["viajeId"] = aportacion.ViajeId.ToString() }, Solo: [aportacion.UsuarioId]));
         return ARespuesta(aportacion);
     }
 
@@ -130,24 +135,25 @@ public sealed class AportacionService(
     /// Lee el archivo completo (máximo 5 MB) y reconoce el tipo por sus primeros bytes ("número
     /// mágico"): FF D8 FF = JPG y 89 50 4E 47 = PNG. Un .exe renombrado a .jpg se rechaza.
     /// </summary>
-    internal static async Task<(MemoryStream Contenido, string Extension, string Tipo)> LeerImagenAsync(ArchivoSubido? archivo, CancellationToken ct)
+    internal static async Task<(MemoryStream Contenido, string Extension, string Tipo)> LeerImagenAsync(ArchivoSubido? archivo, CancellationToken ct,
+        string sujeto = "El comprobante", string faltante = "Adjunta la foto del comprobante.", string codigo = CodigosError.ComprobanteInvalido)
     {
         if (archivo is null || archivo.Tamano == 0)
-            throw new ValidacionException(CodigosError.ComprobanteInvalido, "Adjunta la foto del comprobante.");
+            throw new ValidacionException(codigo, faltante);
         if (archivo.Tamano > TamanoMaximo)
-            throw new ValidacionException(CodigosError.ComprobanteInvalido, "El comprobante no puede pesar más de 5 MB.");
+            throw new ValidacionException(codigo, $"{sujeto} no puede pesar más de 5 MB.");
 
         var memoria = new MemoryStream();
         await archivo.Contenido.CopyToAsync(memoria, ct);
         if (memoria.Length > TamanoMaximo)
-            throw new ValidacionException(CodigosError.ComprobanteInvalido, "El comprobante no puede pesar más de 5 MB.");
+            throw new ValidacionException(codigo, $"{sujeto} no puede pesar más de 5 MB.");
 
         var b = memoria.GetBuffer();
         memoria.Position = 0;
         if (memoria.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return (memoria, ".jpg", "image/jpeg");
         if (memoria.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A)
             return (memoria, ".png", "image/png");
-        throw new ValidacionException(CodigosError.ComprobanteInvalido, "El comprobante debe ser una imagen JPG o PNG.");
+        throw new ValidacionException(codigo, $"{sujeto} debe ser una imagen JPG o PNG.");
     }
 
     private static AportacionResponse ARespuesta(Aportacion a) =>

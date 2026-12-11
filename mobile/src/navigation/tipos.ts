@@ -19,6 +19,17 @@ export type TripStackParamList = {
   /** Imagen del comprobante de una aportación (ruta protegida). */
   Comprobante: { ruta: string; titulo: string };
   PaseLista: { viajeId: number };
+  Equipaje: { viajeId: number };
+  /** Hoja para editar, asignar o eliminar un artículo. */
+  ArticuloEquipaje: { viajeId: number; articuloId: number };
+  /** Elegir la ubicación de una actividad (RF-18). Regresa el resultado por appStore. */
+  SelectorUbicacion: { viajeId: number; latitud?: number; longitud?: number; lugar?: string };
+  /** Proponer actividades con IA (RF-23); dia = día abierto en el itinerario ('yyyy-MM-dd'). */
+  ItinerarioIA: { viajeId: number; dia?: string };
+  /** Preguntas y respuestas sobre el viaje con IA (RF-24). */
+  Asistente: { viajeId: number };
+  /** Hoja con el código de invitación y su QR. */
+  Compartir: { viajeId: number };
 };
 
 /** Pestañas principales (MainTabs). */
@@ -34,6 +45,8 @@ export type RootStackParamList = {
   Splash: undefined;
   Login: undefined;
   Registro: undefined;
+  /** Dirección de la API (se puede abrir con o sin sesión). */
+  Servidor: undefined;
   // App
   Main: NavigatorScreenParams<MainTabsParamList>;
   Viaje: NavigatorScreenParams<TripStackParamList>;
@@ -42,6 +55,8 @@ export type RootStackParamList = {
   DetallePlantilla: { id: number };
   /** Ruleta (RF-16); puede abrirse con opciones ya cargadas (p. ej. un empate en una votación). */
   Ruleta: { opciones?: string[] } | undefined;
+  /** Convertidor de monedas (RF-21). Desde un gasto ofrece usar el resultado en pesos. */
+  Convertidor: { monto?: string; desdeGasto?: boolean } | undefined;
   /** Panel de administración (RF-15, solo rol Admin). */
   Admin: undefined;
   FormularioPlantilla: { id?: number } | undefined;

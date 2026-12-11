@@ -2,9 +2,8 @@ import axios, { AxiosError, type AxiosResponse } from 'axios';
 
 import { useAuthStore } from '../store/authStore';
 import { useConexionStore } from '../store/conexionStore';
+import { urlServidor } from '../store/servidorStore';
 import type { ApiResponse } from '../types/api';
-
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 
 /** Error normalizado que reciben las pantallas (código y mensaje de la API). */
 export class ApiError extends Error {
@@ -20,13 +19,14 @@ export class ApiError extends Error {
 }
 
 export const api = axios.create({
-  baseURL: `${API_URL}/api`,
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 });
 
 // 1) Interceptor de petición: agrega el JWT a cada llamada.
 api.interceptors.request.use((config) => {
+  // El servidor se puede cambiar desde la app (pantalla "Servidor"), así que se lee en cada petición.
+  config.baseURL = `${urlServidor()}/api`;
   const { token, soloLectura } = useAuthStore.getState();
   // En la demo ni siquiera se envía (el servidor también lo rechaza).
   if (soloLectura && config.method !== 'get' && !config.url?.startsWith('/auth/')) {

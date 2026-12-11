@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase (RF-19): se sube a EAS como variable de tipo archivo; no va en el repositorio.
+google-services.json

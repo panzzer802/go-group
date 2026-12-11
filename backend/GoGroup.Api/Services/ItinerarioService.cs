@@ -32,6 +32,7 @@ public sealed class ItinerarioService(
     {
         var (viaje, _) = await ExigirIntegranteAsync(viajeId, usuarioId, ct);
         ValidarFechaEnViaje(viaje, req.Fecha!.Value);
+        ValidarUbicacion(req);
 
         var actividad = new Actividad { ViajeId = viajeId, CreadoPorId = usuarioId };
         Aplicar(actividad, req);
@@ -47,6 +48,7 @@ public sealed class ItinerarioService(
         var (viaje, miembro) = await ExigirIntegranteAsync(actividad.ViajeId, usuarioId, ct);
         ExigirCreadorUOrganizador(actividad.CreadoPorId, usuarioId, miembro, "editar esta actividad");
         ValidarFechaEnViaje(viaje, req.Fecha!.Value);
+        ValidarUbicacion(req);
 
         Aplicar(actividad, req);
         await itinerario.GuardarCambiosAsync(ct);
@@ -126,6 +128,13 @@ public sealed class ItinerarioService(
                 $"La fecha debe estar entre {viaje.FechaInicio:dd/MM/yyyy} y {viaje.FechaFin:dd/MM/yyyy}.");
     }
 
+    /// <summary>RF-18: la ubicación es opcional, pero va completa (latitud y longitud) o no va.</summary>
+    private static void ValidarUbicacion(ActividadRequest req)
+    {
+        if (req.Latitud is null != req.Longitud is null)
+            throw new ValidacionException(CodigosError.UbicacionIncompleta, "La ubicación necesita latitud y longitud, o ninguna de las dos.");
+    }
+
     private static void ExigirCreadorUOrganizador(int creadorId, int usuarioId, MiembroViaje miembro, string accion)
     {
         if (creadorId != usuarioId && miembro.RolEnViaje != RolEnViaje.Organizador)
@@ -141,11 +150,13 @@ public sealed class ItinerarioService(
         a.HoraInicio = req.HoraInicio;
         a.Lugar = string.IsNullOrWhiteSpace(req.Lugar) ? null : req.Lugar.Trim();
         a.CostoEstimado = req.CostoEstimado;
+        a.Latitud = req.Latitud is { } lat ? Math.Round(lat, 6) : null;
+        a.Longitud = req.Longitud is { } lon ? Math.Round(lon, 6) : null;
     }
 
     private static ActividadResponse ARespuesta(Actividad a) =>
         new(a.Id, a.ViajeId, a.Titulo, a.Descripcion, a.Fecha, a.HoraInicio, a.Lugar, a.CostoEstimado,
-            a.CreadoPorId, a.CreadoPor?.Nombre ?? string.Empty, a.Notas.Count);
+            a.CreadoPorId, a.CreadoPor?.Nombre ?? string.Empty, a.Notas.Count, a.Latitud, a.Longitud);
 
     private static NotaResponse ARespuesta(Nota n) =>
         new(n.Id, n.ViajeId, n.ActividadId, n.Fecha, n.UsuarioId, n.Usuario?.Nombre ?? string.Empty, n.Contenido, n.FechaCreacion);

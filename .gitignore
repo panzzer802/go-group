@@ -53,3 +53,6 @@ backend/GoGroup.Api/wwwroot/uploads/
 
 # Cuentas de demostración con contraseñas (solo en cada máquina)
 docs/fase-final/CUENTAS_DEMO.md
+
+# Último tipo de cambio descargado (RF-21)
+backend/GoGroup.Api/App_Data/

@@ -12,8 +12,8 @@ import { colores, familias, MAX_ESCALA_LETRA } from '../../theme';
 import type { ViajeResumen } from '../../types/dtos';
 
 /**
- * "Unirme con código": hoja inferior que sube con resorte y se cierra arrastrándola.
- * El campo se enfoca cuando la hoja termina de subir (el teclado ya no la empuja a la mitad).
+ * "Unirme con código": ventana centrada que sube con el teclado (antes era una hoja inferior y
+ * quedaba muy abajo). El campo se enfoca cuando la ventana termina de aparecer.
  * Si el código es inválido, el campo tiembla; al unirse se muestra una confirmación sencilla.
  */
 export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
@@ -43,7 +43,7 @@ export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
   };
 
   return (
-    <HojaInferior onCerrada={() => navigation.goBack()} onAbierta={() => { if (!route.params?.codigo) campo.current?.focus(); }}>
+    <HojaInferior variante="centrada" onCerrada={() => navigation.goBack()} onAbierta={() => { if (!route.params?.codigo) campo.current?.focus(); }}>
       {(cerrar) =>
         viaje ? (
           <Animated.View key="ok" entering={FadeIn.duration(250)} className="items-center">
@@ -79,7 +79,7 @@ export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
                   setCodigo(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
                   setError(null);
                 }}
-                placeholder="MZT8K2"
+                placeholder="Código"
                 placeholderTextColor={colores.texto3}
                 selectionColor={colores.acento}
                 cursorColor={colores.acento}

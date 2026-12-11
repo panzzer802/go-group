@@ -11,7 +11,9 @@ public sealed record ActividadResponse(
     decimal? CostoEstimado,
     int CreadoPorId,
     string CreadoPorNombre,
-    int TotalNotas);
+    int TotalNotas,
+    decimal? Latitud,
+    decimal? Longitud);
 
 public sealed record NotaResponse(
     int Id,

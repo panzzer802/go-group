@@ -57,6 +57,8 @@ export interface ViajeResumen {
   miRol: RolEnViaje;
   /** Progreso de la vaca: integrantes que ya aportaron de un total (null en viajes individuales). */
   vaca: Vaca | null;
+  /** Personas que viajan (1 a 8); 1 en viajes individuales. */
+  numeroPersonas: number;
 }
 
 export interface Vaca {
@@ -87,6 +89,7 @@ export interface ViajePeticion {
   fechaInicio: string;
   fechaFin: string;
   presupuestoPorPersona: number | null;
+  numeroPersonas?: number;
 }
 
 /** Al editar no se cambia el tipo (un viaje grupal con integrantes no puede volverse individual). */
@@ -108,6 +111,9 @@ export interface Actividad {
   creadoPorId: number;
   creadoPorNombre: string;
   totalNotas: number;
+  /** Ubicación para el mapa del día (RF-18); las dos o ninguna. */
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface ActividadPeticion {
@@ -117,6 +123,8 @@ export interface ActividadPeticion {
   horaInicio: string | null;
   lugar: string | null;
   costoEstimado: number | null;
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface Nota {
@@ -224,7 +232,12 @@ export interface PlantillaResumen {
   costoEstimadoPorPersona: number;
   imagenUrl: string | null;
   totalActividades: number;
+  clima: ClimaViaje | null;
+  categoria: CategoriaDestino | null;
 }
+
+export type ClimaViaje = 'Calor' | 'Templado' | 'Frio';
+export type CategoriaDestino = 'Playa' | 'Ciudad' | 'Montana' | 'PuebloMagico' | 'Desierto';
 
 export interface ActividadPlantilla {
   id: number;
@@ -251,6 +264,7 @@ export interface UsarPlantillaPeticion {
   nombre: string | null;
   tipo: TipoViaje;
   fechaInicio: string;
+  numeroPersonas?: number;
 }
 
 export interface OpcionVotacion {
@@ -345,4 +359,88 @@ export interface PlantillaPeticion {
   imagenUrl: string | null;
   activa: boolean;
   actividades: { dia: number; hora: string | null; titulo: string; costoEstimado: number | null }[];
+}
+
+/** Artículo de la lista de equipaje compartida (RF-22). */
+export interface ArticuloEquipaje {
+  id: number;
+  viajeId: number;
+  nombre: string;
+  /** Quién lo lleva; null = sin asignar (siempre en un viaje individual). */
+  asignadoAId: number | null;
+  asignadoANombre: string | null;
+  empacado: boolean;
+  creadoPorId: number;
+  creadoPorNombre: string;
+}
+
+export interface ArticuloEquipajePeticion {
+  nombre: string;
+  asignadoAId: number | null;
+  empacado: boolean;
+}
+
+/** Tipos de cambio (RF-21): cuánto vale 1 MXN en cada moneda (MXN = 1). */
+export interface TiposCambio {
+  base: 'MXN';
+  /** Día del tipo de cambio (yyyy-MM-dd). */
+  fecha: string;
+  /** Cuándo lo descargó el servidor (UTC). */
+  actualizadoEn: string;
+  /** true si no se pudo consultar el del día y es el último guardado. */
+  desactualizado: boolean;
+  tasas: Record<string, number>;
+}
+
+/** Lugar encontrado por nombre (RF-18, Nominatim de OpenStreetMap). */
+export interface Lugar {
+  nombre: string;
+  direccion: string;
+  latitud: number;
+  longitud: number;
+}
+
+// ---------- Itinerario con IA (RF-23) ----------
+
+export type InteresViaje = 'Comida' | 'Playa' | 'Cultura' | 'Aventura' | 'VidaNocturna' | 'Descanso';
+export type RitmoViaje = 'Tranquilo' | 'Normal' | 'Intenso';
+
+export interface ItinerarioIAPeticion {
+  intereses: InteresViaje[];
+  ritmo: RitmoViaje;
+  comentario: string | null;
+  /** Primer día a planear ('yyyy-MM-dd'); se proponen como máximo 7 días. */
+  desde: string | null;
+}
+
+/** Mismos campos que ActividadPeticion: se manda tal cual si el usuario la elige. */
+export type ActividadPropuesta = ActividadPeticion;
+
+export interface DiaPropuesto {
+  fecha: string;
+  actividades: ActividadPropuesta[];
+}
+
+export interface PropuestaItinerario {
+  resumen: string;
+  desde: string;
+  hasta: string;
+  dias: DiaPropuesto[];
+  usosRestantes: number;
+}
+
+/** Usos de la IA que quedan hoy. disponible = false si el servidor no tiene la clave. */
+export interface UsosIA {
+  disponible: boolean;
+  limiteDiario: number;
+  restantesItinerario: number;
+  restantesAsistente: number;
+}
+
+// ---------- Asistente del viaje (RF-24) ----------
+
+export interface RespuestaAsistente {
+  pregunta: string;
+  respuesta: string;
+  usosRestantes: number;
 }

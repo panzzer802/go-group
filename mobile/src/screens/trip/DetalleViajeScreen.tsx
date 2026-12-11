@@ -4,10 +4,12 @@ import {
   EllipsisVertical,
   Lock,
   MapPin,
+  Share2,
   WifiOff,
 } from '../../components/ui/iconos';
 import { useState, type ReactNode } from 'react';
 import { Alert, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, {
   Extrapolation,
   FadeIn,
@@ -21,6 +23,7 @@ import { AvisoPaseLista } from '../../components/trip/AvisoPaseLista';
 import { PestanaGastos } from '../../components/trip/PestanaGastos';
 import { PestanaItinerario } from '../../components/trip/PestanaItinerario';
 import { PestanaMas } from '../../components/trip/PestanaMas';
+import { ResumenViaje } from '../../components/trip/ResumenViaje';
 import { PestanaVotos } from '../../components/trip/PestanaVotos';
 import {
   AvisoDemo,
@@ -28,12 +31,13 @@ import {
   EstadoVacio,
   Fondo,
   PestanasAnimadas,
+  Presionable,
   Skeleton,
   Texto,
   type OpcionPestana,
 } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
-import { clavesViajes, useEliminarViaje, useQuitarMiembro, useViaje } from '../../hooks/useViajes';
+import { clavesViajes, useEliminarViaje, useQuitarMiembro, useTransferirOrganizador, useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
 import { mensajeDeError, type ApiError } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
@@ -55,6 +59,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   const invitado = useAuthStore((s) => s.soloLectura);
   const eliminar = useEliminarViaje();
   const quitar = useQuitarMiembro(id);
+  const transferir = useTransferirOrganizador(id);
   const qc = useQueryClient();
   const [pestana, setPestana] = useState<Pestana>('itinerario');
 
@@ -87,7 +92,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             {titulo ?? ''}
           </Texto>
         </Animated.View>
-        <View className="w-10 items-end">{derecha}</View>
+        <View className="flex-row items-center justify-end gap-1">{derecha}</View>
       </View>
       <Animated.View style={[{ height: 1, backgroundColor: colores.borde }, estiloLinea]} />
     </>
@@ -191,6 +196,28 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
     ]);
   };
 
+  // RF-06: pasar el rol de organizador; después se ofrece salir del viaje.
+  const confirmarOrganizador = (m: Miembro) => {
+    haptica.aviso();
+    Alert.alert('Nuevo organizador', `${m.nombre} será el organizador de "${v.nombre}" y tú quedarás como participante.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Hacer organizador',
+        onPress: () =>
+          transferir.mutate(m.usuarioId, {
+            onSuccess: () => {
+              haptica.exito();
+              Alert.alert('Listo', `${m.nombre} ahora es el organizador. ¿Quieres salir del viaje?`, [
+                { text: 'Quedarme', style: 'cancel' },
+                { text: 'Salir del viaje', style: 'destructive', onPress: confirmarSalir },
+              ]);
+            },
+            onError: (e) => Alert.alert('No se pudo cambiar', mensajeDeError(e)),
+          }),
+      },
+    ]);
+  };
+
   const editarViaje = () => navigation.navigate('FormularioViaje', { id: v.id });
   const irVaca = () => navigation.navigate('Vaca', { viajeId: v.id });
 
@@ -211,16 +238,32 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   };
 
   const menu = (
-    <BotonIcono onPress={abrirMenu} etiqueta="Más opciones">
-      <EllipsisVertical size={20} color={colores.texto} strokeWidth={TRAZO_ICONO} />
-    </BotonIcono>
+    <>
+      {/* Compartir: abre el código de invitación con su QR (solo viajes grupales). */}
+      {grupal && v.codigoInvitacion ? (
+        <Presionable
+          onPress={() => navigation.navigate('Compartir', { viajeId: v.id })}
+          accessibilityRole="button"
+          accessibilityLabel="Compartir el código del viaje"
+          className="h-9 flex-row items-center gap-1.5 rounded-full border border-borde px-3"
+        >
+          <Share2 size={16} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+          <Texto variante="secundario" peso="semibold" className="text-acento">
+            Compartir
+          </Texto>
+        </Presionable>
+      ) : null}
+      <BotonIcono onPress={abrirMenu} etiqueta="Más opciones">
+        <EllipsisVertical size={20} color={colores.texto} strokeWidth={TRAZO_ICONO} />
+      </BotonIcono>
+    </>
   );
 
   return (
     <Fondo>
       {barra(menu, v.nombre)}
 
-      <Animated.ScrollView onScroll={alDesplazar} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pb-12 pt-2">
+      <KeyboardAwareScrollView bottomOffset={32} keyboardShouldPersistTaps="handled" onScroll={alDesplazar} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pb-12 pt-2">
         {/* Encabezado del viaje */}
         <Animated.View entering={entrada()}>
           <Texto variante="etiqueta">{grupal ? 'Viaje grupal' : 'Viaje individual'}</Texto>
@@ -235,6 +278,11 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
           </View>
         </Animated.View>
 
+        {/* Resumen plegable: fechas, personas y presupuesto (por persona × personas = total). */}
+        <View className="mt-4">
+          <ResumenViaje viaje={v} />
+        </View>
+
         {invitado ? (
           <View className="mt-4">
             <AvisoDemo />
@@ -244,7 +292,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
         {/* Pase de lista vigente sin confirmar (RF-13) */}
         {grupal && !invitado ? <AvisoPaseLista viajeId={v.id} /> : null}
 
-        {/* Pestañas: lo primero que se ve; los datos, el código y los integrantes están en "Más". */}
+        {/* Pestañas: lo primero que se ve; integrantes, dinero y ajustes están en "Más"; el código, en "Compartir". */}
         <View className="mt-4">
           <PestanasAnimadas estilo="subrayado" opciones={opciones} valor={pestana} onCambiar={setPestana} />
         </View>
@@ -267,14 +315,17 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onEliminar={confirmarEliminar}
               onSalir={confirmarSalir}
               onQuitar={confirmarQuitar}
-              onRuleta={() => navigation.navigate('Ruleta')}
+              onHacerOrganizador={confirmarOrganizador}
               onVaca={irVaca}
               onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
-              ocupado={eliminar.isPending || quitar.isPending}
+              onEquipaje={() => navigation.navigate('Equipaje', { viajeId: v.id })}
+              onVotaciones={() => navigation.navigate('Votaciones', { viajeId: v.id })}
+              onGastos={() => navigation.navigate('Gastos', { viajeId: v.id })}
+              ocupado={eliminar.isPending || quitar.isPending || transferir.isPending}
             />
           )}
         </Animated.View>
-      </Animated.ScrollView>
+      </KeyboardAwareScrollView>
     </Fondo>
   );
 }

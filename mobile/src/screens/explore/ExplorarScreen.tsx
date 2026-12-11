@@ -1,65 +1,41 @@
-import { memo, useCallback, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { FlatList, RefreshControl, View } from 'react-native';
+
+import { Cuestionario } from '../../components/explore/Cuestionario';
 
 import { EstadoVacio, Fondo, Presionable, SkeletonTarjetaViaje, Texto } from '../../components/ui';
-import { CalendarDays, ChevronRight, Compass, MapPin, Users, WifiOff } from '../../components/ui/iconos';
+import { CalendarDays, ChevronRight, Compass, MapPin, SlidersHorizontal, Users, WifiOff } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
 import { useCatalogo } from '../../hooks/useCatalogo';
 import type { PantallaTab } from '../../navigation/tipos';
 import { colores, TRAZO_ICONO } from '../../theme';
-import type { FiltrosCatalogo, PlantillaResumen } from '../../types/dtos';
+import { ordenarRecomendaciones, SIN_PREFERENCIAS, usePreferenciasStore, type Preferencias } from '../../store/preferenciasStore';
+import type { CategoriaDestino, ClimaViaje, PlantillaResumen } from '../../types/dtos';
 import { pesos } from '../../utils/formato';
 
-interface Opcion<T> {
-  etiqueta: string;
-  valor: T;
+const NOMBRE_CATEGORIA: Record<CategoriaDestino, string> = {
+  Playa: 'Playa',
+  Ciudad: 'Ciudad',
+  Montana: 'Montaña',
+  PuebloMagico: 'Pueblo mágico',
+  Desierto: 'Desierto',
+};
+const NOMBRE_CLIMA: Record<ClimaViaje, string> = { Calor: 'Calor', Templado: 'Templado', Frio: 'Frío' };
+
+/** Resumen corto de lo que se contestó en el cuestionario. */
+function resumenPreferencias(p: Preferencias): string {
+  const partes = [
+    p.personas === null ? null : p.personas === 1 ? 'Solo yo' : `${p.personas} personas`,
+    p.clima ? NOMBRE_CLIMA[p.clima] : null,
+    p.duracion === 'express' ? 'Exprés' : p.duracion === 'finde' ? 'Fin de semana' : p.duracion === 'largo' ? 'Largo' : null,
+    p.presupuesto === null ? null : `hasta ${pesos(p.presupuesto)}`,
+    ...p.intereses.map((i) => NOMBRE_CATEGORIA[i]),
+  ].filter(Boolean);
+  return partes.length ? partes.join(' · ') : 'Sin preferencias: todos los viajes';
 }
 
-const PERSONAS: Opcion<number | undefined>[] = [
-  { etiqueta: 'Todas', valor: undefined },
-  { etiqueta: 'Solo yo', valor: 1 },
-  { etiqueta: '2', valor: 2 },
-  { etiqueta: '4', valor: 4 },
-  { etiqueta: '6', valor: 6 },
-  { etiqueta: '8', valor: 8 },
-];
-
-const DURACIONES: Opcion<Pick<FiltrosCatalogo, 'diasMin' | 'diasMax'>>[] = [
-  { etiqueta: 'Cualquiera', valor: {} },
-  { etiqueta: '1 a 3 días', valor: { diasMax: 3 } },
-  { etiqueta: '4 o 5 días', valor: { diasMin: 4, diasMax: 5 } },
-  { etiqueta: '6 días o más', valor: { diasMin: 6 } },
-];
-
-/** Fila horizontal de chips para un filtro. */
-function FilaChips<T>({ titulo, opciones, activa, onCambiar }: { titulo: string; opciones: Opcion<T>[]; activa: number; onCambiar: (i: number) => void }) {
-  return (
-    <View className="gap-2">
-      <Texto variante="etiqueta">{titulo}</Texto>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {opciones.map((o, i) => (
-          <Presionable
-            key={o.etiqueta}
-            onPress={() => {
-              haptica.seleccion();
-              onCambiar(i);
-            }}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: activa === i }}
-            accessibilityLabel={`${titulo}: ${o.etiqueta}`}
-            className={`rounded-full border px-3.5 py-1.5 ${activa === i ? 'border-acento bg-acento/10' : 'border-borde'}`}
-          >
-            <Texto variante="secundario" className={activa === i ? 'text-acento' : 'text-texto'}>
-              {o.etiqueta}
-            </Texto>
-          </Presionable>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
-const TarjetaPlantilla = memo(function TarjetaPlantilla({ p, onAbrir }: { p: PlantillaResumen; onAbrir: (id: number) => void }) {
+const TarjetaPlantilla = memo(function TarjetaPlantilla({ p, onAbrir, paraTi }: { p: PlantillaResumen; onAbrir: (id: number) => void; paraTi: boolean }) {
   const personas = p.personasMin === p.personasMax ? `${p.personasMin}` : `${p.personasMin} a ${p.personasMax}`;
   return (
     <Presionable
@@ -70,6 +46,25 @@ const TarjetaPlantilla = memo(function TarjetaPlantilla({ p, onAbrir }: { p: Pla
     >
       <View className="flex-row items-start gap-3">
         <View className="min-w-0 flex-1">
+          {paraTi || p.categoria ? (
+            <View className="mb-1.5 flex-row flex-wrap gap-1.5">
+              {paraTi ? (
+                <View className="rounded-full bg-acento/15 px-2 py-0.5">
+                  <Texto variante="secundario" peso="semibold" className="text-acento" style={{ fontSize: 12 }}>
+                    Para ti
+                  </Texto>
+                </View>
+              ) : null}
+              {p.categoria ? (
+                <View className="rounded-full border border-borde px-2 py-0.5">
+                  <Texto variante="secundario" style={{ fontSize: 12 }}>
+                    {NOMBRE_CATEGORIA[p.categoria]}
+                    {p.clima ? ` · ${NOMBRE_CLIMA[p.clima]}` : ''}
+                  </Texto>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           <Texto variante="subtitulo" numberOfLines={2}>
             {p.titulo}
           </Texto>
@@ -103,18 +98,29 @@ function Separador() {
   return <View className="h-3" />;
 }
 
-const clave = (p: PlantillaResumen) => String(p.id);
+type Recomendacion = { p: PlantillaResumen; s: number };
+const clave = (r: Recomendacion) => String(r.p.id);
 
-/** Explorar: catálogo de viajes recomendados (RF-14) con filtros por personas y duración. */
+/**
+ * Explorar: "Viajes recomendados" (RF-14). Al entrar ofrece un mini cuestionario que se puede saltar
+ * (personas, clima, tipo de viaje, presupuesto e intereses); con las respuestas se ordena el catálogo.
+ */
 export function ExplorarScreen({ navigation }: PantallaTab<'Explorar'>) {
-  const [iPersonas, setIPersonas] = useState(0);
-  const [iDuracion, setIDuracion] = useState(0);
   const [refrescando, setRefrescando] = useState(false);
-  const filtros: FiltrosCatalogo = { personas: PERSONAS[iPersonas].valor, ...DURACIONES[iDuracion].valor };
-  const catalogo = useCatalogo(filtros);
+  const catalogo = useCatalogo({});
+  const { preferencias, respondido, guardar, saltar } = usePreferenciasStore();
+  const enfocada = useIsFocused();
+  const [ajustando, setAjustando] = useState(false);
+  const mostrarCuestionario = enfocada && (!respondido || ajustando);
+  const hayPreferencias = resumenPreferencias(preferencias) !== resumenPreferencias(SIN_PREFERENCIAS);
+
+  const lista = useMemo(() => ordenarRecomendaciones(catalogo.data ?? [], preferencias), [catalogo.data, preferencias]);
 
   const abrir = useCallback((id: number) => navigation.navigate('DetallePlantilla', { id }), [navigation]);
-  const renderItem = useCallback(({ item }: { item: PlantillaResumen }) => <TarjetaPlantilla p={item} onAbrir={abrir} />, [abrir]);
+  const renderItem = useCallback(
+    ({ item }: { item: Recomendacion }) => <TarjetaPlantilla p={item.p} onAbrir={abrir} paraTi={hayPreferencias && item.s >= 5} />,
+    [abrir, hayPreferencias],
+  );
 
   const refrescar = async () => {
     setRefrescando(true);
@@ -123,15 +129,31 @@ export function ExplorarScreen({ navigation }: PantallaTab<'Explorar'>) {
   };
 
   const encabezado = (
-    <View className="gap-5 pb-5 pt-4">
+    <View className="gap-4 pb-5 pt-4">
       <View>
-        <Texto variante="display">Explorar</Texto>
+        <Texto variante="display">Viajes recomendados</Texto>
         <Texto variante="secundario" className="mt-1">
-          Viajes recomendados para copiar y adaptar.
+          Planes por México para copiar y adaptar.
         </Texto>
       </View>
-      <FilaChips titulo="Personas" opciones={PERSONAS} activa={iPersonas} onCambiar={setIPersonas} />
-      <FilaChips titulo="Duración" opciones={DURACIONES} activa={iDuracion} onCambiar={setIDuracion} />
+      <Presionable
+        onPress={() => {
+          haptica.seleccion();
+          setAjustando(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Tus preferencias: ${resumenPreferencias(preferencias)}. Toca para cambiarlas.`}
+        className="flex-row items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-3"
+      >
+        <SlidersHorizontal size={18} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+        <View className="min-w-0 flex-1">
+          <Texto variante="etiqueta">Tus preferencias</Texto>
+          <Texto numberOfLines={2}>{resumenPreferencias(preferencias)}</Texto>
+        </View>
+        <Texto variante="secundario" peso="semibold" className="text-acento">
+          Cambiar
+        </Texto>
+      </Presionable>
     </View>
   );
 
@@ -143,24 +165,13 @@ export function ExplorarScreen({ navigation }: PantallaTab<'Explorar'>) {
   ) : catalogo.isError ? (
     <EstadoVacio icono={WifiOff} titulo="No se pudo cargar el catálogo" descripcion={catalogo.error.message} accion={{ titulo: 'Reintentar', onPress: () => catalogo.refetch() }} />
   ) : (
-    <EstadoVacio
-      icono={Compass}
-      titulo="Sin planes con esos filtros"
-      descripcion="Prueba con otro número de personas u otra duración."
-      accion={{
-        titulo: 'Quitar filtros',
-        onPress: () => {
-          setIPersonas(0);
-          setIDuracion(0);
-        },
-      }}
-    />
+    <EstadoVacio icono={Compass} titulo="El catálogo está vacío" descripcion="Pronto habrá viajes recomendados." />
   );
 
   return (
     <Fondo>
       <FlatList
-        data={catalogo.data ?? []}
+        data={lista}
         keyExtractor={clave}
         renderItem={renderItem}
         ItemSeparatorComponent={Separador}
@@ -168,11 +179,24 @@ export function ExplorarScreen({ navigation }: PantallaTab<'Explorar'>) {
         ListEmptyComponent={vacio}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
-        style={{ opacity: catalogo.isPlaceholderData ? 0.6 : 1 }}
         refreshControl={
           <RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[colores.acento]} tintColor={colores.acento} progressBackgroundColor={colores.superficie} />
         }
       />
+      {mostrarCuestionario ? (
+        <Cuestionario
+          visible
+          inicial={preferencias}
+          onListo={(p) => {
+            guardar(p);
+            setAjustando(false);
+          }}
+          onSaltar={() => {
+            if (!respondido) saltar();
+            setAjustando(false);
+          }}
+        />
+      ) : null}
     </Fondo>
   );
 }

@@ -74,6 +74,14 @@ public sealed class ViajesController(IViajeService viajes) : ControllerBase
     public async Task<IActionResult> Miembros(int id, CancellationToken ct) =>
         Ok(ApiResponse.Ok(await viajes.ListarMiembrosAsync(id, User.ObtenerUsuarioId(), ct)));
 
+    /// <summary>RF-06: el organizador pasa su rol a otro integrante y queda como participante.</summary>
+    [HttpPut("{id:int}/organizador")]
+    [ProducesResponseType<ApiResponse<ViajeDetalleResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> TransferirOrganizador(int id, TransferirOrganizadorRequest req, CancellationToken ct) =>
+        Ok(ApiResponse.Ok(await viajes.TransferirOrganizadorAsync(id, req.UsuarioId!.Value, User.ObtenerUsuarioId(), ct)));
+
     /// <summary>Quitar a un integrante (organizador) o salir del viaje (usuarioId = el mío).</summary>
     [HttpDelete("{id:int}/miembros/{usuarioId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

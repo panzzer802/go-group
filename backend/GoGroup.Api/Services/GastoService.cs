@@ -3,6 +3,7 @@ using GoGroup.Api.Common.Exceptions;
 using GoGroup.Api.DTOs.Requests;
 using GoGroup.Api.DTOs.Responses;
 using GoGroup.Api.Models.Entities;
+using GoGroup.Api.Models.Enums;
 using GoGroup.Api.Repositories.Interfaces;
 using GoGroup.Api.Services.Interfaces;
 
@@ -18,7 +19,8 @@ public sealed class GastoService(
     IViajeRepository viajes,
     IMiembroViajeRepository miembros,
     IGastoRepository gastos,
-    TimeProvider reloj) : IGastoService
+    TimeProvider reloj,
+    IAvisosPush? avisos = null) : IGastoService
 {
     public async Task<IReadOnlyList<GastoResponse>> ListarAsync(int viajeId, int usuarioId, CancellationToken ct = default)
     {
@@ -36,7 +38,7 @@ public sealed class GastoService(
 
     public async Task<GastoResponse> CrearAsync(int viajeId, int usuarioId, GastoRequest req, CancellationToken ct = default)
     {
-        await ReglasViaje.ExigirIntegranteAsync(viajes, miembros, viajeId, usuarioId, ct);
+        var (viaje, _) = await ReglasViaje.ExigirIntegranteAsync(viajes, miembros, viajeId, usuarioId, ct);
         var reparto = await ValidarYRepartirAsync(viajeId, req, null, ct);
 
         var gasto = new Gasto
@@ -48,8 +50,16 @@ public sealed class GastoService(
         foreach (var (id, monto) in reparto)
             gasto.Participantes.Add(new GastoParticipante { UsuarioId = id, MontoAsignado = monto });
         await gastos.AgregarAsync(gasto, ct);
+        var guardado = (await gastos.ObtenerAsync(gasto.Id, ct))!;
 
-        return ARespuesta((await gastos.ObtenerAsync(gasto.Id, ct))!);
+        // RF-19: aviso a los participantes, salvo quien lo registró (en un viaje individual no hay a quién).
+        if (viaje.Tipo == TipoViaje.Grupal)
+            avisos?.Encolar(new AvisoPush(viajeId, $"Nuevo gasto · {viaje.Nombre}",
+                $"{guardado.PagadoPor?.Nombre ?? "Alguien"} pagó {gasto.Concepto}: {gasto.Monto.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("es-MX"))}. Revisa cuánto te toca.",
+                new Dictionary<string, string> { ["tipo"] = "gasto", ["viajeId"] = viajeId.ToString(), ["gastoId"] = gasto.Id.ToString() },
+                Excluir: usuarioId, Solo: reparto.Keys.ToList()));
+
+        return ARespuesta(guardado);
     }
 
     public async Task<GastoResponse> EditarAsync(int gastoId, int usuarioId, GastoRequest req, CancellationToken ct = default)

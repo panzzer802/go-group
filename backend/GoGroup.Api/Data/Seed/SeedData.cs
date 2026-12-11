@@ -54,6 +54,8 @@ public static class SeedData
                               "Todos los costos son estimados y pueden variar.",
                 ImagenUrl = null,
                 Activa = true,
+                Clima = ClimaViaje.Calor,
+                Categoria = CategoriaDestino.Playa,
             },
             new PlantillaCatalogo
             {
@@ -68,6 +70,8 @@ public static class SeedData
                               "Costo estimado por persona con tren, hospedaje y entradas. Todos los costos son estimados y pueden variar.",
                 ImagenUrl = null,
                 Activa = true,
+                Clima = ClimaViaje.Templado,
+                Categoria = CategoriaDestino.Montana,
             },
             new PlantillaCatalogo
             {
@@ -82,6 +86,8 @@ public static class SeedData
                               "Costo estimado por persona con hospedaje compartido y Metro/Metrobús. Todos los costos son estimados y pueden variar.",
                 ImagenUrl = null,
                 Activa = true,
+                Clima = ClimaViaje.Templado,
+                Categoria = CategoriaDestino.Ciudad,
             });
 
         mb.Entity<ActividadPlantilla>().HasData(

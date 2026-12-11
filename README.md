@@ -10,11 +10,12 @@ Equipo: Jose Galván Beltrán y Jesús Adrián Isaguirre Ramírez.
 |---|---|
 | `backend/` | API REST en ASP.NET Core (.NET 10), 3 capas, EF Core + SQL Server, pruebas xUnit |
 | `mobile/` | App en React Native con Expo (SDK 58) + TypeScript, NativeWind, Reanimated y lucide (íconos) |
-| `docs/` | Documentación general v1.2, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
+| `docs/` | Documentación general v1.3, resúmenes por semana y de la fase final, prototipos, colecciones de Postman y scripts de verificación |
 
 **Estado:** de los 17 requerimientos funcionales, 13 están completos y 4 a medias (Google, foto de perfil propia,
-varios organizadores y vista de calendario): 49 endpoints, 24 pantallas y 98 casos de prueba xUnit. Pendientes y
-hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
+varios organizadores y vista de calendario). De los 7 nuevos de la v1.3 (RF-18 a RF-24) están hechos RF-22 (lista de
+equipaje), RF-21 (convertidor de monedas), RF-18 (mapa del itinerario), RF-23 (itinerario con IA), RF-24 (asistente del viaje), RF-19 (notificaciones push) y RF-20 (widget de Android).
+En total: 64 endpoints, 32 pantallas y 153 casos de prueba xUnit. Pendientes y hallazgos: `docs/auditoria/AUDITORIA.md`. El detalle por bloque está en `docs/fase-final/RESUMEN.md`.
 
 ---
 
@@ -87,7 +88,14 @@ dotnet user-secrets set "Google:ClientId" "" --project GoGroup.Api
 # Contraseña del administrador semilla (mínimo 12 caracteres con letras y números).
 # Cada máquina (PC y laptop) tiene la suya; la API la aplica al arrancar.
 dotnet user-secrets set "Seed:AdminPassword" "<tu-contraseña-de-admin>" --project GoGroup.Api
+
+# (Opcional) Clave de la API de Anthropic para las funciones con IA (RF-23 y RF-24). Sin ella, la IA responde 503
+# con un mensaje claro y el resto de la app funciona igual. NUNCA va en la app, en appsettings ni en el repositorio.
+dotnet user-secrets set "Anthropic:ApiKey" "<tu-clave-de-anthropic>" --project GoGroup.Api
 ```
+
+**IA (RF-23).** El modelo se cambia en `appsettings.json` (`Anthropic:Model`, por defecto `claude-sonnet-5-5`),
+junto con el tiempo límite (`SegundosLimite`, 60) y los usos por usuario al día (`UsosPorDia`, 5).
 
 **Contraseña del administrador.** No está en el código ni en el repositorio: la API la lee de
 `Seed:AdminPassword` (user-secrets) o de la variable de entorno `Seed__AdminPassword` y, al arrancar,
@@ -127,7 +135,8 @@ dotnet run --project GoGroup.Api --launch-profile https   # https://localhost:70
 
 ```powershell
 cd backend
-dotnet test                                   # 98 casos xUnit (dos usan SQL Server real y se omiten si no está)
+dotnet test                                   # 153 casos xUnit (dos usan SQL Server real y se omiten si no está)
+dotnet test --filter "Categoria!=Integracion" # solo las unitarias (146, segundos; sin SQL Server)
 ```
 
 Con la API encendida (Python 3 y Git Bash):
@@ -138,6 +147,11 @@ python docs/fase-final/verificar-pendientes.py http://localhost:5080          # 
 python docs/fase-final/verificar-catalogo-votaciones.py http://localhost:5080 # 37 casos
 python docs/fase-final/verificar-vaca-pase-admin.py http://localhost:5080     # 57 casos (multipart; admin con GOGROUP_ADMIN_PASSWORD)
 python docs/fase-final/verificar-accesorios.py http://localhost:5080          # 11 casos
+python docs/fase-final/verificar-equipaje.py http://localhost:5080            # 29 casos (RF-22)
+python docs/fase-final/verificar-monedas.py http://localhost:5080             # 8 casos (RF-21; opciones sin internet en el script)
+python docs/fase-final/verificar-mapa.py http://localhost:5080                # 24 casos (RF-18; la búsqueda necesita internet)
+python docs/fase-final/verificar-push.py http://localhost:5080                # 17 casos (RF-19; los avisos de prueba van a Expo)
+python docs/fase-final/verificar-ia.py http://localhost:5080                  # 20 casos sin gastar saldo (RF-23/24); --con-ia: 34, una propuesta y una pregunta reales
 python docs/semana3/verificar-itinerario.py http://localhost:5080             # 13 casos
 bash docs/semana2/verificar-flujo.sh http://localhost:5080                    # flujo de la semana 2 con curl
 python docs/fase-final/verificar-feria.py http://localhost:5080               # 29 casos; córrelo al final y solo
@@ -238,6 +252,42 @@ El botón "Continuar con Google" aparece **deshabilitado** mientras no haya clie
 > El correo y la contraseña sí funcionan en Expo Go.
 
 ---
+
+### 3.5 APK para Android (EAS Build)
+
+El proyecto de EAS es `@panzzer83/go-group` y el paquete es `com.gogroup.app`. El perfil `preview` de
+`mobile/eas.json` genera un APK que se instala directo, sin la Play Store.
+
+```powershell
+cd mobile
+npx eas-cli build -p android --profile preview    # unos 15-20 min; al final da el enlace de descarga
+```
+
+- **IP de la API:** el APK trae la de `EXPO_PUBLIC_API_URL` en el perfil `preview`. Si la laptop cambia de red, se
+  corrige desde la app (**Servidor**, abajo del login o en **Perfil**) sin recompilar. El APK permite HTTP en la red
+  local.
+- **Variables de EAS** (`npx eas-cli env:list --environment preview`), nunca en el repositorio:
+  - `GOOGLE_SERVICES_JSON`: archivo de Firebase para las notificaciones (RF-19). Ya está subido.
+  - `GOOGLE_MAPS_API_KEY`: clave de Google Maps (RF-18). Sin ella, el APK muestra la lista del día en lugar del mapa.
+    Para crearla:
+
+    ```powershell
+    npx eas-cli env:create --name GOOGLE_MAPS_API_KEY --value "<clave>" --environment preview --visibility secret
+    ```
+
+- **Cuenta de servicio de Firebase (FCM V1)**, para que Expo pueda entregar los avisos en Android. Se sube una vez
+  con el menú interactivo:
+
+  ```powershell
+  cd mobile
+  npx eas-cli credentials -p android
+  # preview → Google Service Account → Manage your Google Service Account Key for Push Notifications (FCM V1)
+  # → Set up a Google Service Account Key for Push Notifications (FCM V1) → Upload a new service account key
+  # → escribe la ruta del .json de la cuenta de servicio
+  ```
+
+- **Widget (RF-20):** en el celular, mantener presionada la pantalla de inicio → Widgets → GO-GROUP.
+- En **Expo Go** no hay notificaciones push ni widget; todo lo demás funciona igual.
 
 ## 4. Ramas de Git
 

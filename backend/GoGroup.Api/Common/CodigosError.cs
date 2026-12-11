@@ -67,6 +67,7 @@ public static class CodigosError
     public const string AportacionNoEncontrada = "APORTACION_NO_ENCONTRADA";
     public const string AportacionYaConfirmada = "APORTACION_YA_CONFIRMADA";
     public const string ComprobanteInvalido = "COMPROBANTE_INVALIDO";
+    public const string FotoInvalida = "FOTO_INVALIDA";
     public const string MontoInvalido = "MONTO_INVALIDO";
     public const string SoloQuienAporto = "SOLO_QUIEN_APORTO";
 
@@ -78,4 +79,25 @@ public static class CodigosError
     // Administración (RF-15)
     public const string NoPuedeDesactivarse = "NO_PUEDE_DESACTIVARSE";
     public const string PlantillaInvalida = "PLANTILLA_INVALIDA";
+
+    // Lista de equipaje (RF-22)
+    public const string ArticuloNoEncontrado = "ARTICULO_NO_ENCONTRADO";
+    public const string AsignadoNoEsMiembro = "ASIGNADO_NO_ES_MIEMBRO";
+    public const string EquipajeLleno = "EQUIPAJE_LLENO";
+
+    // Convertidor de monedas (RF-21)
+    public const string TiposCambioNoDisponibles = "TIPOS_CAMBIO_NO_DISPONIBLES";
+
+    // Mapa del itinerario (RF-18)
+    public const string UbicacionIncompleta = "UBICACION_INCOMPLETA";
+    public const string LugaresNoDisponibles = "LUGARES_NO_DISPONIBLES";
+
+    // Funciones con IA (RF-23 y RF-24)
+    public const string LimiteIAAlcanzado = "LIMITE_IA_ALCANZADO";
+    public const string IANoConfigurada = "IA_NO_CONFIGURADA";
+    public const string IANoDisponible = "IA_NO_DISPONIBLE";
+    public const string IARespuestaInvalida = "IA_RESPUESTA_INVALIDA";
+
+    // Notificaciones push (RF-19)
+    public const string TokenPushInvalido = "TOKEN_PUSH_INVALIDO";
 }

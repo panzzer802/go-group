@@ -1,16 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { iconoCategoria } from '../../components/trip/categorias';
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Encabezado, EstadoVacio, Fondo, Presionable, Skeleton, Texto } from '../../components/ui';
-import { Banknote, Check, Lock } from '../../components/ui/iconos';
+import { Banknote, Check, Coins, Lock } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
 import { useGasto, useGuardarGasto } from '../../hooks/useGastos';
 import { useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
 import { CATEGORIAS, gastoSchema, montoANumero, type GastoForm } from '../../schemas/gastoSchemas';
+import { useAppStore } from '../../store/appStore';
 import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro } from '../../types/dtos';
@@ -113,6 +115,15 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
     defaultValues: { concepto: '', monto: '', categoria: 'Comida', pagadoPorId: usuario?.id ?? 0, participantesIds: [] },
   });
 
+  // Monto que regresa del convertidor (RF-21), ya en pesos.
+  const montoConvertido = useAppStore((s) => s.montoConvertido);
+  const usarMonto = useAppStore((s) => s.usarMonto);
+  useEffect(() => {
+    if (montoConvertido === null) return;
+    setValue('monto', montoConvertido, { shouldValidate: true });
+    usarMonto(null);
+  }, [montoConvertido, setValue, usarMonto]);
+
   // Gasto nuevo: por defecto participan todos los integrantes (CU-02, paso 4).
   useEffect(() => {
     if (!esEdicion && miembros.length > 0) setValue('participantesIds', miembros.map((m) => m.usuarioId));
@@ -206,8 +217,7 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
           <EstadoVacio icono={Lock} titulo="Solo lectura" descripcion="Solo quien pagó o el organizador pueden editar este gasto." accion={{ titulo: 'Regresar', onPress: () => navigation.goBack() }} />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
-          <ScrollView contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
+          <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
             <AvisoError mensaje={errorApi} sacudir={intentos} />
 
             <Controller
@@ -216,7 +226,6 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
               render={({ field }) => (
                 <CampoTexto
                   etiqueta="Concepto"
-                  placeholder="Ej. Cena en el malecón"
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
@@ -246,6 +255,17 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
                 />
               )}
             />
+            <Presionable
+              onPress={() => navigation.navigate('Convertidor', { desdeGasto: true, monto: montoValido ? montoTexto.trim() : undefined })}
+              accessibilityRole="button"
+              accessibilityHint="Abre el convertidor y regresa con el monto en pesos"
+              className="-mt-3 flex-row items-center gap-2 self-start"
+            >
+              <Coins size={16} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+              <Texto variante="secundario" className="text-acento">
+                ¿Pagaste en otra moneda? Conviértela
+              </Texto>
+            </Presionable>
 
             <View>
               <Texto variante="etiqueta" className="mb-2">
@@ -338,8 +358,7 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
             ) : null}
 
             <BotonAnimado titulo={esEdicion ? 'Guardar cambios' : 'Guardar gasto'} icono={Check} onPress={enviar} cargando={guardar.isPending} />
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
       )}
     </Fondo>
   );

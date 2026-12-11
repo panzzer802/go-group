@@ -72,6 +72,11 @@ public sealed class MiembroViajeRepository(GoGroupDbContext db) : IMiembroViajeR
 
     public async Task EliminarAsync(MiembroViaje miembro, CancellationToken ct = default)
     {
+        // Lo que llevaba en la lista de equipaje queda sin asignar (RF-22); se guarda junto con la salida.
+        var asignados = await db.ArticulosEquipaje
+            .Where(a => a.ViajeId == miembro.ViajeId && a.AsignadoAId == miembro.UsuarioId)
+            .ToListAsync(ct);
+        foreach (var a in asignados) a.AsignadoAId = null;
         db.MiembrosViaje.Remove(miembro);
         await db.SaveChangesAsync(ct);
     }

@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays, startOfToday } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { FlatList, KeyboardAvoidingView, View } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import {
   AvisoError,
@@ -20,6 +21,7 @@ import {
 import { CalendarDays, Check, Compass, MapPin, User, Users, Wallet, type LucideIcon } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
 import { usePlantilla, useUsarPlantilla } from '../../hooks/useCatalogo';
+import { usePreferenciasStore } from '../../store/preferenciasStore';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { usarPlantillaSchema, type UsarPlantillaForm } from '../../schemas/votacionSchemas';
 import { colores, TRAZO_ICONO } from '../../theme';
@@ -64,7 +66,13 @@ function UsarPlantilla({ plantilla, onCreado }: { plantilla: PlantillaDetalle; o
     (d) => {
       setErrorApi(null);
       usar.mutate(
-        { nombre: d.nombre.trim() || null, tipo: d.tipo, fechaInicio: fechaParaApi(d.fechaInicio) },
+        {
+          nombre: d.nombre.trim() || null,
+          tipo: d.tipo,
+          fechaInicio: fechaParaApi(d.fechaInicio),
+          // Las personas del cuestionario de Explorar, dentro del rango de la plantilla.
+          numeroPersonas: Math.min(plantilla.personasMax, Math.max(plantilla.personasMin, usePreferenciasStore.getState().preferencias.personas ?? plantilla.personasMin)),
+        },
         {
           onSuccess: (viaje) => {
             haptica.exito();

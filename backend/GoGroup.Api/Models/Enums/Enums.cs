@@ -20,3 +20,18 @@ public enum CategoriaGasto { Transporte, Hospedaje, Comida, Actividades, Otros }
 
 /// <summary>Aportaciones.Estado.</summary>
 public enum EstadoAportacion { Pendiente, Confirmada }
+
+/// <summary>UsosIA.Funcion: qué función con IA se usó (RF-23 y RF-24); cada una tiene su límite diario.</summary>
+public enum FuncionIA { Itinerario, Asistente }
+
+/// <summary>Intereses para la propuesta de itinerario con IA (RF-23).</summary>
+public enum InteresViaje { Comida, Playa, Cultura, Aventura, VidaNocturna, Descanso }
+
+/// <summary>Ritmo del itinerario propuesto con IA (RF-23).</summary>
+public enum RitmoViaje { Tranquilo, Normal, Intenso }
+
+/// <summary>PlantillasCatalogo.Clima: para ordenar las recomendaciones de Explorar.</summary>
+public enum ClimaViaje { Calor, Templado, Frio }
+
+/// <summary>PlantillasCatalogo.Categoria: tipo de destino.</summary>
+public enum CategoriaDestino { Playa, Ciudad, Montana, PuebloMagico, Desierto }
