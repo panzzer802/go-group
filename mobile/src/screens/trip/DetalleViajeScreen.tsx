@@ -268,12 +268,9 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onEliminar={confirmarEliminar}
               onSalir={confirmarSalir}
               onQuitar={confirmarQuitar}
-              onRuleta={() => navigation.navigate('Ruleta')}
               onVaca={irVaca}
               onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
               onEquipaje={() => navigation.navigate('Equipaje', { viajeId: v.id })}
-              onConvertidor={() => navigation.navigate('Convertidor')}
-              onAsistente={() => navigation.navigate('Asistente', { viajeId: v.id })}
               ocupado={eliminar.isPending || quitar.isPending}
             />
           )}

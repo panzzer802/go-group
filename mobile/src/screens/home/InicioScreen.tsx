@@ -1,9 +1,10 @@
 import { useIsFocused } from '@react-navigation/native';
 import { KeyRound, Luggage, Plus, WifiOff } from '../../components/ui/iconos';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, useWindowDimensions, View } from 'react-native';
+import { Alert, RefreshControl, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
+import { BurbujaGogo } from '../../components/home/BurbujaGogo';
 import { TarjetaViaje } from '../../components/trip/TarjetaViaje';
 import {
   AvisoDemo, Avatar,
@@ -21,6 +22,7 @@ import type { PantallaTab } from '../../navigation/tipos';
 import { useAuthStore } from '../../store/authStore';
 import { colores, entrada } from '../../theme';
 import type { ViajeResumen } from '../../types/dtos';
+import { proximoViaje } from '../../widget/datosWidget';
 
 const Separador = () => <View className="h-3" />;
 const clave = (v: ViajeResumen) => String(v.id);
@@ -85,6 +87,17 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
   );
 
   const total = viajes.data?.length ?? 0;
+
+  // Gogo responde sobre un viaje: el que está en curso o el próximo; si ya pasaron todos, el primero de la lista.
+  const abrirAsistente = () => {
+    const lista = viajes.data ?? [];
+    const viaje = proximoViaje(lista) ?? lista[0];
+    if (!viaje) {
+      Alert.alert('Gogo necesita un viaje', 'Crea un viaje o únete con un código para preguntarle sobre tu itinerario y tus gastos.');
+      return;
+    }
+    navigation.navigate('Viaje', { screen: 'Asistente', params: { viajeId: viaje.id } });
+  };
 
   const encabezado = (
     <View className="pb-4 pt-2">
@@ -175,6 +188,7 @@ export function InicioScreen({ navigation }: PantallaTab<'Inicio'>) {
           />
         }
       />
+      <BurbujaGogo onAsistente={abrirAsistente} onConvertidor={() => navigation.navigate('Convertidor')} onRuleta={() => navigation.navigate('Ruleta')} />
     </Fondo>
   );
 }

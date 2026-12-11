@@ -5,7 +5,7 @@ import { colores, TRAZO_ICONO } from '../../theme';
 import type { Miembro, ViajeDetalle } from '../../types/dtos';
 import { duracionDias, pesos, rangoFechas } from '../../utils/formato';
 import { Avatar, BotonAnimado, BotonIcono, CodigoQr, Texto } from '../ui';
-import { CalendarDays, Coins, Clock, Dices, LogOut, Luggage, Megaphone, MessageCircleQuestion, Pencil, PiggyBank, Share2, Trash2, UserMinus, Wallet, type LucideIcon } from '../ui/iconos';
+import { CalendarDays, Clock, LogOut, Luggage, Megaphone, Pencil, PiggyBank, Share2, Trash2, UserMinus, Wallet, type LucideIcon } from '../ui/iconos';
 
 const MAX_INTEGRANTES = 8;
 
@@ -82,17 +82,14 @@ interface Props {
   onEliminar: () => void;
   onSalir: () => void;
   onQuitar: (m: Miembro) => void;
-  onRuleta: () => void;
   onVaca: () => void;
   onPaseLista: () => void;
   onEquipaje: () => void;
-  onConvertidor: () => void;
-  onAsistente: () => void;
   ocupado: boolean;
 }
 
 /** Pestaña "Más": herramientas del grupo, datos del viaje, código con QR, integrantes y acciones. */
-export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onRuleta, onVaca, onPaseLista, onEquipaje, onConvertidor, onAsistente, ocupado }: Props) {
+export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuitar, onVaca, onPaseLista, onEquipaje, ocupado }: Props) {
   const soyOrganizador = viaje.miRol === 'Organizador';
   const grupal = viaje.tipo === 'Grupal';
   return (
@@ -105,9 +102,6 @@ export function PestanaMas({ viaje, miId, onEditar, onEliminar, onSalir, onQuita
           </>
         ) : null}
         <BotonAnimado titulo="Lista de equipaje" icono={Luggage} variante="secundario" onPress={onEquipaje} />
-        <BotonAnimado titulo="Convertidor de monedas" icono={Coins} variante="secundario" onPress={onConvertidor} />
-        <BotonAnimado titulo="Asistente del viaje" icono={MessageCircleQuestion} variante="secundario" onPress={onAsistente} />
-        <BotonAnimado titulo="Ruleta para decidir" icono={Dices} variante="secundario" onPress={onRuleta} />
       </View>
 
       <View className="rounded-xl border border-borde bg-superficie px-4">
