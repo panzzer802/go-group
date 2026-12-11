@@ -10,51 +10,48 @@ import { Coins, Dices, X, type LucideIcon } from '../ui/iconos';
 import { Texto } from '../ui/Texto';
 
 const BURBUJA = 64;
-const RADIO = 104;
 /** Alto de la barra de pestañas sin el área segura (TabBarAnimada). */
 const ALTO_BARRA = 62;
-/** Margen de la burbuja respecto a la orilla derecha y a la barra de pestañas. */
 const MARGEN_DERECHA = 20;
 const MARGEN_ABAJO = 16;
+/** Separación vertical entre opciones de la columna. */
+const PASO = 68;
 /**
- * Zona cuadrada (esquina inferior derecha) que contiene el abanico completo. En Android una vista
- * no recibe toques fuera de los límites de su padre, por eso las opciones no pueden salirse de aquí.
+ * Zona de la esquina inferior derecha que contiene la columna completa. En Android una vista no recibe
+ * toques fuera de los límites de su padre, por eso las opciones no pueden salirse de aquí.
  */
-const ZONA = BURBUJA + RADIO + 90;
-/** Centro de la burbuja medido desde la esquina superior izquierda de la zona. */
-const CENTRO_X = ZONA - MARGEN_DERECHA - BURBUJA / 2;
-const CENTRO_Y = ZONA - MARGEN_ABAJO - BURBUJA / 2;
+const ANCHO_ZONA = 280;
+const ALTO_ZONA = MARGEN_ABAJO + BURBUJA + PASO * 3 + 24;
 
 interface Opcion {
   clave: string;
   etiqueta: string;
-  /** Ángulo en grados: 90 = arriba, 180 = a la izquierda. */
-  angulo: number;
   tamano: number;
   icono?: LucideIcon;
   onPress: () => void;
 }
 
-/** Una opción del abanico: sale de la burbuja hacia su ángulo, con un pequeño retraso por orden. */
-function OpcionAbanico({ o, i, p, onElegir }: { o: Opcion; i: number; p: SharedValue<number>; onElegir: (o: Opcion) => void }) {
-  const rad = (o.angulo * Math.PI) / 180;
+/**
+ * Una opción de la columna: sube desde la burbuja hasta su lugar (la primera queda más cerca) con
+ * un pequeño retraso por orden. El círculo queda centrado sobre la burbuja y la etiqueta a su izquierda.
+ */
+function OpcionColumna({ o, i, p, onElegir }: { o: Opcion; i: number; p: SharedValue<number>; onElegir: (o: Opcion) => void }) {
+  const distancia = BURBUJA / 2 + PASO * (i + 1) - PASO / 2 + 6;
   const estilo = useAnimatedStyle(() => {
     const t = interpolate(p.value, [i * 0.12, 0.76 + i * 0.12], [0, 1], Extrapolation.CLAMP);
-    return {
-      opacity: t,
-      transform: [{ translateX: Math.cos(rad) * RADIO * t }, { translateY: -Math.sin(rad) * RADIO * t }, { scale: 0.4 + 0.6 * t }],
-    };
+    return { opacity: t, transform: [{ translateY: -distancia * t }, { scale: 0.5 + 0.5 * t }] };
   });
   const Icono = o.icono;
   return (
-    <Animated.View style={[styles.opcion, { left: CENTRO_X - (o.tamano + 40) / 2, top: CENTRO_Y - o.tamano / 2 }, estilo]}>
-      <Pressable
-        onPress={() => onElegir(o)}
-        accessibilityRole="button"
-        accessibilityLabel={o.etiqueta}
-        hitSlop={6}
-        style={{ alignItems: 'center', width: o.tamano + 40 }}
-      >
+    <Animated.View
+      style={[styles.opcion, { right: MARGEN_DERECHA + (BURBUJA - o.tamano) / 2, bottom: MARGEN_ABAJO + (BURBUJA - o.tamano) / 2 }, estilo]}
+    >
+      <Pressable onPress={() => onElegir(o)} accessibilityRole="button" accessibilityLabel={o.etiqueta} hitSlop={6} style={styles.fila}>
+        <View style={styles.etiqueta}>
+          <Texto peso="semibold" style={{ fontSize: 13 }} numberOfLines={1}>
+            {o.etiqueta}
+          </Texto>
+        </View>
         {Icono ? (
           <View style={[styles.circulo, { width: o.tamano, height: o.tamano, borderRadius: o.tamano / 2 }]}>
             <Icono size={22} color={colores.texto} strokeWidth={TRAZO_ICONO} />
@@ -62,9 +59,6 @@ function OpcionAbanico({ o, i, p, onElegir }: { o: Opcion; i: number; p: SharedV
         ) : (
           <Gogo tamano={o.tamano} />
         )}
-        <Texto variante="secundario" className="mt-1 text-texto" style={{ fontSize: 12 }} numberOfLines={1}>
-          {o.etiqueta}
-        </Texto>
       </Pressable>
     </Animated.View>
   );
@@ -77,8 +71,8 @@ interface Props {
 }
 
 /**
- * Burbuja flotante de Inicio con Gogo. Al tocarla se abren en abanico el Asistente (el más grande),
- * el Convertidor y la Ruleta; se cierra al tocar fuera, al elegir una opción o con "atrás".
+ * Burbuja flotante de Inicio con Gogo. Al tocarla salen hacia arriba, en columna, el Asistente (el más
+ * grande), el Convertidor y la Ruleta; se cierra al tocar fuera, al elegir una opción o con "atrás".
  */
 export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
   const { bottom } = useSafeAreaInsets();
@@ -99,9 +93,9 @@ export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
   }, [abierta]);
 
   const opciones: Opcion[] = [
-    { clave: 'asistente', etiqueta: NOMBRE_MASCOTA, angulo: 95, tamano: 60, onPress: onAsistente },
-    { clave: 'convertidor', etiqueta: 'Convertidor', angulo: 137, tamano: 48, icono: Coins, onPress: onConvertidor },
-    { clave: 'ruleta', etiqueta: 'Ruleta', angulo: 178, tamano: 48, icono: Dices, onPress: onRuleta },
+    { clave: 'asistente', etiqueta: `Asistente ${NOMBRE_MASCOTA}`, tamano: 56, onPress: onAsistente },
+    { clave: 'convertidor', etiqueta: 'Convertidor', tamano: 48, icono: Coins, onPress: onConvertidor },
+    { clave: 'ruleta', etiqueta: 'Ruleta', tamano: 48, icono: Dices, onPress: onRuleta },
   ];
 
   const elegir = (o: Opcion) => {
@@ -123,7 +117,7 @@ export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
       <View style={[styles.zona, { bottom: ALTO_BARRA + Math.max(bottom, 8) }]} pointerEvents="box-none">
         <View style={StyleSheet.absoluteFill} pointerEvents={abierta ? 'box-none' : 'none'}>
           {opciones.map((o, i) => (
-            <OpcionAbanico key={o.clave} o={o} i={i} p={p} onElegir={elegir} />
+            <OpcionColumna key={o.clave} o={o} i={i} p={p} onElegir={elegir} />
           ))}
         </View>
         <Pressable
@@ -150,7 +144,7 @@ export function BurbujaGogo({ onAsistente, onConvertidor, onRuleta }: Props) {
 }
 
 const styles = StyleSheet.create({
-  zona: { position: 'absolute', right: 0, width: ZONA, height: ZONA },
+  zona: { position: 'absolute', right: 0, width: ANCHO_ZONA, height: ALTO_ZONA },
   burbuja: {
     position: 'absolute',
     right: MARGEN_DERECHA,
@@ -170,5 +164,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   opcion: { position: 'absolute' },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  etiqueta: {
+    backgroundColor: colores.superficie,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colores.borde,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
   circulo: { backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.borde, alignItems: 'center', justifyContent: 'center' },
 });

@@ -4,8 +4,8 @@ import { es } from 'date-fns/locale';
 import { MapPin, Pencil, User, Users, Wallet } from '../../components/ui/iconos';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
-import { View } from 'react-native';
-import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, {
   FadeInLeft,
   FadeInRight,
@@ -209,7 +209,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
           <Skeleton alto={48} />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="px-5 pb-6 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
             <Animated.View key={paso} entering={entradaPaso} exiting={FadeOut.duration(120)} className="gap-5">
               <View>

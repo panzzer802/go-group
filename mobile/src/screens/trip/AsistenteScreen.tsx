@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { FlatList, ScrollView, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { FlatList, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -133,7 +132,7 @@ export function AsistenteScreen({ navigation, route }: PantallaViaje<'Asistente'
           })}
         </ScrollView>
       ) : null}
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <FlatList
           data={consultas}
           keyExtractor={(c) => String(c.id)}
