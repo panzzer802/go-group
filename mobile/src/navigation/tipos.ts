@@ -28,6 +28,8 @@ export type TripStackParamList = {
   ItinerarioIA: { viajeId: number; dia?: string };
   /** Preguntas y respuestas sobre el viaje con IA (RF-24). */
   Asistente: { viajeId: number };
+  /** Hoja con el código de invitación y su QR. */
+  Compartir: { viajeId: number };
 };
 
 /** Pestañas principales (MainTabs). */

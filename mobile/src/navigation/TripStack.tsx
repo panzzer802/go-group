@@ -1,6 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { ArticuloEquipajeScreen } from '../screens/trip/ArticuloEquipajeScreen';
+import { CompartirScreen } from '../screens/trip/CompartirScreen';
 import { AsistenteScreen } from '../screens/trip/AsistenteScreen';
 import { BalanceScreen } from '../screens/trip/BalanceScreen';
 import { ComprobanteScreen } from '../screens/trip/ComprobanteScreen';
@@ -46,6 +47,11 @@ export function TripStack() {
       <Stack.Screen
         name="ArticuloEquipaje"
         component={ArticuloEquipajeScreen}
+        options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }}
+      />
+      <Stack.Screen
+        name="Compartir"
+        component={CompartirScreen}
         options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }}
       />
       <Stack.Screen

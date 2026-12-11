@@ -4,6 +4,7 @@ import {
   EllipsisVertical,
   Lock,
   MapPin,
+  Share2,
   WifiOff,
 } from '../../components/ui/iconos';
 import { useState, type ReactNode } from 'react';
@@ -29,6 +30,7 @@ import {
   EstadoVacio,
   Fondo,
   PestanasAnimadas,
+  Presionable,
   Skeleton,
   Texto,
   type OpcionPestana,
@@ -88,7 +90,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             {titulo ?? ''}
           </Texto>
         </Animated.View>
-        <View className="w-10 items-end">{derecha}</View>
+        <View className="flex-row items-center justify-end gap-1">{derecha}</View>
       </View>
       <Animated.View style={[{ height: 1, backgroundColor: colores.borde }, estiloLinea]} />
     </>
@@ -212,9 +214,25 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
   };
 
   const menu = (
-    <BotonIcono onPress={abrirMenu} etiqueta="Más opciones">
-      <EllipsisVertical size={20} color={colores.texto} strokeWidth={TRAZO_ICONO} />
-    </BotonIcono>
+    <>
+      {/* Compartir: abre el código de invitación con su QR (solo viajes grupales). */}
+      {grupal && v.codigoInvitacion ? (
+        <Presionable
+          onPress={() => navigation.navigate('Compartir', { viajeId: v.id })}
+          accessibilityRole="button"
+          accessibilityLabel="Compartir el código del viaje"
+          className="h-9 flex-row items-center gap-1.5 rounded-full border border-borde px-3"
+        >
+          <Share2 size={16} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+          <Texto variante="secundario" peso="semibold" className="text-acento">
+            Compartir
+          </Texto>
+        </Presionable>
+      ) : null}
+      <BotonIcono onPress={abrirMenu} etiqueta="Más opciones">
+        <EllipsisVertical size={20} color={colores.texto} strokeWidth={TRAZO_ICONO} />
+      </BotonIcono>
+    </>
   );
 
   return (
@@ -245,7 +263,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
         {/* Pase de lista vigente sin confirmar (RF-13) */}
         {grupal && !invitado ? <AvisoPaseLista viajeId={v.id} /> : null}
 
-        {/* Pestañas: lo primero que se ve; los datos, el código y los integrantes están en "Más". */}
+        {/* Pestañas: lo primero que se ve; integrantes, dinero y ajustes están en "Más"; el código, en "Compartir". */}
         <View className="mt-4">
           <PestanasAnimadas estilo="subrayado" opciones={opciones} valor={pestana} onCambiar={setPestana} />
         </View>
@@ -271,6 +289,8 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
               onVaca={irVaca}
               onPaseLista={() => navigation.navigate('PaseLista', { viajeId: v.id })}
               onEquipaje={() => navigation.navigate('Equipaje', { viajeId: v.id })}
+              onVotaciones={() => navigation.navigate('Votaciones', { viajeId: v.id })}
+              onGastos={() => navigation.navigate('Gastos', { viajeId: v.id })}
               ocupado={eliminar.isPending || quitar.isPending}
             />
           )}
