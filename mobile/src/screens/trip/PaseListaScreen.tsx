@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, FlatList, KeyboardAvoidingView, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Encabezado, EstadoVacio, Fondo, Skeleton, Texto } from '../../components/ui';
 import { Hand, Megaphone, UserCheck, WifiOff } from '../../components/ui/iconos';
@@ -52,7 +53,7 @@ function LanzarPase({ viajeId, hayActivo }: { viajeId: number; hayActivo: boolea
         control={control}
         name="mensaje"
         render={({ field }) => (
-          <CampoTexto etiqueta="Mensaje (opcional)" placeholder="¿Ya están todos?" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.mensaje?.message} maxLength={120} />
+          <CampoTexto etiqueta="Mensaje (opcional)" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.mensaje?.message} maxLength={120} />
         )}
       />
       <AvisoError mensaje={errorApi} />

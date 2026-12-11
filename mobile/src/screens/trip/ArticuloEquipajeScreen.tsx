@@ -72,7 +72,7 @@ function Formulario({ a, miembros, grupal, cerrar, viajeId }: { a: ArticuloEquip
   };
 
   return (
-    <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView style={{ maxHeight: 520, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <Texto variante="titulo" className="mb-4">
         Editar artículo
       </Texto>

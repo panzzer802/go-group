@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MapPin, Pencil, User, Users, Wallet } from '../../components/ui/iconos';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, {
   FadeInLeft,
   FadeInRight,
@@ -76,7 +77,8 @@ function FilaResumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 /**
  * Crear o editar un viaje en 3 pasos. Cada paso entra con un desvanecimiento y un pequeño
  * desplazamiento lateral (hacia la izquierda al avanzar, hacia la derecha al regresar).
- * KeyboardAvoidingView con "padding" en ambas plataformas: los botones quedan siempre
+ * KeyboardAvoidingView (keyboard-controller) deja los botones arriba del teclado y el scroll
+ * sigue al campo enfocado. Los botones quedan siempre
  * arriba del teclado (Android usa edge-to-edge y la ventana ya no se encoge sola).
  */
 export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'FormularioViaje'>) {
@@ -200,7 +202,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
         </View>
       ) : (
         <KeyboardAvoidingView behavior="padding" className="flex-1">
-          <ScrollView contentContainerClassName="px-5 pb-6 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
+          <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="px-5 pb-6 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
             <Animated.View key={paso} entering={entradaPaso} exiting={FadeOut.duration(120)} className="gap-5">
               <View>
                 <Texto variante="titulo">{PASOS[paso].titulo}</Texto>
@@ -217,7 +219,6 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     render={({ field }) => (
                       <CampoTexto
                         etiqueta="Nombre del viaje"
-                        placeholder="Ej. Mazatlán con la banda"
                         value={field.value}
                         onChangeText={field.onChange}
                         onBlur={field.onBlur}
@@ -234,7 +235,6 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     render={({ field }) => (
                       <CampoTexto
                         etiqueta="Destino"
-                        placeholder="Ej. Mazatlán, Sinaloa"
                         value={field.value}
                         onChangeText={field.onChange}
                         onBlur={field.onBlur}
@@ -304,7 +304,6 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     render={({ field }) => (
                       <CampoTexto
                         etiqueta={valores.tipo === 'Grupal' ? 'Presupuesto por persona (MXN)' : 'Presupuesto (MXN)'}
-                        placeholder="Ej. 3500"
                         keyboardType="decimal-pad"
                         value={field.value}
                         onChangeText={(t) => field.onChange(t.replace(',', '.'))}
@@ -333,7 +332,7 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                 </>
               )}
             </Animated.View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           <View className="flex-row gap-3 border-t border-borde px-5 pt-3" style={{ paddingBottom: Math.max(bottom, 12) }}>
             {paso > 0 ? (

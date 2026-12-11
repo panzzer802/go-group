@@ -109,7 +109,7 @@ export function NotasScreen({ navigation, route }: PantallaViaje<'Notas'>) {
           data={notas.data}
           keyExtractor={clave}
           renderItem={renderItem}
-          style={{ maxHeight: 320 }}
+          style={{ maxHeight: 320, flexGrow: 0, flexShrink: 1 }}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <Texto variante="secundario">

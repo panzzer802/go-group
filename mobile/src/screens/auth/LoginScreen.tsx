@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { AvisoError, BotonAnimado, CampoTexto, Fondo, Planeta, Texto } from '../../components/ui';
@@ -13,6 +14,7 @@ import type { PantallaRaiz } from '../../navigation/tipos';
 import { loginSchema, type LoginForm } from '../../schemas/authSchemas';
 import { useServidorStore } from '../../store/servidorStore';
 import { entrada } from '../../theme';
+import { GOOGLE_CONFIGURADO } from '../../hooks/useGoogleAuth';
 import { BotonGoogle } from './BotonGoogle';
 import { Logo } from './Logo';
 
@@ -34,7 +36,7 @@ function useTecladoAbierto() {
  * Inicio de sesión. Arriba, el planeta (el mismo de la Splash y de Inicio, así la entrada se
  * siente continua) con el logo; abajo, el formulario dentro de una tarjeta. Con el teclado
  * abierto el planeta se desvanece y se desmonta: deja espacio en pantallas de 5" y su reloj de
- * animación se detiene. KeyboardAvoidingView con "padding" en ambas plataformas.
+ * animación se detiene. KeyboardAwareScrollView desplaza la pantalla al campo enfocado.
  */
 export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   const login = useLogin();
@@ -71,8 +73,7 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
 
   return (
     <Fondo bordes={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-6" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="flex-grow justify-center px-5 py-6" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Planeta y logo */}
           <View className="items-center">
             {!teclado ? (
@@ -107,7 +108,6 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
               render={({ field }) => (
                 <CampoTexto
                   etiqueta="Correo"
-                  placeholder="tu@correo.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="email"
@@ -131,7 +131,6 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
                 <CampoTexto
                   ref={refPassword}
                   etiqueta="Contraseña"
-                  placeholder="Tu contraseña"
                   esPassword
                   autoComplete="current-password"
                   textContentType="password"
@@ -149,18 +148,23 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
 
             <BotonAnimado titulo="Iniciar sesión" onPress={enviar} cargando={login.isPending} className="mt-1" />
 
-            <View className="flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-borde" />
-              <Texto variante="secundario">o</Texto>
-              <View className="h-px flex-1 bg-borde" />
-            </View>
+            {/* Google se oculta por completo (botón, separador y aviso) mientras no esté configurado. */}
+            {GOOGLE_CONFIGURADO ? (
+              <>
+                <View className="flex-row items-center gap-3">
+                  <View className="h-px flex-1 bg-borde" />
+                  <Texto variante="secundario">o</Texto>
+                  <View className="h-px flex-1 bg-borde" />
+                </View>
 
-            <BotonGoogle
-              onError={(m) => {
-                setErrorApi(m);
-                setIntentos((n) => n + 1);
-              }}
-            />
+                <BotonGoogle
+                  onError={(m) => {
+                    setErrorApi(m);
+                    setIntentos((n) => n + 1);
+                  }}
+                />
+              </>
+            ) : null}
           </Animated.View>
 
           <BotonAnimado
@@ -201,8 +205,7 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
               Servidor: {servidor.replace(/^https?:\/\//, '') || 'sin configurar'}
             </Texto>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }

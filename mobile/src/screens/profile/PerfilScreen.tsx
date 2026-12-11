@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, LogOut, Server, ShieldCheck, User } from '../../components/ui/iconos';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Fondo, Presionable, Texto } from '../../components/ui';
@@ -87,8 +88,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
 
   return (
     <Fondo>
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="px-5 pb-32 pt-4" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="px-5 pb-32 pt-4" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Animated.View entering={entrada()}>
             <Texto variante="display">Perfil</Texto>
           </Animated.View>
@@ -186,8 +186,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
           <Texto variante="secundario" className="mt-8 text-center text-texto-3">
             GO-GROUP v1.0.0
           </Texto>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }

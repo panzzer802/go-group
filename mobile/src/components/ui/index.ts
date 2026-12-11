@@ -12,6 +12,7 @@ export { CampoTexto } from './CampoTexto';
 export { CodigoQr } from './CodigoQr';
 export { Encabezado } from './Encabezado';
 export { EstadoVacio } from './EstadoVacio';
+export { Estrellas } from './Estrellas';
 export { Fondo } from './Fondo';
 export { HojaInferior } from './HojaInferior';
 export { PestanasAnimadas, type OpcionPestana } from './PestanasAnimadas';

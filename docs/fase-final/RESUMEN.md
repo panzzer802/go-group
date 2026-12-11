@@ -1600,3 +1600,33 @@ Rama `feature/rf20-widget`.
 |---|---|---|---|
 | 1 | 1.7 RF-20 | El widget muestra el viaje **en curso** si lo hay; si no, el próximo. | Durante el viaje es lo más útil. |
 | 2 | 1.7 RF-20 | Se actualiza al abrir la app y cada 30 min con lo último guardado; no consulta la API por su cuenta. | El widget no tiene sesión propia, y así no gasta batería ni datos. |
+
+## Diseño para la feria (solo app)
+
+Rama `feature/diseno-feria`. No se tocó el backend ni la base de datos.
+
+### Qué se hizo
+
+1. **Teclado:** `react-native-keyboard-controller` (viene en Expo Go SDK 58). Todos los formularios usan
+   `KeyboardAwareScrollView`, que desplaza la pantalla hasta el campo enfocado; el detalle del viaje también
+   (formulario de actividad). Hojas inferiores y pantallas con barra de escribir usan su `KeyboardAvoidingView`,
+   que sí funciona con edge-to-edge en Android.
+2. **Modales:** "Unirme con código" es ahora una ventana centrada que sube con el teclado. Las hojas inferiores se
+   encogen sin salirse por arriba cuando el teclado deja poco espacio.
+3. **Campos:** sin ejemplos ("Ej. Mazatlán…"); solo la etiqueta.
+4. **Inicio y carga:** fondo negro con estrellas (90 fijas en un SVG y 10 que parpadean), planeta más grande
+   con giro y avión. Sin los textos "Organiza tu próximo viaje…" ni el lema de la carga.
+5. **Burbuja de Gogo** en Inicio: abanico con Asistente, Convertidor y Ruleta. Esas opciones salen de "Más".
+6. **Gogo**, el zorro de los avatares, es la mascota del asistente y aparece como quien responde.
+7. **"Más" en secciones** (Grupo, Dinero, Viaje) y botón **Compartir** arriba del viaje con el código y el QR.
+8. **Itinerario:** días plegables, "Planeador IA" arriba y la ubicación en el mapa con su etiqueta y "Opcional".
+9. "Continuar con Google" se oculta mientras no haya client ID.
+
+### Cambios respecto al documento general v1.3
+
+| # | Sección | Cambio | Por qué |
+|---|---|---|---|
+| 1 | 1.7 RF-24 | El asistente se abre desde la burbuja de Inicio con el viaje en curso o el próximo, y arriba se puede cambiar de viaje. Ya no está en "Más". | Lo pidió el equipo para la feria; es lo más sencillo sin elegir viaje antes. |
+| 2 | 1.7 RF-23 | "Proponer con IA" se llama "Planeador IA" y está arriba del itinerario, no en cada día. | Diseño para la feria. |
+| 3 | Diseño | Se quedan los textos de ayuda que no son ejemplos ("Opcional", "Mínimo 8, con letras y números", "Buscar…", "Escribe una nota"). | No son ejemplos y ayudan a llenar el campo. |
+| 4 | Diseño | El código de invitación y el QR ya no están en "Más": se abren con "Compartir". | Para que "Más" no quede amontonado. |

@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, ScrollView, Switch, View } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { AvisoError, BotonAnimado, BotonIcono, CampoHora, CampoTexto, Encabezado, Fondo, Skeleton, Texto } from '../../components/ui';
 import { Check, Plus, Trash2, X } from '../../components/ui/iconos';
@@ -144,8 +145,7 @@ export function FormularioPlantillaScreen({ navigation, route }: PantallaRaiz<'F
           <Skeleton alto={120} redondeo={12} />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
-          <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-4" keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="gap-5 px-5 pb-10 pt-4" keyboardShouldPersistTaps="handled">
             <AvisoError mensaje={errorApi} sacudir={intentos} />
             {campo('titulo', 'Título', { placeholder: 'Mazatlán playero con la banda', maxLength: 100 })}
             {campo('destino', 'Destino', { placeholder: 'Mazatlán, Sinaloa', maxLength: 120 })}
@@ -201,7 +201,7 @@ export function FormularioPlantillaScreen({ navigation, route }: PantallaRaiz<'F
                     control={control}
                     name={`actividades.${i}.titulo`}
                     render={({ field }) => (
-                      <CampoTexto etiqueta="Actividad" placeholder="Subida al Faro" value={field.value} onChangeText={field.onChange} maxLength={100} error={errors.actividades?.[i]?.titulo?.message} />
+                      <CampoTexto etiqueta="Actividad" value={field.value} onChangeText={field.onChange} maxLength={100} error={errors.actividades?.[i]?.titulo?.message} />
                     )}
                   />
                   <Controller
@@ -224,8 +224,7 @@ export function FormularioPlantillaScreen({ navigation, route }: PantallaRaiz<'F
 
             <BotonAnimado titulo={esEdicion ? 'Guardar cambios' : 'Crear plantilla'} icono={Check} onPress={enviar} cargando={guardar.isPending} />
             {esEdicion ? <BotonAnimado titulo="Eliminar plantilla" icono={Trash2} variante="peligro" onPress={confirmarEliminar} cargando={eliminar.isPending} /> : null}
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
       )}
     </Fondo>
   );

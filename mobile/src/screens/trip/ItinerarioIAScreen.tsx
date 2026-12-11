@@ -3,7 +3,8 @@ import { addDays, format, min as fechaMinima } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, FlatList, ScrollView, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -315,7 +316,7 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
 
   return (
     <Fondo>
-      <Encabezado titulo="Itinerario con IA" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
+      <Encabezado titulo="Planeador IA" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
       {proponer.isPending ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} className="flex-1 px-5 pt-2" accessibilityLiveRegion="polite">
           <View className="flex-row items-center gap-3">
@@ -336,7 +337,7 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
           </View>
         </Animated.View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(bottom, 16) + 8 }} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(bottom, 16) + 8 }} keyboardShouldPersistTaps="handled">
           <View className="rounded-xl border border-borde bg-superficie px-4 py-2">
             {v && rango ? (
               <>
@@ -405,7 +406,6 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
               render={({ field }) => (
                 <CampoTexto
                   etiqueta="Algo más (opcional)"
-                  placeholder="Ej.: vamos con niños, sin mariscos, queremos ver el atardecer"
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
@@ -436,7 +436,7 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
                 : ' '}
           </Texto>
           <BotonAnimado titulo="Generar propuesta" icono={Sparkles} onPress={generar} deshabilitado={!rango || noDisponible || sinUsos} className="mt-3" />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
     </Fondo>
   );

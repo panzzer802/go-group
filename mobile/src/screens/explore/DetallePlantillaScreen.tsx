@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays, startOfToday } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { FlatList, KeyboardAvoidingView, View } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import {
   AvisoError,

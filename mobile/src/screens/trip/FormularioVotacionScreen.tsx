@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { AvisoError, BotonAnimado, BotonIcono, CampoTexto, Encabezado, Fondo, Texto } from '../../components/ui';
 import { Check, Plus, X } from '../../components/ui/iconos';
@@ -56,14 +57,13 @@ export function FormularioVotacionScreen({ navigation, route }: PantallaViaje<'F
   return (
     <Fondo>
       <Encabezado titulo="Nueva votación" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled">
           <AvisoError mensaje={errorApi} sacudir={intentos} />
           <Controller
             control={control}
             name="pregunta"
             render={({ field }) => (
-              <CampoTexto etiqueta="Pregunta" placeholder="¿A dónde cenamos hoy?" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.pregunta?.message} sacudir={intentos} maxLength={150} autoFocus />
+              <CampoTexto etiqueta="Pregunta" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.pregunta?.message} sacudir={intentos} maxLength={150} autoFocus />
             )}
           />
 
@@ -78,7 +78,7 @@ export function FormularioVotacionScreen({ navigation, route }: PantallaViaje<'F
                     control={control}
                     name={`opciones.${i}.texto`}
                     render={({ field }) => (
-                      <CampoTexto etiqueta={`Opción ${i + 1}`} placeholder={i === 0 ? 'Tacos' : i === 1 ? 'Mariscos' : 'Otra opción'} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.opciones?.[i]?.texto?.message} maxLength={100} />
+                      <CampoTexto etiqueta={`Opción ${i + 1}`} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.opciones?.[i]?.texto?.message} maxLength={100} />
                     )}
                   />
                 </View>
@@ -102,8 +102,7 @@ export function FormularioVotacionScreen({ navigation, route }: PantallaViaje<'F
           </View>
 
           <BotonAnimado titulo="Crear votación" icono={Check} onPress={enviar} cargando={crear.isPending} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }

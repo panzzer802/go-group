@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Image, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { AvisoError, BotonAnimado, CampoTexto, Encabezado, Fondo, Presionable, Texto } from '../../components/ui';
 import { Banknote, Check, ImagePlus } from '../../components/ui/iconos';
@@ -79,8 +80,7 @@ export function FormularioAportacionScreen({ navigation, route }: PantallaViaje<
   return (
     <Fondo>
       <Encabezado titulo="Mi aportación" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled">
           <AvisoError mensaje={errorApi} sacudir={intentos} />
           <Controller
             control={control}
@@ -123,8 +123,7 @@ export function FormularioAportacionScreen({ navigation, route }: PantallaViaje<
             GO-GROUP no mueve dinero: solo registra que aportaste. El organizador confirmará tu aportación al revisar el comprobante.
           </Texto>
           <BotonAnimado titulo="Enviar aportación" icono={Check} onPress={enviar} cargando={registrar.isPending} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }
