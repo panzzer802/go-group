@@ -107,7 +107,6 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
               render={({ field }) => (
                 <CampoTexto
                   etiqueta="Correo"
-                  placeholder="tu@correo.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="email"
@@ -131,7 +130,6 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
                 <CampoTexto
                   ref={refPassword}
                   etiqueta="Contraseña"
-                  placeholder="Tu contraseña"
                   esPassword
                   autoComplete="current-password"
                   textContentType="password"

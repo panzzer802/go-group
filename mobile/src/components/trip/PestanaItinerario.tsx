@@ -161,7 +161,7 @@ function FormularioActividad({
         control={control}
         name="titulo"
         render={({ field }) => (
-          <CampoTexto etiqueta="Título" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} placeholder="Playa Olas Altas" maxLength={100} error={errors.titulo?.message} sacudir={intentos} />
+          <CampoTexto etiqueta="Título" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} maxLength={100} error={errors.titulo?.message} sacudir={intentos} />
         )}
       />
       {actividad ? (
@@ -195,7 +195,7 @@ function FormularioActividad({
         control={control}
         name="lugar"
         render={({ field }) => (
-          <CampoTexto etiqueta="Lugar" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} placeholder="Malecón" icono={MapPin} maxLength={150} error={errors.lugar?.message} />
+          <CampoTexto etiqueta="Lugar" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} icono={MapPin} maxLength={150} error={errors.lugar?.message} />
         )}
       />
       <Presionable

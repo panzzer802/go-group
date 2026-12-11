@@ -68,7 +68,6 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                 render={({ field }) => (
                   <CampoTexto
                     etiqueta="Nombre"
-                    placeholder="¿Cómo te llamas?"
                     autoComplete="name"
                     returnKeyType="next"
                     onSubmitEditing={() => refCorreo.current?.focus()}
@@ -89,7 +88,6 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                   <CampoTexto
                     ref={refCorreo}
                     etiqueta="Correo"
-                    placeholder="tu@correo.com"
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoComplete="email"
@@ -134,7 +132,6 @@ export function RegistroScreen({ navigation }: PantallaRaiz<'Registro'>) {
                   <CampoTexto
                     ref={refConfirmar}
                     etiqueta="Confirmar contraseña"
-                    placeholder="Repite tu contraseña"
                     esPassword
                     returnKeyType="go"
                     onSubmitEditing={() => enviar()}

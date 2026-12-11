@@ -109,7 +109,6 @@ export function ServidorScreen({ navigation }: PantallaRaiz<'Servidor'>) {
                 setError(undefined);
                 setPrueba(null);
               }}
-              placeholder="http://192.168.1.10:5080"
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"

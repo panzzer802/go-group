@@ -219,7 +219,6 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     render={({ field }) => (
                       <CampoTexto
                         etiqueta="Nombre del viaje"
-                        placeholder="Ej. Mazatlán con la banda"
                         value={field.value}
                         onChangeText={field.onChange}
                         onBlur={field.onBlur}
@@ -236,7 +235,6 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     render={({ field }) => (
                       <CampoTexto
                         etiqueta="Destino"
-                        placeholder="Ej. Mazatlán, Sinaloa"
                         value={field.value}
                         onChangeText={field.onChange}
                         onBlur={field.onBlur}
@@ -306,7 +304,6 @@ export function FormularioViajeScreen({ navigation, route }: PantallaRaiz<'Formu
                     render={({ field }) => (
                       <CampoTexto
                         etiqueta={valores.tipo === 'Grupal' ? 'Presupuesto por persona (MXN)' : 'Presupuesto (MXN)'}
-                        placeholder="Ej. 3500"
                         keyboardType="decimal-pad"
                         value={field.value}
                         onChangeText={(t) => field.onChange(t.replace(',', '.'))}

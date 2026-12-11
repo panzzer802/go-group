@@ -53,7 +53,7 @@ function LanzarPase({ viajeId, hayActivo }: { viajeId: number; hayActivo: boolea
         control={control}
         name="mensaje"
         render={({ field }) => (
-          <CampoTexto etiqueta="Mensaje (opcional)" placeholder="¿Ya están todos?" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.mensaje?.message} maxLength={120} />
+          <CampoTexto etiqueta="Mensaje (opcional)" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.mensaje?.message} maxLength={120} />
         )}
       />
       <AvisoError mensaje={errorApi} />

@@ -198,7 +198,6 @@ export function RuletaScreen({ navigation, route }: PantallaRaiz<'Ruleta'>) {
                   render={({ field }) => (
                     <CampoTexto
                       etiqueta="Nueva opción"
-                      placeholder="Ej. Hamburguesas"
                       value={field.value}
                       onChangeText={field.onChange}
                       onBlur={field.onBlur}

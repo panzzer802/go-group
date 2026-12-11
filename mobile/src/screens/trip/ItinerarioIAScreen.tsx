@@ -406,7 +406,6 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
               render={({ field }) => (
                 <CampoTexto
                   etiqueta="Algo más (opcional)"
-                  placeholder="Ej.: vamos con niños, sin mariscos, queremos ver el atardecer"
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}

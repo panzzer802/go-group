@@ -79,7 +79,7 @@ export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
                   setCodigo(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
                   setError(null);
                 }}
-                placeholder="MZT8K2"
+                placeholder="Código"
                 placeholderTextColor={colores.texto3}
                 selectionColor={colores.acento}
                 cursorColor={colores.acento}

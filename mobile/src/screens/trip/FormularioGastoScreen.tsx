@@ -226,7 +226,6 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
               render={({ field }) => (
                 <CampoTexto
                   etiqueta="Concepto"
-                  placeholder="Ej. Cena en el malecón"
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}

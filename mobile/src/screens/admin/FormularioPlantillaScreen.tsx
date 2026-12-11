@@ -201,7 +201,7 @@ export function FormularioPlantillaScreen({ navigation, route }: PantallaRaiz<'F
                     control={control}
                     name={`actividades.${i}.titulo`}
                     render={({ field }) => (
-                      <CampoTexto etiqueta="Actividad" placeholder="Subida al Faro" value={field.value} onChangeText={field.onChange} maxLength={100} error={errors.actividades?.[i]?.titulo?.message} />
+                      <CampoTexto etiqueta="Actividad" value={field.value} onChangeText={field.onChange} maxLength={100} error={errors.actividades?.[i]?.titulo?.message} />
                     )}
                   />
                   <Controller

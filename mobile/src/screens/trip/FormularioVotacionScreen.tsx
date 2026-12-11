@@ -63,7 +63,7 @@ export function FormularioVotacionScreen({ navigation, route }: PantallaViaje<'F
             control={control}
             name="pregunta"
             render={({ field }) => (
-              <CampoTexto etiqueta="Pregunta" placeholder="¿A dónde cenamos hoy?" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.pregunta?.message} sacudir={intentos} maxLength={150} autoFocus />
+              <CampoTexto etiqueta="Pregunta" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.pregunta?.message} sacudir={intentos} maxLength={150} autoFocus />
             )}
           />
 
@@ -78,7 +78,7 @@ export function FormularioVotacionScreen({ navigation, route }: PantallaViaje<'F
                     control={control}
                     name={`opciones.${i}.texto`}
                     render={({ field }) => (
-                      <CampoTexto etiqueta={`Opción ${i + 1}`} placeholder={i === 0 ? 'Tacos' : i === 1 ? 'Mariscos' : 'Otra opción'} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.opciones?.[i]?.texto?.message} maxLength={100} />
+                      <CampoTexto etiqueta={`Opción ${i + 1}`} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={errors.opciones?.[i]?.texto?.message} maxLength={100} />
                     )}
                   />
                 </View>
