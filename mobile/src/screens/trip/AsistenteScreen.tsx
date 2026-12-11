@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, TextInput, View } from 'react-native';
+import { FlatList, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { BotonAnimado, CampoTexto, Encabezado, Fondo, Texto } from '../../components/ui';
@@ -90,8 +91,7 @@ export function ServidorScreen({ navigation }: PantallaRaiz<'Servidor'>) {
   return (
     <Fondo>
       <Encabezado titulo="Servidor" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
           <View className="flex-row gap-3 rounded-xl border border-borde bg-superficie p-4">
             <Server size={20} color={colores.acento} strokeWidth={TRAZO_ICONO} />
             <Texto variante="secundario" className="flex-1">
@@ -144,8 +144,7 @@ export function ServidorScreen({ navigation }: PantallaRaiz<'Servidor'>) {
             En uso: {actual || 'sin configurar'}
             {URL_DE_FABRICA && actual !== URL_DE_FABRICA ? `\nDe fábrica: ${URL_DE_FABRICA}` : ''}
           </Texto>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }

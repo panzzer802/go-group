@@ -3,7 +3,8 @@ import { addDays, format, min as fechaMinima } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, FlatList, ScrollView, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -336,7 +337,7 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
           </View>
         </Animated.View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(bottom, 16) + 8 }} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(bottom, 16) + 8 }} keyboardShouldPersistTaps="handled">
           <View className="rounded-xl border border-borde bg-superficie px-4 py-2">
             {v && rango ? (
               <>
@@ -436,7 +437,7 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
                 : ' '}
           </Texto>
           <BotonAnimado titulo="Generar propuesta" icono={Sparkles} onPress={generar} deshabilitado={!rango || noDisponible || sinUsos} className="mt-3" />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
     </Fondo>
   );

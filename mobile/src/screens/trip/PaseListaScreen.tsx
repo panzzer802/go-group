@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, FlatList, KeyboardAvoidingView, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Encabezado, EstadoVacio, Fondo, Skeleton, Texto } from '../../components/ui';
 import { Hand, Megaphone, UserCheck, WifiOff } from '../../components/ui/iconos';

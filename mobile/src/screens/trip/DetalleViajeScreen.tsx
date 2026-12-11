@@ -8,6 +8,7 @@ import {
 } from '../../components/ui/iconos';
 import { useState, type ReactNode } from 'react';
 import { Alert, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, {
   Extrapolation,
   FadeIn,
@@ -220,7 +221,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
     <Fondo>
       {barra(menu, v.nombre)}
 
-      <Animated.ScrollView onScroll={alDesplazar} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pb-12 pt-2">
+      <KeyboardAwareScrollView bottomOffset={32} keyboardShouldPersistTaps="handled" onScroll={alDesplazar} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pb-12 pt-2">
         {/* Encabezado del viaje */}
         <Animated.View entering={entrada()}>
           <Texto variante="etiqueta">{grupal ? 'Viaje grupal' : 'Viaje individual'}</Texto>
@@ -277,7 +278,7 @@ export function DetalleViajeScreen({ navigation, route }: PantallaViaje<'Detalle
             />
           )}
         </Animated.View>
-      </Animated.ScrollView>
+      </KeyboardAwareScrollView>
     </Fondo>
   );
 }

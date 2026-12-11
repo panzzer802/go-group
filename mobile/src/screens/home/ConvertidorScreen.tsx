@@ -1,7 +1,8 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { BotonAnimado, BotonIcono, Encabezado, EstadoVacio, Fondo, Presionable, Skeleton, Texto } from '../../components/ui';
@@ -98,8 +99,7 @@ export function ConvertidorScreen({ navigation, route }: PantallaRaiz<'Convertid
           />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView bottomOffset={32} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
             <View className="gap-3 rounded-xl border border-borde bg-superficie p-4">
               <Texto variante="etiqueta">Tengo</Texto>
               <View className="flex-row items-center gap-2">
@@ -175,8 +175,7 @@ export function ConvertidorScreen({ navigation, route }: PantallaRaiz<'Convertid
             <Texto variante="secundario" className="mt-6 text-center text-texto-3">
               Tipo de cambio de referencia del Banco Central Europeo.
             </Texto>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
       )}
     </Fondo>
   );

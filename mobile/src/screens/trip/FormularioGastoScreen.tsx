@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { iconoCategoria } from '../../components/trip/categorias';
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Encabezado, EstadoVacio, Fondo, Presionable, Skeleton, Texto } from '../../components/ui';
@@ -216,8 +217,7 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
           <EstadoVacio icono={Lock} titulo="Solo lectura" descripcion="Solo quien pagó o el organizador pueden editar este gasto." accion={{ titulo: 'Regresar', onPress: () => navigation.goBack() }} />
         </View>
       ) : (
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
-          <ScrollView contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
+          <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="gap-6 px-5 pb-8 pt-4" keyboardShouldPersistTaps="handled" className="flex-1">
             <AvisoError mensaje={errorApi} sacudir={intentos} />
 
             <Controller
@@ -359,8 +359,7 @@ export function FormularioGastoScreen({ navigation, route }: PantallaViaje<'Form
             ) : null}
 
             <BotonAnimado titulo={esEdicion ? 'Guardar cambios' : 'Guardar gasto'} icono={Check} onPress={enviar} cargando={guardar.isPending} />
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
       )}
     </Fondo>
   );

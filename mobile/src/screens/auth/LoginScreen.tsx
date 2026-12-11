@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { AvisoError, BotonAnimado, CampoTexto, Fondo, Planeta, Texto } from '../../components/ui';
@@ -34,7 +35,7 @@ function useTecladoAbierto() {
  * Inicio de sesión. Arriba, el planeta (el mismo de la Splash y de Inicio, así la entrada se
  * siente continua) con el logo; abajo, el formulario dentro de una tarjeta. Con el teclado
  * abierto el planeta se desvanece y se desmonta: deja espacio en pantallas de 5" y su reloj de
- * animación se detiene. KeyboardAvoidingView con "padding" en ambas plataformas.
+ * animación se detiene. KeyboardAwareScrollView desplaza la pantalla al campo enfocado.
  */
 export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
   const login = useLogin();
@@ -71,8 +72,7 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
 
   return (
     <Fondo bordes={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-6" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="flex-grow justify-center px-5 py-6" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Planeta y logo */}
           <View className="items-center">
             {!teclado ? (
@@ -201,8 +201,7 @@ export function LoginScreen({ navigation }: PantallaRaiz<'Login'>) {
               Servidor: {servidor.replace(/^https?:\/\//, '') || 'sin configurar'}
             </Texto>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }

@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Polygon, Text as SvgText } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -139,8 +140,7 @@ export function RuletaScreen({ navigation, route }: PantallaRaiz<'Ruleta'>) {
   return (
     <Fondo>
       <Encabezado titulo="Ruleta" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="items-center gap-6 px-5 pb-10 pt-2" keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerClassName="items-center gap-6 px-5 pb-10 pt-2" keyboardShouldPersistTaps="handled">
           <View style={{ width: tamano, height: tamano + 14 }} className="items-center">
             {/* Puntero fijo arriba */}
             <Svg width={24} height={16} style={{ zIndex: 1 }}>
@@ -218,8 +218,7 @@ export function RuletaScreen({ navigation, route }: PantallaRaiz<'Ruleta'>) {
               </View>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
     </Fondo>
   );
 }
