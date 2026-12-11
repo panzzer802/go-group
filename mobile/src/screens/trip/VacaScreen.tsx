@@ -1,3 +1,5 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { memo, useCallback, useState } from 'react';
@@ -9,7 +11,7 @@ import { Check, ImagePlus, PiggyBank, Plus, Receipt, Trash2, WifiOff } from '../
 import { haptica } from '../../hooks/haptica';
 import { useConfirmarAportacion, useEliminarAportacion, useVaca } from '../../hooks/useGrupo';
 import { useViaje } from '../../hooks/useViajes';
-import type { PantallaViaje } from '../../navigation/tipos';
+import type { PantallaViaje, TripStackParamList } from '../../navigation/tipos';
 import { useAuthStore } from '../../store/authStore';
 import { colores, TRAZO_ICONO } from '../../theme';
 import type { Aportacion, VacaDetalle } from '../../types/dtos';
@@ -110,8 +112,12 @@ const clave = (a: Aportacion) => String(a.id);
  * La vaca (RF-11): progreso "integrantes que ya aportaron ÷ total", montos confirmados y por
  * confirmar, y las aportaciones con su comprobante. El organizador confirma las pendientes.
  */
-export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
-  const { viajeId } = route.params;
+/**
+ * Contenido de la vaca. `incrustado` = dentro de la pestaña Gastos del detalle del viaje: la lista no
+ * hace scroll propio (lo hace la pantalla del viaje) y no lleva "jalar para actualizar".
+ */
+export function ContenidoVaca({ viajeId, incrustado = false }: { viajeId: number; incrustado?: boolean }) {
+  const navigation = useNavigation<NativeStackNavigationProp<TripStackParamList>>();
   const usuario = useAuthStore((s) => s.usuario);
   const viaje = useViaje(viajeId);
   const vaca = useVaca(viajeId);
@@ -188,7 +194,7 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
   let cuerpo;
   if (vaca.isPending) {
     cuerpo = (
-      <View className="gap-4 px-5 pt-2" accessibilityLabel="Cargando la vaca">
+      <View className={`gap-4 ${incrustado ? '' : 'px-5 pt-2'}`} accessibilityLabel="Cargando la vaca">
         <Skeleton alto={150} redondeo={12} />
         <Skeleton alto={60} />
         <Skeleton alto={60} />
@@ -196,7 +202,7 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
     );
   } else if (fallaDePantalla(vaca)) {
     cuerpo = (
-      <View className="flex-1 justify-center px-5">
+      <View className={incrustado ? '' : 'flex-1 justify-center px-5'}>
         <EstadoVacio icono={WifiOff} titulo="No se pudo cargar la vaca" descripcion={vaca.error.message} accion={{ titulo: 'Reintentar', onPress: () => vaca.refetch() }} />
       </View>
     );
@@ -210,15 +216,24 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
         ListHeaderComponent={<Resumen v={vaca.data} />}
         ListEmptyComponent={<EstadoVacio icono={PiggyBank} titulo="Nadie ha aportado todavía" descripcion="Registra tu aportación con la foto del comprobante." />}
         ListFooterComponent={<BotonAnimado titulo="Registrar mi aportación" icono={ImagePlus} onPress={registrar} className="mt-6" />}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48 }}
+        contentContainerStyle={incrustado ? undefined : { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48 }}
+        scrollEnabled={!incrustado}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[colores.acento]} tintColor={colores.acento} progressBackgroundColor={colores.superficie} />
+          incrustado ? undefined : (
+            <RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[colores.acento]} tintColor={colores.acento} progressBackgroundColor={colores.superficie} />
+          )
         }
       />
     );
   }
 
+  return cuerpo;
+}
+
+export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
+  const { viajeId } = route.params;
+  const registrar = () => navigation.navigate('FormularioAportacion', { viajeId });
   return (
     <Fondo>
       <Encabezado
@@ -230,7 +245,7 @@ export function VacaScreen({ navigation, route }: PantallaViaje<'Vaca'>) {
           </BotonIcono>
         }
       />
-      {cuerpo}
+      <ContenidoVaca viajeId={viajeId} />
     </Fondo>
   );
 }
