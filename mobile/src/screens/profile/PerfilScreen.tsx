@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, LogOut, Pencil, Server, ShieldCheck, User } from '../../components/ui/iconos';
+import * as ImagePicker from 'expo-image-picker';
+import { Check, ImagePlus, LogOut, Pencil, Server, ShieldCheck, Trash2, User } from '../../components/ui/iconos';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, Modal, ScrollView, View } from 'react-native';
@@ -9,7 +10,7 @@ import Animated from 'react-native-reanimated';
 
 import { AvisoError, Avatar, BotonAnimado, CampoTexto, Fondo, HojaInferior, Presionable, Texto } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
-import { useActualizarPerfil } from '../../hooks/useAuth';
+import { useActualizarPerfil, useFotoPerfil } from '../../hooks/useAuth';
 import type { PantallaTab } from '../../navigation/tipos';
 import { perfilSchema, type PerfilForm } from '../../schemas/authSchemas';
 import { useAuthStore } from '../../store/authStore';
@@ -47,6 +48,25 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
   const [editorAbierto, setEditorAbierto] = useState(false);
+  const foto = useFotoPerfil();
+
+  const elegirFoto = async () => {
+    setErrorApi(null);
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permiso.granted) return setErrorApi('Permite el acceso a tus fotos para elegir tu foto de perfil.');
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] });
+    if (r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    if (a.fileSize && a.fileSize > 5 * 1024 * 1024) return setErrorApi('La foto pesa más de 5 MB. Elige otra.');
+    const png = a.mimeType === 'image/png';
+    foto.subir.mutate(
+      { uri: a.uri, mimeType: png ? 'image/png' : 'image/jpeg', nombre: png ? 'foto.png' : 'foto.jpg' },
+      { onSuccess: () => haptica.exito(), onError: (e) => { haptica.error(); setErrorApi(e.message); } },
+    );
+  };
+
+  const quitarFoto = () =>
+    foto.quitar.mutate(undefined, { onSuccess: () => haptica.exito(), onError: (e) => setErrorApi(e.message) });
 
   const {
     control,
@@ -107,7 +127,18 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
             </View>
           </Animated.View>
 
-          <Animated.View entering={entrada(120)} className="mt-6">
+          <Animated.View entering={entrada(120)} className="mt-6 gap-3">
+            {/* RF-03: foto propia; sin foto se usa el avatar de animal con sus accesorios. */}
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <BotonAnimado titulo={usuario.fotoUrl ? 'Cambiar foto' : 'Subir foto'} icono={ImagePlus} variante="secundario" compacto onPress={elegirFoto} cargando={foto.subir.isPending} />
+              </View>
+              {usuario.fotoUrl ? (
+                <View className="flex-1">
+                  <BotonAnimado titulo="Quitar foto" icono={Trash2} variante="secundario" compacto onPress={quitarFoto} cargando={foto.quitar.isPending} />
+                </View>
+              ) : null}
+            </View>
             <BotonAnimado titulo="Editar avatar y accesorios" icono={Pencil} variante="secundario" onPress={() => setEditorAbierto(true)} />
           </Animated.View>
 

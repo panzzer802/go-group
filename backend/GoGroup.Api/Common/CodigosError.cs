@@ -67,6 +67,7 @@ public static class CodigosError
     public const string AportacionNoEncontrada = "APORTACION_NO_ENCONTRADA";
     public const string AportacionYaConfirmada = "APORTACION_YA_CONFIRMADA";
     public const string ComprobanteInvalido = "COMPROBANTE_INVALIDO";
+    public const string FotoInvalida = "FOTO_INVALIDA";
     public const string MontoInvalido = "MONTO_INVALIDO";
     public const string SoloQuienAporto = "SOLO_QUIEN_APORTO";
 

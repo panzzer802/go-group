@@ -46,6 +46,14 @@ export function useLoginGoogle() {
   });
 }
 
+/** RF-03: subir o quitar la foto de perfil. */
+export function useFotoPerfil() {
+  const actualizarUsuario = useAuthStore((s) => s.actualizarUsuario);
+  const subir = useMutation({ mutationFn: usuariosService.subirFoto, onSuccess: actualizarUsuario });
+  const quitar = useMutation({ mutationFn: usuariosService.quitarFoto, onSuccess: actualizarUsuario });
+  return { subir, quitar };
+}
+
 export function useActualizarPerfil() {
   const actualizarUsuario = useAuthStore((s) => s.actualizarUsuario);
   return useMutation({

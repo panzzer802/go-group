@@ -20,6 +20,12 @@ public interface IUsuarioService
 {
     Task<UsuarioResponse> ObtenerPerfilAsync(int usuarioId, CancellationToken ct = default);
     Task<UsuarioResponse> ActualizarPerfilAsync(int usuarioId, ActualizarPerfilRequest req, CancellationToken ct = default);
+    /// <summary>RF-03: sube la foto de perfil (JPG o PNG, máximo 5 MB, validada por contenido).</summary>
+    Task<UsuarioResponse> SubirFotoAsync(int usuarioId, ArchivoSubido? foto, CancellationToken ct = default);
+    /// <summary>Quita la foto subida: se vuelve a ver el avatar de animal.</summary>
+    Task<UsuarioResponse> QuitarFotoAsync(int usuarioId, CancellationToken ct = default);
+    /// <summary>Abre una foto de perfil subida; null si el nombre no es válido o no existe.</summary>
+    Task<GoGroup.Api.Almacenamiento.ArchivoLeido?> AbrirFotoAsync(string nombre, CancellationToken ct = default);
 }
 
 public interface IViajeService

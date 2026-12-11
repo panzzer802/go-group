@@ -1,7 +1,19 @@
 import { memo } from 'react';
 import { Image, View } from 'react-native';
 
+import { useAuthStore } from '../../store/authStore';
+import { urlServidor } from '../../store/servidorStore';
 import { AVATARES, claveAvatar, colores } from '../../theme';
+
+/**
+ * Una foto subida (RF-03) vive en una ruta protegida de la API ("/api/usuarios/fotos/…"): se pide al
+ * servidor configurado y con el JWT. Las fotos de Google son URLs públicas y se usan tal cual.
+ */
+function fuenteFoto(fotoUrl: string) {
+  if (!fotoUrl.startsWith('/api/')) return { uri: fotoUrl };
+  const token = useAuthStore.getState().token;
+  return { uri: `${urlServidor()}${fotoUrl}`, headers: token ? { Authorization: `Bearer ${token}` } : undefined };
+}
 import { AccesoriosAvatar } from './AccesoriosAvatar';
 import { AvatarAnimal } from './AvatarAnimal';
 
@@ -34,7 +46,7 @@ export const Avatar = memo(function Avatar({ animal, fotoUrl, accesorios, tamano
       accessibilityLabel={`Avatar ${AVATARES[clave].nombre}`}
     >
       {fotoUrl ? (
-        <Image source={{ uri: fotoUrl }} style={{ width: '100%', height: '100%' }} />
+        <Image source={fuenteFoto(fotoUrl)} style={{ width: '100%', height: '100%' }} />
       ) : (
         <>
           <AvatarAnimal animal={clave} tamano={tamano * 0.92} />
