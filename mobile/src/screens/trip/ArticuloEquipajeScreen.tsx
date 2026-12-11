@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { Avatar, BotonAnimado, CampoTexto, HojaInferior, Presionable, Texto } from '../../components/ui';
 import { Trash2 } from '../../components/ui/iconos';
@@ -72,10 +72,7 @@ function Formulario({ a, miembros, grupal, cerrar, viajeId }: { a: ArticuloEquip
   };
 
   return (
-    <ScrollView style={{ maxHeight: 520, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      <Texto variante="titulo" className="mb-4">
-        Editar artículo
-      </Texto>
+    <View>
       <Controller
         control={control}
         name="nombre"
@@ -116,7 +113,7 @@ function Formulario({ a, miembros, grupal, cerrar, viajeId }: { a: ArticuloEquip
       <Texto variante="secundario" className="mt-4 text-center">
         Lo agregó {a.creadoPorId === usuario?.id ? 'tú' : a.creadoPorNombre.split(' ')[0]}
       </Texto>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -126,7 +123,7 @@ export function ArticuloEquipajeScreen({ navigation, route }: PantallaViaje<'Art
   const viaje = useViaje(viajeId);
   const articulo = useEquipaje(viajeId).data?.find((a) => a.id === articuloId);
   return (
-    <HojaInferior onCerrada={() => navigation.goBack()}>
+    <HojaInferior titulo="Editar artículo" onCerrada={() => navigation.goBack()}>
       {(cerrar) =>
         articulo && viaje.data ? (
           <Formulario a={articulo} miembros={viaje.data.miembros} grupal={viaje.data.tipo === 'Grupal'} cerrar={cerrar} viajeId={viajeId} />

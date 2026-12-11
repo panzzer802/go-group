@@ -123,7 +123,7 @@ function FormularioActividad({
   );
 
   return (
-    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} className="gap-3 rounded-2xl border border-borde bg-superficie p-4">
+    <Animated.View style={{ backgroundColor: colores.superficie }} entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} className="gap-3 rounded-2xl border border-borde p-4">
       <Texto variante="subtitulo">{actividad ? 'Editar actividad' : 'Nueva actividad'}</Texto>
       <Controller
         control={control}

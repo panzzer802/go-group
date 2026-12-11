@@ -1,4 +1,4 @@
-import { ScrollView } from 'react-native';
+import { View } from 'react-native';
 
 import { Invitacion } from '../../components/trip/Invitacion';
 import { HojaInferior, Texto } from '../../components/ui';
@@ -10,18 +10,17 @@ export function CompartirScreen({ navigation, route }: PantallaViaje<'Compartir'
   const viaje = useViaje(route.params.viajeId);
   const v = viaje.data;
   return (
-    <HojaInferior onCerrada={() => navigation.goBack()}>
-      <Texto variante="titulo">Invitar al viaje</Texto>
-      <Texto variante="secundario" className="mb-4 mt-1" numberOfLines={1}>
+    <HojaInferior titulo="Invitar al viaje" onCerrada={() => navigation.goBack()}>
+      <Texto variante="secundario" className="mb-4" numberOfLines={1}>
         {v?.nombre ?? ' '}
       </Texto>
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+      <View>
         {v?.codigoInvitacion ? (
           <Invitacion viaje={v} codigo={v.codigoInvitacion} />
         ) : (
           <Texto variante="secundario">Este viaje no tiene código de invitación.</Texto>
         )}
-      </ScrollView>
+      </View>
     </HojaInferior>
   );
 }

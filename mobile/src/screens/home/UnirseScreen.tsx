@@ -43,13 +43,13 @@ export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
   };
 
   return (
-    <HojaInferior variante="centrada" onCerrada={() => navigation.goBack()} onAbierta={() => { if (!route.params?.codigo) campo.current?.focus(); }}>
+    <HojaInferior titulo={viaje ? undefined : 'Unirme con código'} onCerrada={() => navigation.goBack()} onAbierta={() => { if (!route.params?.codigo) campo.current?.focus(); }}>
       {(cerrar) =>
         viaje ? (
           <Animated.View key="ok" entering={FadeIn.duration(250)} className="items-center">
-            <Animated.View
+            <Animated.View style={{ backgroundColor: 'rgba(85,148,247,0.10)' }}
               entering={ZoomIn.duration(300)}
-              className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-acento/40 bg-acento/10"
+              className="mb-4 h-14 w-14 items-center justify-center rounded-full border border-acento/40"
             >
               <Check size={26} color={colores.acento} strokeWidth={2} />
             </Animated.View>
@@ -66,8 +66,7 @@ export function UnirseScreen({ navigation, route }: PantallaRaiz<'Unirse'>) {
           </Animated.View>
         ) : (
           <Animated.View key="form" exiting={FadeOut.duration(150)}>
-            <Texto variante="titulo">Unirme con código</Texto>
-            <Texto variante="secundario" className="mb-5 mt-1">
+            <Texto variante="secundario" className="mb-5">
               Pídele el código de 6 caracteres al organizador.
             </Texto>
 

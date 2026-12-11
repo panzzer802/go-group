@@ -33,7 +33,7 @@ function Avance({ hechos, total }: { hechos: number; total: number }) {
         </Texto>
       </View>
       <View className="mt-2 h-2 overflow-hidden rounded-full bg-borde">
-        <Animated.View style={estilo} className="h-2 rounded-full bg-exito" />
+        <Animated.View style={[{ backgroundColor: colores.exito }, estilo]} className="h-2 rounded-full" />
       </View>
     </View>
   );

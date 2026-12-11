@@ -84,11 +84,8 @@ export function NotasScreen({ navigation, route }: PantallaViaje<'Notas'>) {
   );
 
   return (
-    <HojaInferior onCerrada={() => navigation.goBack()}>
-      <Texto variante="titulo" numberOfLines={2}>
-        {actividadId !== undefined ? 'Notas' : 'Notas del día'}
-      </Texto>
-      <Texto variante="secundario" className="mb-4 mt-1" numberOfLines={1}>
+    <HojaInferior titulo={actividadId !== undefined ? 'Notas' : 'Notas del día'} conScroll={false} onCerrada={() => navigation.goBack()}>
+      <Texto variante="secundario" className="mb-4" numberOfLines={1}>
         {titulo}
       </Texto>
 

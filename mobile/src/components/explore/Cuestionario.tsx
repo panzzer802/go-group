@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { View } from 'react-native';
 
 import { haptica } from '../../hooks/haptica';
 import type { DuracionPreferida, Preferencias } from '../../store/preferenciasStore';
@@ -83,21 +82,18 @@ interface Props {
 }
 
 /** Mini cuestionario de Explorar en una hoja: todas las preguntas son opcionales y se puede saltar. */
-export function Cuestionario({ visible, inicial, onListo, onSaltar }: Props) {
+export function Cuestionario({ inicial, onListo, onSaltar }: Props) {
   const [p, setP] = useState<Preferencias>(inicial);
   const cambiar = <K extends keyof Preferencias>(k: K, v: Preferencias[K]) => setP((x) => ({ ...x, [k]: v }));
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onSaltar}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <HojaInferior onCerrada={onSaltar}>
+        <HojaInferior titulo="¿Cómo es tu viaje ideal?" onCerrada={onSaltar}>
           {(cerrar) => (
             <>
-              <Texto variante="titulo">¿Cómo es tu viaje ideal?</Texto>
-              <Texto variante="secundario" className="mb-4 mt-1">
+              <Texto variante="secundario" className="mb-4">
                 Contesta lo que quieras y ordenamos las recomendaciones para ti.
               </Texto>
-              <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+              <View>
                 <Chips titulo="¿Cuántas personas?" opciones={PERSONAS} activo={(v) => v === p.personas} onElegir={(v) => cambiar('personas', v)} />
                 <Chips titulo="Clima" opciones={CLIMAS} activo={(v) => v === p.clima} onElegir={(v) => cambiar('clima', v)} />
                 <Chips titulo="Tipo de viaje" opciones={DURACIONES} activo={(v) => v === p.duracion} onElegir={(v) => cambiar('duracion', v)} />
@@ -109,7 +105,7 @@ export function Cuestionario({ visible, inicial, onListo, onSaltar }: Props) {
                   activo={(v) => p.intereses.includes(v)}
                   onElegir={(v) => cambiar('intereses', p.intereses.includes(v) ? p.intereses.filter((x) => x !== v) : [...p.intereses, v])}
                 />
-              </ScrollView>
+              </View>
               <View className="mt-2 flex-row gap-3">
                 <View className="flex-1">
                   <BotonAnimado titulo="Saltar" variante="secundario" onPress={cerrar} />
@@ -127,7 +123,5 @@ export function Cuestionario({ visible, inicial, onListo, onSaltar }: Props) {
             </>
           )}
         </HojaInferior>
-      </GestureHandlerRootView>
-    </Modal>
   );
 }

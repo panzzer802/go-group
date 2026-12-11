@@ -34,7 +34,7 @@ import { haptica } from '../../hooks/haptica';
 import { useCrearViaje, useEditarViaje, useViaje } from '../../hooks/useViajes';
 import type { PantallaRaiz } from '../../navigation/tipos';
 import { MAX_DIAS_VIAJE, viajeSchema, type ViajeForm } from '../../schemas/viajeSchemas';
-import { curvas } from '../../theme';
+import { colores, curvas } from '../../theme';
 import type { TipoViaje } from '../../types/dtos';
 import { duracionDias, fechaDesdeApi, fechaLarga, fechaParaApi, pesos } from '../../utils/formato';
 
@@ -61,7 +61,7 @@ function ProgresoPasos({ paso }: { paso: number }) {
   const estilo = useAnimatedStyle(() => ({ transform: [{ scaleX: progreso.value }] }));
   return (
     <View className="h-1 overflow-hidden rounded-full bg-borde">
-      <Animated.View className="h-full w-full bg-acento" style={[{ transformOrigin: 'left' }, estilo]} />
+      <Animated.View className="h-full w-full" style={[{ backgroundColor: colores.acento }, { transformOrigin: 'left' }, estilo]} />
     </View>
   );
 }

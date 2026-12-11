@@ -49,7 +49,7 @@ function Numero({ n, elegido }: { n: number; elegido: boolean }) {
 
 function Detalle({ a, n, onCerrar, onNotas }: { a: ActividadUbicada; n: number; onCerrar: () => void; onNotas: () => void }) {
   return (
-    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} className="mt-3 rounded-xl border border-borde bg-superficie p-4">
+    <Animated.View style={{ backgroundColor: colores.superficie }} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} className="mt-3 rounded-xl border border-borde p-4">
       <View className="flex-row items-start gap-3">
         <Numero n={n} elegido={false} />
         <View className="min-w-0 flex-1">
