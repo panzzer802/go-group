@@ -12,6 +12,8 @@ public class Viaje
     public DateOnly FechaInicio { get; set; }
     public DateOnly FechaFin { get; set; }
     public decimal? PresupuestoPorPersona { get; set; }
+    /// <summary>Personas que viajan (para el presupuesto total); 1 en viajes individuales.</summary>
+    public byte NumeroPersonas { get; set; } = 1;
     /// <summary>Código de 6 caracteres; nulo en viajes individuales.</summary>
     public string? CodigoInvitacion { get; set; }
     public int? PlantillaId { get; set; }

@@ -49,5 +49,6 @@ public class GoGroupDbContext(DbContextOptions<GoGroupDbContext> options) : DbCo
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GoGroupDbContext).Assembly);
         SeedData.Aplicar(modelBuilder);
+        SeedCatalogo.Aplicar(modelBuilder);
     }
 }

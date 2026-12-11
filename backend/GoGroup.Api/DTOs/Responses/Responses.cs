@@ -36,7 +36,8 @@ public sealed record ViajeResumenResponse(
     int TotalMiembros,
     RolEnViaje MiRol,
     // Progreso de la vaca: cuántos integrantes ya aportaron (null en viajes individuales).
-    VacaResponse? Vaca);
+    VacaResponse? Vaca,
+    int NumeroPersonas);
 
 /// <summary>Progreso de la vaca: integrantes con su aportación confirmada (Aportaciones.Estado = 'Confirmada') de un total.</summary>
 public sealed record VacaResponse(int Aportaron, int Total);
@@ -55,4 +56,5 @@ public sealed record ViajeDetalleResponse(
     VacaResponse? Vaca,
     int CreadoPorId,
     DateTime FechaCreacion,
-    IReadOnlyList<MiembroResponse> Miembros);
+    IReadOnlyList<MiembroResponse> Miembros,
+    int NumeroPersonas);

@@ -1,3 +1,5 @@
+using GoGroup.Api.Models.Enums;
+
 namespace GoGroup.Api.DTOs.Responses;
 
 public sealed record PlantillaResumenResponse(
@@ -9,7 +11,9 @@ public sealed record PlantillaResumenResponse(
     int PersonasMax,
     decimal CostoEstimadoPorPersona,
     string? ImagenUrl,
-    int TotalActividades);
+    int TotalActividades,
+    ClimaViaje? Clima,
+    CategoriaDestino? Categoria);
 
 public sealed record ActividadPlantillaResponse(int Id, int Dia, TimeOnly? Hora, string Titulo, decimal? CostoEstimado);
 
@@ -24,7 +28,9 @@ public sealed record PlantillaDetalleResponse(
     string? Descripcion,
     string? ImagenUrl,
     bool Activa,
-    IReadOnlyList<ActividadPlantillaResponse> Actividades);
+    IReadOnlyList<ActividadPlantillaResponse> Actividades,
+    ClimaViaje? Clima,
+    CategoriaDestino? Categoria);
 
 public sealed record OpcionVotacionResponse(int Id, string Texto, int Votos);
 

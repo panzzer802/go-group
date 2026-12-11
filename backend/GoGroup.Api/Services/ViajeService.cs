@@ -61,6 +61,7 @@ public sealed class ViajeService(
             FechaInicio = req.FechaInicio.Value,
             FechaFin = req.FechaFin.Value,
             PresupuestoPorPersona = req.PresupuestoPorPersona,
+            NumeroPersonas = tipo == TipoViaje.Grupal ? req.NumeroPersonas ?? 1 : (byte)1,
             // Solo los viajes grupales tienen código de invitación.
             CodigoInvitacion = tipo == TipoViaje.Grupal ? await GenerarCodigoUnicoAsync(ct) : null,
             CreadoPorId = usuarioId,
@@ -99,6 +100,7 @@ public sealed class ViajeService(
         viaje.FechaInicio = req.FechaInicio.Value;
         viaje.FechaFin = req.FechaFin.Value;
         viaje.PresupuestoPorPersona = req.PresupuestoPorPersona;
+        if (req.NumeroPersonas is { } personas && viaje.Tipo == TipoViaje.Grupal) viaje.NumeroPersonas = personas;
         await viajes.GuardarCambiosAsync(ct);
 
         return await ObtenerAsync(viajeId, usuarioId, ct);

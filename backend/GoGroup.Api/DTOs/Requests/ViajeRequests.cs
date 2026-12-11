@@ -16,7 +16,10 @@ public sealed record CrearViajeRequest(
     DateOnly? FechaInicio,
     [Required(ErrorMessage = "La fecha de fin es obligatoria.")]
     DateOnly? FechaFin,
-    decimal? PresupuestoPorPersona);
+    decimal? PresupuestoPorPersona,
+    // Opcional: personas que viajan (1 a 8). Sin valor: 1; en un viaje individual siempre es 1.
+    [Range(1, 8, ErrorMessage = "El número de personas debe estar entre 1 y 8.")]
+    byte? NumeroPersonas = null);
 
 /// <summary>Al editar no se cambia el tipo de viaje.</summary>
 public sealed record EditarViajeRequest(
@@ -30,7 +33,10 @@ public sealed record EditarViajeRequest(
     DateOnly? FechaInicio,
     [Required(ErrorMessage = "La fecha de fin es obligatoria.")]
     DateOnly? FechaFin,
-    decimal? PresupuestoPorPersona);
+    decimal? PresupuestoPorPersona,
+    // Opcional: sin valor se conserva el número de personas actual.
+    [Range(1, 8, ErrorMessage = "El número de personas debe estar entre 1 y 8.")]
+    byte? NumeroPersonas = null);
 
 public sealed record UnirseViajeRequest(
     [Required(ErrorMessage = "Escribe el código de invitación.")] string Codigo);
