@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, LogOut, Server, ShieldCheck, User } from '../../components/ui/iconos';
+import { Check, LogOut, Pencil, Server, ShieldCheck, User } from '../../components/ui/iconos';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, View } from 'react-native';
+import { Alert, Modal, ScrollView, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
-import { AvisoError, Avatar, BotonAnimado, CampoTexto, Fondo, Presionable, Texto } from '../../components/ui';
+import { AvisoError, Avatar, BotonAnimado, CampoTexto, Fondo, HojaInferior, Presionable, Texto } from '../../components/ui';
 import { haptica } from '../../hooks/haptica';
 import { useActualizarPerfil } from '../../hooks/useAuth';
 import type { PantallaTab } from '../../navigation/tipos';
@@ -45,6 +46,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
   const [accesorios, setAccesorios] = useState<string[]>(ordenarAccesorios(usuario?.avatarAccesorios));
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
+  const [editorAbierto, setEditorAbierto] = useState(false);
 
   const {
     control,
@@ -105,50 +107,8 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
             </View>
           </Animated.View>
 
-          <Animated.View entering={entrada(120)} className="mt-8 gap-3">
-            <Texto variante="etiqueta">Avatar</Texto>
-            <View className="flex-row flex-wrap gap-y-4 rounded-xl border border-borde bg-superficie py-4">
-              {CLAVES_AVATAR.map((clave) => (
-                <View key={clave} style={{ width: '25%', alignItems: 'center' }}>
-                  <OpcionAvatar
-                    clave={clave}
-                    elegido={animal === clave}
-                    onElegir={() => {
-                      haptica.seleccion();
-                      setAnimal(clave);
-                    }}
-                  />
-                </View>
-              ))}
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={entrada(160)} className="mt-6 gap-3">
-            <Texto variante="etiqueta">Accesorios</Texto>
-            <Texto variante="secundario">Uno por zona: cabeza, ojos y cuello.</Texto>
-            <View className="flex-row flex-wrap gap-2">
-              {CLAVES_ACCESORIO.map((clave) => {
-                const puesto = accesorios.includes(clave);
-                return (
-                  <Presionable
-                    key={clave}
-                    onPress={() => {
-                      haptica.seleccion();
-                      setAccesorios((a) => alternarAccesorio(a, clave));
-                    }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: puesto }}
-                    accessibilityLabel={ACCESORIOS[clave].nombre}
-                    className={`flex-row items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 ${puesto ? 'border-acento bg-acento/10' : 'border-borde'}`}
-                  >
-                    <Avatar animal={animal} accesorios={[clave]} tamano={32} />
-                    <Texto variante="secundario" className={puesto ? 'text-acento' : 'text-texto'}>
-                      {ACCESORIOS[clave].nombre}
-                    </Texto>
-                  </Presionable>
-                );
-              })}
-            </View>
+          <Animated.View entering={entrada(120)} className="mt-6">
+            <BotonAnimado titulo="Editar avatar y accesorios" icono={Pencil} variante="secundario" onPress={() => setEditorAbierto(true)} />
           </Animated.View>
 
           <View className="mt-6 gap-4">
@@ -187,6 +147,82 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
             GO-GROUP v1.0.0
           </Texto>
         </KeyboardAwareScrollView>
+
+      {/* Editor del avatar en una hoja desplegable (Modal propio porque la barra de pestañas queda encima de la pantalla). */}
+      <Modal visible={editorAbierto} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={() => setEditorAbierto(false)}>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <HojaInferior onCerrada={() => setEditorAbierto(false)}>
+            {(cerrar) => (
+              <>
+                <View className="mb-3 flex-row items-center gap-3">
+                  <Avatar animal={animal} fotoUrl={usuario.fotoUrl} accesorios={accesorios} tamano={56} />
+                  <View className="flex-1">
+                    <Texto variante="titulo">Tu avatar</Texto>
+                    <Texto variante="secundario">Elige un animal y hasta un accesorio por zona.</Texto>
+                  </View>
+                </View>
+                <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+          <View className="gap-3">
+                    <Texto variante="etiqueta">Avatar</Texto>
+                    <View className="flex-row flex-wrap gap-y-4 rounded-xl border border-borde bg-superficie py-4">
+                      {CLAVES_AVATAR.map((clave) => (
+                        <View key={clave} style={{ width: '25%', alignItems: 'center' }}>
+                          <OpcionAvatar
+                            clave={clave}
+                            elegido={animal === clave}
+                            onElegir={() => {
+                              haptica.seleccion();
+                              setAnimal(clave);
+                            }}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+
+                  <View className="mt-5 gap-3">
+                    <Texto variante="etiqueta">Accesorios</Texto>
+                    <Texto variante="secundario">Uno por zona: cabeza, ojos y cuello.</Texto>
+                    <View className="flex-row flex-wrap gap-2">
+                      {CLAVES_ACCESORIO.map((clave) => {
+                        const puesto = accesorios.includes(clave);
+                        return (
+                          <Presionable
+                            key={clave}
+                            onPress={() => {
+                              haptica.seleccion();
+                              setAccesorios((a) => alternarAccesorio(a, clave));
+                            }}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: puesto }}
+                            accessibilityLabel={ACCESORIOS[clave].nombre}
+                            className={`flex-row items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 ${puesto ? 'border-acento bg-acento/10' : 'border-borde'}`}
+                          >
+                            <Avatar animal={animal} accesorios={[clave]} tamano={32} />
+                            <Texto variante="secundario" className={puesto ? 'text-acento' : 'text-texto'}>
+                              {ACCESORIOS[clave].nombre}
+                            </Texto>
+                          </Presionable>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                </ScrollView>
+                <BotonAnimado
+                  titulo={hayCambios ? 'Guardar avatar' : 'Listo'}
+                  className="mt-4"
+                  cargando={actualizar.isPending}
+                  onPress={() => {
+                    if (hayCambios) guardar();
+                    cerrar();
+                  }}
+                />
+              </>
+            )}
+          </HojaInferior>
+        </GestureHandlerRootView>
+      </Modal>
     </Fondo>
   );
 }
