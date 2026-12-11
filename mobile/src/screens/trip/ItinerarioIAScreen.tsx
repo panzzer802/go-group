@@ -316,7 +316,7 @@ export function ItinerarioIAScreen({ navigation, route }: PantallaViaje<'Itinera
 
   return (
     <Fondo>
-      <Encabezado titulo="Itinerario con IA" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
+      <Encabezado titulo="Planeador IA" tipoAtras="cerrar" onAtras={() => navigation.goBack()} />
       {proponer.isPending ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} className="flex-1 px-5 pt-2" accessibilityLiveRegion="polite">
           <View className="flex-row items-center gap-3">
