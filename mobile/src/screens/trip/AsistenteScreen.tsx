@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { FlatList, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotonIcono, Encabezado, EstadoVacio, Fondo, Presionable, Skeleton, Texto, useCrearCuenta } from '../../components/ui';
-import { MessageCircleQuestion, SendHorizontal, Sparkles } from '../../components/ui/iconos';
+import { Gogo, NOMBRE_MASCOTA } from '../../components/ui/Gogo';
+import { MessageCircleQuestion, SendHorizontal } from '../../components/ui/iconos';
 import { haptica } from '../../hooks/haptica';
 import { usePreguntarAsistente, useUsosIA } from '../../hooks/useIA';
-import { useViaje } from '../../hooks/useViajes';
+import { useMisViajes, useViaje } from '../../hooks/useViajes';
 import type { PantallaViaje } from '../../navigation/tipos';
 import { useAuthStore } from '../../store/authStore';
 import { colores, familias, MAX_ESCALA_LETRA, TRAZO_ICONO } from '../../theme';
@@ -28,10 +29,15 @@ function Tarjeta({ c }: { c: Consulta }) {
     <Animated.View entering={FadeInDown.duration(250)} className="mb-4 rounded-xl border border-borde bg-superficie p-4">
       <Texto peso="medium">{c.pregunta}</Texto>
       <View className="mt-3 flex-row gap-3">
-        <Sparkles size={16} color={colores.acento} strokeWidth={TRAZO_ICONO} style={{ marginTop: 3 }} />
-        <Texto className="flex-1 text-texto-2" selectable>
-          {c.respuesta}
-        </Texto>
+        <Gogo tamano={30} />
+        <View className="flex-1">
+          <Texto variante="secundario" peso="semibold" className="text-acento">
+            {NOMBRE_MASCOTA}
+          </Texto>
+          <Texto className="mt-0.5 text-texto-2" selectable>
+            {c.respuesta}
+          </Texto>
+        </View>
       </View>
     </Animated.View>
   );
@@ -49,6 +55,9 @@ export function AsistenteScreen({ navigation, route }: PantallaViaje<'Asistente'
   const viaje = useViaje(viajeId);
   const usos = useUsosIA(!invitado);
   const preguntar = usePreguntarAsistente(viajeId);
+  // Se abre desde la burbuja de Inicio con el viaje en curso o el próximo: aquí se puede cambiar.
+  const misViajes = useMisViajes();
+  const otrosViajes = misViajes.data ?? [];
   const [texto, setTexto] = useState('');
   const [consultas, setConsultas] = useState<Consulta[]>([]);
 
@@ -96,7 +105,34 @@ export function AsistenteScreen({ navigation, route }: PantallaViaje<'Asistente'
 
   return (
     <Fondo>
-      <Encabezado titulo="Asistente del viaje" onAtras={() => navigation.goBack()} />
+      <Encabezado titulo={NOMBRE_MASCOTA} onAtras={() => navigation.goBack()} />
+      {otrosViajes.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="max-h-12 flex-grow-0" contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 8 }}>
+          {otrosViajes.map((v) => {
+            const activo = v.id === viajeId;
+            return (
+              <Presionable
+                key={v.id}
+                onPress={() => {
+                  if (activo || preguntar.isPending) return;
+                  haptica.seleccion();
+                  setConsultas([]);
+                  preguntar.reset();
+                  navigation.setParams({ viajeId: v.id });
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activo }}
+                accessibilityLabel={`Preguntar sobre ${v.nombre}`}
+                className={`h-9 justify-center rounded-full border px-4 ${activo ? 'border-acento bg-acento/10' : 'border-borde'}`}
+              >
+                <Texto variante="secundario" className={activo ? 'text-acento' : ''} numberOfLines={1}>
+                  {v.nombre}
+                </Texto>
+              </Presionable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <FlatList
           data={consultas}
@@ -109,9 +145,10 @@ export function AsistenteScreen({ navigation, route }: PantallaViaje<'Asistente'
             preguntar.isPending ? (
               <Animated.View entering={FadeIn.duration(200)} className="mb-4 rounded-xl border border-borde bg-superficie p-4" accessibilityLiveRegion="polite">
                 <Texto peso="medium">{preguntar.variables}</Texto>
-                <Texto variante="secundario" className="mb-3 mt-2">
-                  Revisando el itinerario, los gastos y las notas…
-                </Texto>
+                <View className="mb-3 mt-3 flex-row items-center gap-2">
+                  <Gogo tamano={24} />
+                  <Texto variante="secundario" className="flex-1">{NOMBRE_MASCOTA} está revisando el itinerario, los gastos y las notas…</Texto>
+                </View>
                 <View className="gap-2">
                   <Skeleton alto={14} redondeo={6} />
                   <Skeleton alto={14} ancho="70%" redondeo={6} />
@@ -123,12 +160,15 @@ export function AsistenteScreen({ navigation, route }: PantallaViaje<'Asistente'
             preguntar.isPending ? undefined : (
               <View className="flex-1 justify-center pb-10">
                 <View className="items-center">
-                  <MessageCircleQuestion size={40} color={colores.acento} strokeWidth={TRAZO_ICONO} />
+                  <Gogo tamano={88} />
                   <Texto variante="titulo" className="mt-4 text-center">
-                    Pregunta sobre tu viaje
+                    Hola, soy {NOMBRE_MASCOTA}
+                  </Texto>
+                  <Texto variante="secundario" className="mt-1 text-center" numberOfLines={1}>
+                    {viaje.data ? `Pregúntame sobre ${viaje.data.nombre}` : ' '}
                   </Texto>
                   <Texto variante="secundario" className="mt-2 text-center">
-                    La IA responde con el itinerario, los gastos y las notas del viaje. Las respuestas no se guardan ni las ve el grupo.
+                    Respondo con el itinerario, los gastos y las notas del viaje. Las respuestas no se guardan ni las ve el grupo.
                   </Texto>
                 </View>
                 <View className="mt-6 gap-2">
