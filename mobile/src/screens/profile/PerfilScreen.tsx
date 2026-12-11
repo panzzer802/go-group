@@ -3,8 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Check, ImagePlus, LogOut, Pencil, Server, ShieldCheck, Trash2, User } from '../../components/ui/iconos';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Modal, ScrollView, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Alert, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
@@ -180,19 +179,15 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
         </KeyboardAwareScrollView>
 
       {/* Editor del avatar en una hoja desplegable (Modal propio porque la barra de pestañas queda encima de la pantalla). */}
-      <Modal visible={editorAbierto} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={() => setEditorAbierto(false)}>
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          <HojaInferior onCerrada={() => setEditorAbierto(false)}>
+      {editorAbierto ? (
+          <HojaInferior titulo="Tu avatar" onCerrada={() => setEditorAbierto(false)}>
             {(cerrar) => (
               <>
                 <View className="mb-3 flex-row items-center gap-3">
                   <Avatar animal={animal} fotoUrl={usuario.fotoUrl} accesorios={accesorios} tamano={56} />
-                  <View className="flex-1">
-                    <Texto variante="titulo">Tu avatar</Texto>
-                    <Texto variante="secundario">Elige un animal y hasta un accesorio por zona.</Texto>
-                  </View>
+                  <Texto variante="secundario" className="flex-1">Elige un animal y hasta un accesorio por zona.</Texto>
                 </View>
-                <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+                <View>
           <View className="gap-3">
                     <Texto variante="etiqueta">Avatar</Texto>
                     <View className="flex-row flex-wrap gap-y-4 rounded-xl border border-borde bg-superficie py-4">
@@ -239,7 +234,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
                     </View>
                   </View>
 
-                </ScrollView>
+                </View>
                 <BotonAnimado
                   titulo={hayCambios ? 'Guardar avatar' : 'Listo'}
                   className="mt-4"
@@ -252,8 +247,7 @@ export function PerfilScreen({ navigation }: PantallaTab<'Perfil'>) {
               </>
             )}
           </HojaInferior>
-        </GestureHandlerRootView>
-      </Modal>
+      ) : null}
     </Fondo>
   );
 }
